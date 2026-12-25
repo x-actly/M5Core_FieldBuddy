@@ -807,6 +807,18 @@ int triggerElrsBind(bool showDisplayBanner, char* outMsg, size_t outMsgSize) {
     return 504;
 }
 
+RobotEyes::WifiIndicator getEyesWifiIndicator() {
+    const AppConfig::WifiMode mode = wifiWeb.getMode();
+    if (mode == AppConfig::WifiMode::HOTSPOT) {
+        return RobotEyes::WifiIndicator::HOTSPOT;
+    }
+    if (mode == AppConfig::WifiMode::STATION) {
+        return wifiWeb.isConnected() ? RobotEyes::WifiIndicator::STA_CONN
+                                     : RobotEyes::WifiIndicator::STA_WAIT;
+    }
+    return RobotEyes::WifiIndicator::OFF;
+}
+
 UiState buildUiState(uint32_t nowMs) {
     UiState s;
     s.screen = currentScreen;
@@ -1108,38 +1120,50 @@ void loop() {
         pollPowerState();
     }
 
-    // Idle Robot Eyes + 2-Stage Power-Saving Sleep Mode (Snooze -> Display OFF)
-    // Blocked whenever FC, BLE client, Wi-Fi Web-UI, or Blackbox transfer is active.
-    const bool wifiBusy = wifiWeb.isConnected();
-    const bool sleepBlocked = fcConnected || bleConnected || bblBusy || wifiBusy;
-    const bool screenAllowsIdle = (currentScreen == UiScreen::DASHBOARD || currentScreen == UiScreen::MENU);
+    // Idle Robot Eyes + Power-Saving Snooze Mode
+    // - FC, BLE client, Blackbox transfer, or active GPS Warm-Up block BOTH idle eyes and snooze.
+    // - Active Wi-Fi (Hotspot or Station) blocks snooze (keeps Web-UI responsive),
+    //   but enters the idle eyes face after 60 s with glowing color-coded eye outlines + Wi-Fi arcs.
+    const bool wifiActive = (wifiWeb.getMode() != AppConfig::WifiMode::OFF);
+    const bool idleBlocked = fcConnected || bleConnected || bblBusy || gpsWarmupActive;
+    const bool sleepBlocked = idleBlocked || wifiActive;
+    const bool screenAllowsIdle = (currentScreen == UiScreen::DASHBOARD ||
+                                   currentScreen == UiScreen::MENU ||
+                                   (wifiActive && currentScreen == UiScreen::WIFI_CFG));
 
-    if (sleepBlocked) {
+    if (idleBlocked) {
         lastActivityMs = nowMs;
         if (sleepState != PowerSleepState::AWAKE || eyesModeActive) {
             exitSleepMode(nowMs, true);
         }
     } else {
+        if (sleepBlocked && sleepState != PowerSleepState::AWAKE) {
+            exitSleepMode(nowMs, false);
+        }
+
         const uint32_t idleMs = nowMs - lastActivityMs;
 
-        // Snooze Mode (default 3 min) -> 80 MHz, dim, OTG off, BLE low-power, ~7 FPS sleeping eyes
-        if (sysCfg.sleepTimeoutMin > 0 && sleepState == PowerSleepState::AWAKE) {
+        // Snooze Mode (default 3 min, never when Wi-Fi is active) -> 80 MHz, dim, OTG off, BLE low-power
+        if (!sleepBlocked && sysCfg.sleepTimeoutMin > 0 && sleepState == PowerSleepState::AWAKE) {
             const uint32_t snoozeAfterMs = static_cast<uint32_t>(sysCfg.sleepTimeoutMin) * 60000UL;
             if (idleMs >= snoozeAfterMs) {
                 enterSnoozeMode(nowMs);
             }
         }
 
-        // Normal Awake Idle Eyes (before Snooze triggers)
+        // Normal Awake Idle Eyes (60 s when Wi-Fi is active, otherwise user eyesIdleSec setting)
+        const uint32_t eyesAfterMs = wifiActive
+                                         ? 60000UL
+                                         : (static_cast<uint32_t>(sysCfg.eyesIdleSec) * 1000UL);
         if (sleepState == PowerSleepState::AWAKE &&
             sysCfg.eyesIdleSec > 0 &&
             !eyesModeActive &&
             screenAllowsIdle &&
-            idleMs >= static_cast<uint32_t>(sysCfg.eyesIdleSec) * 1000UL) {
+            idleMs >= eyesAfterMs) {
             screenBeforeEyes = currentScreen;
             eyesModeActive = true;
             ui.resetEyes(nowMs);
-            ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging, false);
+            ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging, false, getEyesWifiIndicator());
             lastUiRefreshMs = nowMs;
         }
     }
@@ -1467,7 +1491,8 @@ void loop() {
         if (nowMs - lastUiRefreshMs >= eyeIntervalMs) {
             lastUiRefreshMs = nowMs;
             ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging,
-                          sleepState == PowerSleepState::SNOOZE);
+                          sleepState == PowerSleepState::SNOOZE,
+                          getEyesWifiIndicator());
         }
     } else {
         const uint32_t uiIntervalMs = trafficBusy ? 250 : 120;

@@ -1355,11 +1355,12 @@ void UiManager::resetEyes(uint32_t nowMs) {
     _eyes.reset(nowMs);
 }
 
-void UiManager::renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging, bool sleeping) {
+void UiManager::renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging,
+                           bool sleeping, RobotEyes::WifiIndicator wifiInd) {
     if (!_ready) {
         return;
     }
-    _eyes.render(_canvas, nowMs, batteryPct, isCharging, sleeping);
+    _eyes.render(_canvas, nowMs, batteryPct, isCharging, sleeping, wifiInd);
 }
 
 void UiManager::showBanner(const char* title, const char* subtitle, uint32_t accentColor) {

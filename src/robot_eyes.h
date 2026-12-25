@@ -5,11 +5,19 @@
 
 class RobotEyes {
 public:
+    enum class WifiIndicator : uint8_t {
+        OFF = 0,
+        HOTSPOT,   // Purple outline around eyes + animated Wi-Fi arcs
+        STA_CONN,  // Green outline around eyes + animated Wi-Fi arcs
+        STA_WAIT,  // Amber pulsing outline around eyes + animated Wi-Fi arcs
+    };
+
     RobotEyes() = default;
 
     void reset(uint32_t nowMs);
     void render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
-                bool isCharging = false, bool sleeping = false);
+                bool isCharging = false, bool sleeping = false,
+                WifiIndicator wifiInd = WifiIndicator::OFF);
 
 private:
     enum class Mood : uint8_t {
@@ -31,7 +39,10 @@ private:
     void scheduleNextGaze(uint32_t nowMs, BatteryTier tier);
     void scheduleNextBlink(uint32_t nowMs, BatteryTier tier);
     void drawEye(M5Canvas& canvas, int cx, int cy, int w, int h,
-                 Mood mood, BatteryTier tier, bool isRight);
+                 Mood mood, BatteryTier tier, bool isRight,
+                 WifiIndicator wifiInd, uint32_t nowMs);
+    void drawWifiWaves(M5Canvas& canvas, int cx, int cy,
+                       WifiIndicator wifiInd, uint32_t nowMs);
     void drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier tier);
 
     // Current & target gaze offsets (pixels from center)

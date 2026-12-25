@@ -947,8 +947,13 @@ const FieldBuddyEyes = (() => {
     angry:    { out:'#380806', mid:'#8F1A14', core:'#FF3B30', mood:'Akku schwach (<10%)', cls:'c-rd'  },
     scared:   { out:'#2E0706', mid:'#7A1814', core:'#FF453A', mood:'Kritisch! (≤5%)',     cls:'c-rd'  }
   };
+  const WIFI_PAL = {
+    1: { halo:'#3B1D6E', ring:'#A855F7', dim:'#2E1065', mid:'#7E22CE', bright:'#E9D5FF' }, // Hotspot: Lila
+    2: { halo:'#064E3B', ring:'#22C55E', dim:'#052E16', mid:'#16A34A', bright:'#BBF7D0' }, // Station: Grün
+    3: { halo:'#451A03', ring:'#F59E0B', dim:'#3B1D02', mid:'#B45309', bright:'#FDE68A' }  // Verbindet: Gelb
+  };
 
-  let batPct = 100, charging = false, fcConnected = false, fcLabel = '';
+  let batPct = 100, charging = false, fcConnected = false, fcLabel = '', wifiInd = 0;
   let gx = 0, gy = 0, tx = 0, ty = 0;
   let open = 1, blinking = false, dblBlink = false, blinkStart = 0;
   let mood = 'normal';
@@ -970,12 +975,15 @@ const FieldBuddyEyes = (() => {
     return fcConnected && tier !== 'scared';
   }
 
-  function setState(pct, chg, fcConn, fcName){
+  function setState(pct, chg, fcConn, fcName, wMode, wConn){
     const prevFc = fcConnected;
     batPct = (typeof pct === 'number') ? pct : 100;
     charging = !!chg;
     fcConnected = !!fcConn;
     fcLabel = fcName || '';
+    if(wMode === 1) wifiInd = 1;
+    else if(wMode === 2) wifiInd = wConn ? 2 : 3;
+    else wifiInd = 0;
     if(fcConnected !== prevFc){
       nextGaze = performance.now() + 120;
     }
@@ -1040,13 +1048,23 @@ const FieldBuddyEyes = (() => {
     ctx.closePath();
   }
 
-  function drawOneEye(ctx, cx, cy, w, h, tier, thinking, isRight){
+  function drawOneEye(ctx, cx, cy, w, h, tier, thinking, isRight, now){
     w = Math.max(8, w); h = Math.max(6, h);
     const r = Math.min(40, Math.min(w, h) / 2);
     const x = cx - w/2, y = cy - h/2;
     const p = PAL[tier];
+    const wp = WIFI_PAL[wifiInd] || null;
 
-    if(h > 14){
+    if(wp){
+      const ringCol = (wifiInd === 3 && Math.floor(now / 450) % 2 === 1) ? wp.mid : wp.ring;
+      if(h > 14){
+        ctx.fillStyle = wp.halo; roundRectPath(ctx, x-7, y-7, w+14, h+14, r+7); ctx.fill();
+        ctx.fillStyle = ringCol; roundRectPath(ctx, x-5, y-5, w+10, h+10, r+5); ctx.fill();
+        ctx.fillStyle = '#000';  roundRectPath(ctx, x-2, y-2, w+4,  h+4,  r+2); ctx.fill();
+      } else {
+        ctx.fillStyle = ringCol; roundRectPath(ctx, x-3, y-3, w+6, h+6, r+3); ctx.fill();
+      }
+    } else if(h > 14){
       ctx.fillStyle = p.out; roundRectPath(ctx, x-3, y-3, w+6, h+6, r+3); ctx.fill();
       ctx.fillStyle = p.mid; roundRectPath(ctx, x-1, y-1, w+2, h+2, r+1); ctx.fill();
     }
@@ -1054,6 +1072,7 @@ const FieldBuddyEyes = (() => {
 
     if(h <= 32) return;
     ctx.fillStyle = '#000';
+    const pad = wp ? 10 : 4;
 
     if(thinking){
       // Pondering / "Hmm..." asymmetric eyelids: one eye half-squinted flat, other slightly raised/curious
@@ -1061,16 +1080,16 @@ const FieldBuddyEyes = (() => {
       if(squinted){
         const topCut = h * 0.34;
         const botCut = h * 0.14;
-        ctx.fillRect(x-4, y-4, w+8, topCut+4);
-        ctx.fillRect(x-4, y+h-botCut, w+8, botCut+5);
+        ctx.fillRect(x-pad, y-pad, w+pad*2, topCut+pad);
+        ctx.fillRect(x-pad, y+h-botCut, w+pad*2, botCut+pad+1);
       } else {
         // Gentle slight angled brow on the raised eye
         const innerDrop = h * 0.14;
         ctx.beginPath();
         if(!isRight){
-          ctx.moveTo(x-4, y-4); ctx.lineTo(x+w+4, y-4); ctx.lineTo(x+w+4, y+innerDrop); ctx.lineTo(x-4, y+4);
+          ctx.moveTo(x-pad, y-pad); ctx.lineTo(x+w+pad, y-pad); ctx.lineTo(x+w+pad, y+innerDrop); ctx.lineTo(x-pad, y+4);
         } else {
-          ctx.moveTo(x-4, y-4); ctx.lineTo(x+w+4, y-4); ctx.lineTo(x+w+4, y+4); ctx.lineTo(x-4, y+innerDrop);
+          ctx.moveTo(x-pad, y-pad); ctx.lineTo(x+w+pad, y-pad); ctx.lineTo(x+w+pad, y+4); ctx.lineTo(x-pad, y+innerDrop);
         }
         ctx.closePath(); ctx.fill();
       }
@@ -1080,37 +1099,67 @@ const FieldBuddyEyes = (() => {
     if(tier === 'charging'){
       if(h > 46){
         const lift = (mood === 'happy') ? 34 : 24;
-        const cutR = w/2 + 12;
+        const cutR = w/2 + 16;
         ctx.beginPath(); ctx.arc(cx, y + h + cutR - lift, cutR, 0, Math.PI*2); ctx.fill();
       }
     } else if(tier === 'grumpy' || tier === 'angry'){
       const outerDrop = (tier === 'angry') ? h/9 : h/14;
       const innerCut  = (tier === 'angry') ? h*0.42 : h*0.27;
-      ctx.fillRect(x-4, y-4, w+8, outerDrop+4);
+      ctx.fillRect(x-pad, y-pad, w+pad*2, outerDrop+pad);
       ctx.beginPath();
       if(!isRight){
-        ctx.moveTo(x-4, y+outerDrop); ctx.lineTo(x+w+4, y+outerDrop); ctx.lineTo(x+w+4, y+innerCut);
+        ctx.moveTo(x-pad, y+outerDrop); ctx.lineTo(x+w+pad, y+outerDrop); ctx.lineTo(x+w+pad, y+innerCut);
       } else {
-        ctx.moveTo(x-4, y+outerDrop); ctx.lineTo(x+w+4, y+outerDrop); ctx.lineTo(x-4, y+innerCut);
+        ctx.moveTo(x-pad, y+outerDrop); ctx.lineTo(x+w+pad, y+outerDrop); ctx.lineTo(x-pad, y+innerCut);
       }
       ctx.closePath(); ctx.fill();
       if(tier === 'angry'){
         const botCut = h/11;
-        ctx.fillRect(x-4, y+h-botCut, w+8, botCut+5);
+        ctx.fillRect(x-pad, y+h-botCut, w+pad*2, botCut+pad+1);
       }
     } else if(tier === 'scared'){
       const outerCut = h * 0.34;
       ctx.beginPath();
       if(!isRight){
-        ctx.moveTo(x-4, y-4); ctx.lineTo(x+w+4, y-4); ctx.lineTo(x-4, y+outerCut);
+        ctx.moveTo(x-pad, y-pad); ctx.lineTo(x+w+pad, y-pad); ctx.lineTo(x-pad, y+outerCut);
       } else {
-        ctx.moveTo(x-4, y-4); ctx.lineTo(x+w+4, y-4); ctx.lineTo(x+w+4, y+outerCut);
+        ctx.moveTo(x-pad, y-pad); ctx.lineTo(x+w+pad, y-pad); ctx.lineTo(x+w+pad, y+outerCut);
       }
       ctx.closePath(); ctx.fill();
     } else if(mood === 'happy' && h > 50){
-      const cutR = w/2 + 12;
+      const cutR = w/2 + 16;
       ctx.beginPath(); ctx.arc(cx, y + h + cutR - 26, cutR, 0, Math.PI*2); ctx.fill();
     }
+  }
+
+  function drawWifiWaves(ctx, cx, cy, now){
+    const wp = WIFI_PAL[wifiInd];
+    if(!wp) return;
+    const period = (wifiInd === 3) ? 1000 : 1800;
+    const phase = (now % period) / period;
+    const shade = (idxNorm) => {
+      let d = phase - idxNorm;
+      if(d < 0) d += 1;
+      if(d < 0.22) return wp.bright;
+      if(d < 0.50) return wp.ring;
+      if(d < 0.75) return wp.mid;
+      return wp.dim;
+    };
+    ctx.save();
+    ctx.fillStyle = shade(0.0);
+    ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI*2); ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3.2;
+    const arcs = [
+      { r: 9.5,  a0: -Math.PI*0.72, a1: -Math.PI*0.28, p: 0.18 },
+      { r: 17.5, a0: -Math.PI*0.74, a1: -Math.PI*0.26, p: 0.36 },
+      { r: 25.5, a0: -Math.PI*0.76, a1: -Math.PI*0.24, p: 0.54 }
+    ];
+    arcs.forEach(a => {
+      ctx.strokeStyle = shade(a.p);
+      ctx.beginPath(); ctx.arc(cx, cy, a.r, a.a0, a.a1); ctx.stroke();
+    });
+    ctx.restore();
   }
 
   function renderToCanvas(canvas, now, tier){
@@ -1143,12 +1192,18 @@ const FieldBuddyEyes = (() => {
       if(pan > 0.2) rhs += 0.08; else if(pan < -0.2) lhs += 0.08;
     }
 
-    const lcx = 160 - 49 + gx + shX;
-    const rcx = 160 + 49 + gx + shX;
-    const ecy = 124 + gy + breathY + shY;
+    const hasWifi = wifiInd > 0;
+    const spacing = hasWifi ? 53 : 49;
+    const baseCy  = hasWifi ? 138 : 124;
+    const effGy   = hasWifi ? Math.max(-14, gy + breathY + shY) : (gy + breathY + shY);
 
-    drawOneEye(ctx, lcx, ecy, lw, 122 * lhs * open, tier, thinking, false);
-    drawOneEye(ctx, rcx, ecy, rw, 122 * rhs * open, tier, thinking, true);
+    const lcx = 160 - spacing + gx + shX;
+    const rcx = 160 + spacing + gx + shX;
+    const ecy = baseCy + effGy;
+
+    drawOneEye(ctx, lcx, ecy, lw, 122 * lhs * open, tier, thinking, false, now);
+    drawOneEye(ctx, rcx, ecy, rw, 122 * rhs * open, tier, thinking, true, now);
+    if(hasWifi) drawWifiWaves(ctx, 160 + gx / 3, 42, now);
 
     // Subtle animated thought dots (• • •) in top corner when thinking (FC connected)
     if(thinking){
@@ -1224,7 +1279,7 @@ async function refresh(){
     const s = await r.json();
     st = s;
 
-    FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName);
+    FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName, s.wifiMode, s.wifiConnected);
 
     // Header & Footer
     $('hdrFw').textContent = 'v' + s.fw;

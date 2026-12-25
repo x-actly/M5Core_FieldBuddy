@@ -19,6 +19,28 @@ constexpr EyePalette PAL_YELLOW = { 0x332302u, 0x8A6208u, 0xFACC15u }; // 10..20
 constexpr EyePalette PAL_RED    = { 0x380806u, 0x8F1A14u, 0xFF3B30u }; // 6..9%
 constexpr EyePalette PAL_SCARED = { 0x2E0706u, 0x7A1814u, 0xFF453Au }; // 0..5%
 
+struct WifiPalette {
+    uint32_t halo;
+    uint32_t ring;
+    uint32_t waveDim;
+    uint32_t waveMid;
+    uint32_t waveBright;
+};
+
+constexpr WifiPalette WIFI_PAL_AP   = { 0x3B1D6Eu, 0xA855F7u, 0x2E1065u, 0x7E22CEu, 0xE9D5FFu }; // Hotspot: Purple
+constexpr WifiPalette WIFI_PAL_STA  = { 0x064E3Bu, 0x22C55Eu, 0x052E16u, 0x16A34Au, 0xBBF7D0u }; // Station: Green
+constexpr WifiPalette WIFI_PAL_WAIT = { 0x451A03u, 0xF59E0Bu, 0x3B1D02u, 0xB45309u, 0xFDE68Au }; // Connecting: Amber
+
+const WifiPalette* getWifiPalette(RobotEyes::WifiIndicator ind) {
+    switch (ind) {
+        case RobotEyes::WifiIndicator::HOTSPOT:  return &WIFI_PAL_AP;
+        case RobotEyes::WifiIndicator::STA_CONN: return &WIFI_PAL_STA;
+        case RobotEyes::WifiIndicator::STA_WAIT: return &WIFI_PAL_WAIT;
+        case RobotEyes::WifiIndicator::OFF:
+        default:                                 return nullptr;
+    }
+}
+
 constexpr int SCREEN_CX   = 160;
 constexpr int SCREEN_CY   = 124;
 constexpr int BASE_EYE_W  = 84;
@@ -190,7 +212,8 @@ void RobotEyes::updateAnimation(uint32_t nowMs, BatteryTier tier) {
 }
 
 void RobotEyes::drawEye(M5Canvas& canvas, int cx, int cy, int w, int h,
-                        Mood mood, BatteryTier tier, bool isRight) {
+                        Mood mood, BatteryTier tier, bool isRight,
+                        WifiIndicator wifiInd, uint32_t nowMs) {
     if (w < 8) w = 8;
     if (h < 6) h = 6;
 
@@ -210,7 +233,22 @@ void RobotEyes::drawEye(M5Canvas& canvas, int cx, int cy, int w, int h,
         default:                        pal = &PAL_CYAN;   break;
     }
 
-    if (h > 14) {
+    const WifiPalette* wpal = getWifiPalette(wifiInd);
+    if (wpal != nullptr) {
+        // Color-coded glowing outline directly around each eye for active Wi-Fi
+        uint32_t ringCol = wpal->ring;
+        if (wifiInd == WifiIndicator::STA_WAIT) {
+            ringCol = (((nowMs / 450) % 2) == 0) ? wpal->ring : wpal->waveMid;
+        }
+        if (h > 14) {
+            canvas.fillRoundRect(x - 7, y - 7, w + 14, h + 14, r + 7, wpal->halo);
+            canvas.fillRoundRect(x - 5, y - 5, w + 10, h + 10, r + 5, ringCol);
+            // Crisp 2 px black gap so the Wi-Fi border stays unmistakable even on same-color eyes
+            canvas.fillRoundRect(x - 2, y - 2, w + 4, h + 4, r + 2, EYE_BG);
+        } else {
+            canvas.fillRoundRect(x - 3, y - 3, w + 6, h + 6, r + 3, ringCol);
+        }
+    } else if (h > 14) {
         canvas.fillRoundRect(x - 3, y - 3, w + 6, h + 6, r + 3, pal->glowOut);
         canvas.fillRoundRect(x - 1, y - 1, w + 2, h + 2, r + 1, pal->glowMid);
     }
@@ -220,59 +258,89 @@ void RobotEyes::drawEye(M5Canvas& canvas, int cx, int cy, int w, int h,
         return; // Mid-blink: keep blink slit clean
     }
 
+    // Extra mask padding so eyebrows/smiles cleanly trim the 7 px Wi-Fi eye outline too
+    const int pad = (wpal != nullptr) ? 10 : 4;
+
     if (tier == BatteryTier::CHARGING_GRN) {
         // Happy smiling crescent eyes while charging!
         if (h > 46) {
             const int smileLift = (mood == Mood::HAPPY) ? 34 : 24;
-            const int cutR = w / 2 + 12;
+            const int cutR = w / 2 + 16;
             canvas.fillCircle(cx, y + h + cutR - smileLift, cutR, EYE_BG);
         }
     } else if (tier == BatteryTier::GRUMPY_YEL) {
         // Moderately angry V-brows (\  /)
         const int outerDrop = h / 14;
         const int innerCut  = (h * 27) / 100;
-        canvas.fillRect(x - 4, y - 4, w + 8, outerDrop + 4, EYE_BG);
+        canvas.fillRect(x - pad, y - pad, w + pad * 2, outerDrop + pad, EYE_BG);
         if (!isRight) {
-            canvas.fillTriangle(x - 4, y + outerDrop,
-                                x + w + 4, y + outerDrop,
-                                x + w + 4, y + innerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y + outerDrop,
+                                x + w + pad, y + outerDrop,
+                                x + w + pad, y + innerCut, EYE_BG);
         } else {
-            canvas.fillTriangle(x - 4, y + outerDrop,
-                                x + w + 4, y + outerDrop,
-                                x - 4, y + innerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y + outerDrop,
+                                x + w + pad, y + outerDrop,
+                                x - pad, y + innerCut, EYE_BG);
         }
     } else if (tier == BatteryTier::ANGRY_RED) {
         // Noticeably angrier steeper V-brows (\  /) + subtle lower scowl
         const int outerDrop = h / 9;
         const int innerCut  = (h * 42) / 100;
-        canvas.fillRect(x - 4, y - 4, w + 8, outerDrop + 4, EYE_BG);
+        canvas.fillRect(x - pad, y - pad, w + pad * 2, outerDrop + pad, EYE_BG);
         if (!isRight) {
-            canvas.fillTriangle(x - 4, y + outerDrop,
-                                x + w + 4, y + outerDrop,
-                                x + w + 4, y + innerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y + outerDrop,
+                                x + w + pad, y + outerDrop,
+                                x + w + pad, y + innerCut, EYE_BG);
         } else {
-            canvas.fillTriangle(x - 4, y + outerDrop,
-                                x + w + 4, y + outerDrop,
-                                x - 4, y + innerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y + outerDrop,
+                                x + w + pad, y + outerDrop,
+                                x - pad, y + innerCut, EYE_BG);
         }
         const int botCut = h / 11;
-        canvas.fillRect(x - 4, y + h - botCut, w + 8, botCut + 5, EYE_BG);
+        canvas.fillRect(x - pad, y + h - botCut, w + pad * 2, botCut + pad + 1, EYE_BG);
     } else if (tier == BatteryTier::SCARED_RED) {
         // Scared / anxious inverted-V brows (/  \)
         const int outerCut = (h * 34) / 100;
         if (!isRight) {
-            canvas.fillTriangle(x - 4, y - 4,
-                                x + w + 4, y - 4,
-                                x - 4, y + outerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y - pad,
+                                x + w + pad, y - pad,
+                                x - pad, y + outerCut, EYE_BG);
         } else {
-            canvas.fillTriangle(x - 4, y - 4,
-                                x + w + 4, y - 4,
-                                x + w + 4, y + outerCut, EYE_BG);
+            canvas.fillTriangle(x - pad, y - pad,
+                                x + w + pad, y - pad,
+                                x + w + pad, y + outerCut, EYE_BG);
         }
     } else if (mood == Mood::HAPPY && h > 50) {
-        const int cutR = w / 2 + 12;
+        const int cutR = w / 2 + 16;
         canvas.fillCircle(cx, y + h + cutR - 26, cutR, EYE_BG);
     }
+}
+
+void RobotEyes::drawWifiWaves(M5Canvas& canvas, int cx, int cy,
+                              WifiIndicator wifiInd, uint32_t nowMs) {
+    const WifiPalette* wpal = getWifiPalette(wifiInd);
+    if (!wpal) {
+        return;
+    }
+
+    // Gentle outward-traveling radio wave pulse above the eyes
+    const uint32_t periodMs = (wifiInd == WifiIndicator::STA_WAIT) ? 1000UL : 1800UL;
+    const float phase = static_cast<float>(nowMs % periodMs) / static_cast<float>(periodMs);
+
+    auto pickShade = [&](float idxNorm) -> uint32_t {
+        float d = phase - idxNorm;
+        if (d < 0.0f) d += 1.0f;
+        if (d < 0.22f) return wpal->waveBright;
+        if (d < 0.50f) return wpal->ring;
+        if (d < 0.75f) return wpal->waveMid;
+        return wpal->waveDim;
+    };
+
+    // Origin dot + 3 upward-opening concentric Wi-Fi arcs (228..312 deg = top 84 deg fan)
+    canvas.fillCircle(cx, cy, 3, pickShade(0.00f));
+    canvas.fillArc(cx, cy,  8, 11, 230.0f, 310.0f, pickShade(0.18f));
+    canvas.fillArc(cx, cy, 16, 19, 226.0f, 314.0f, pickShade(0.36f));
+    canvas.fillArc(cx, cy, 24, 27, 223.0f, 317.0f, pickShade(0.54f));
 }
 
 void RobotEyes::drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier tier) {
@@ -337,7 +405,8 @@ void RobotEyes::drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier t
     }
 }
 
-void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct, bool isCharging, bool sleeping) {
+void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
+                       bool isCharging, bool sleeping, WifiIndicator wifiInd) {
     const BatteryTier tier = classifyBattery(batteryPct, isCharging);
 
     canvas.fillSprite(EYE_BG);
@@ -376,8 +445,12 @@ void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct, boo
         shiverY = cosf(static_cast<float>(nowMs) * 0.061f) * 1.1f;
     }
 
+    const bool hasWifi = (wifiInd != WifiIndicator::OFF);
     const int gx = static_cast<int>(roundf(_gazeX + shiverX));
-    const int gy = static_cast<int>(roundf(_gazeY + breathY + shiverY));
+    int gy = static_cast<int>(roundf(_gazeY + breathY + shiverY));
+    if (hasWifi && gy < -14) {
+        gy = -14; // Keep clean headroom above eyes for the Wi-Fi wave arcs
+    }
 
     const float pan = _gazeX / 44.0f;
     float baseWScale = 1.0f;
@@ -407,12 +480,20 @@ void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct, boo
     const int leftH  = static_cast<int>(roundf(BASE_EYE_H * leftScaleH * _openness));
     const int rightH = static_cast<int>(roundf(BASE_EYE_H * rightScaleH * _openness));
 
-    const int leftCx  = SCREEN_CX - (EYE_SPACING / 2) + gx;
-    const int rightCx = SCREEN_CX + (EYE_SPACING / 2) + gx;
-    const int eyeCy   = SCREEN_CY + gy;
+    // Slightly wider eye spacing when Wi-Fi outline is active so the 7 px rings never collide
+    const int spacing = hasWifi ? (EYE_SPACING + 8) : EYE_SPACING;
+    const int baseCy  = hasWifi ? (SCREEN_CY + 14) : SCREEN_CY;
 
-    drawEye(canvas, leftCx, eyeCy, leftW, leftH, _mood, tier, false);
-    drawEye(canvas, rightCx, eyeCy, rightW, rightH, _mood, tier, true);
+    const int leftCx  = SCREEN_CX - (spacing / 2) + gx;
+    const int rightCx = SCREEN_CX + (spacing / 2) + gx;
+    const int eyeCy   = baseCy + gy;
+
+    drawEye(canvas, leftCx, eyeCy, leftW, leftH, _mood, tier, false, wifiInd, nowMs);
+    drawEye(canvas, rightCx, eyeCy, rightW, rightH, _mood, tier, true, wifiInd, nowMs);
+
+    if (hasWifi) {
+        drawWifiWaves(canvas, SCREEN_CX + (gx / 3), 42, wifiInd, nowMs);
+    }
 
     // Top-right battery % display ONLY when battery <= 5% (and not charging)
     if (tier == BatteryTier::SCARED_RED && batteryPct >= 0) {

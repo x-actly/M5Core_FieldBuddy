@@ -205,7 +205,9 @@ public:
     void setBrightness(uint8_t brightness);
     void render(const UiState& state);
     void resetEyes(uint32_t nowMs);
-    void renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging = false, bool sleeping = false);
+    void renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging = false,
+                    bool sleeping = false,
+                    RobotEyes::WifiIndicator wifiInd = RobotEyes::WifiIndicator::OFF);
     void showBanner(const char* title, const char* subtitle, uint32_t accentColor = 0x38BDF8u);
 
     // Process touch input for the currently active screen (call after M5.update())
