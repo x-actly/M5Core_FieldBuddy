@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.9.1";
+constexpr const char* FW_VERSION = "2.11.0";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {
@@ -81,7 +81,7 @@ constexpr const char* SD_BLACKBOX_DIR = "/blackbox";
 constexpr const char* SD_LOGS_DIR     = "/logs";
 constexpr const char* SD_DEBUG_LOG    = "/logs/bridge.log";
 
-// Flash offset (start of unused spiffs partition in default_16MB.csv) for Web-Flasher language seed
+// Flash offset (start of unused spiffs partition in default_16MB.csv) for Web-Flasher config seed (language + optional Wi-Fi/Hotspot)
 constexpr uint32_t FLASH_LANG_SEED_OFFSET = 0xC90000;
 
 // NVS storage namespace

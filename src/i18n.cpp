@@ -9,7 +9,7 @@ const UiStrings STR_DE = {
 
     "VERBUNDEN", "WARTET", "BEREIT", "AKTIV", "VERBUNDEN", "SUCHE...", "TCP AKTIV", "AP AKTIV",
     "Telemetrie aus (Tippen = Konfig)",
-    "MODUS", "FC TEMP", "BLACKBOX", "AUF SD", "ELRS", "BIND", "BINDING", "5V OTG OUT", "AN", "AUS",
+    "MODUS", "FC TEMP", "BLACKBOX", "AUF SD", "ELRS", "BIND", "SUCHE...", "GEBUNDEN", "5V OTG OUT", "AN", "AUS",
 
     "BRIDGE", "Live Status",
     "BLACKBOX", "FC → SD",
@@ -84,7 +84,8 @@ const UiStrings STR_DE = {
     "Format fehlgeschlagen",
     "ELRS Bind aktiv!", "Funke jetzt in Bind-Modus",
     "Bind nicht möglich", "RX / BF prüfen (CRSF / SPI)",
-    "Bitte zuerst FC verbinden", "Gesendet (keine FC-Antwort)"
+    "Bitte zuerst FC verbinden", "Gesendet (keine FC-Antwort)",
+    "ELRS gebunden!", "Funksignal aktiv", "Kein RX-Signal (60s)"
 };
 
 const UiStrings STR_EN = {
@@ -94,7 +95,7 @@ const UiStrings STR_EN = {
 
     "CONNECTED", "WAITING", "READY", "ACTIVE", "LINKED", "ADVERTISING", "TCP LINKED", "AP ACTIVE",
     "Telemetry hidden (Tap to config)",
-    "MODE", "FC TEMP", "BLACKBOX", "TO SD", "ELRS", "BIND", "BINDING", "5V OTG OUT", "ON", "OFF",
+    "MODE", "FC TEMP", "BLACKBOX", "TO SD", "ELRS", "BIND", "WAITING...", "BOUND!", "5V OTG OUT", "ON", "OFF",
 
     "BRIDGE", "Live Status",
     "BLACKBOX", "FC → SD",
@@ -169,7 +170,8 @@ const UiStrings STR_EN = {
     "Format failed",
     "ELRS Bind active!", "Put radio in Bind mode now",
     "Bind not supported", "Check RX / BF (CRSF / SPI)",
-    "Connect FC via USB first", "Sent (no FC reply)"
+    "Connect FC via USB first", "Sent (no FC reply)",
+    "ELRS Bound!", "Radio link active", "No RX signal (60s)"
 };
 
 const UiStrings STR_ES = {
@@ -179,7 +181,7 @@ const UiStrings STR_ES = {
 
     "CONECTADO", "ESPERANDO", "LISTO", "ACTIVO", "ENLAZADO", "ANUNCIANDO", "TCP ACTIVO", "AP ACTIVO",
     "Telemetría oculta (Tocar = Config)",
-    "MODO", "TEMP FC", "BLACKBOX", "A SD", "ELRS", "BIND", "BINDING", "SALIDA 5V", "SÍ", "NO",
+    "MODO", "TEMP FC", "BLACKBOX", "A SD", "ELRS", "BIND", "BUSCANDO", "ENLAZADO", "SALIDA 5V", "SÍ", "NO",
 
     "BRIDGE", "Estado",
     "BLACKBOX", "FC → SD",
@@ -254,7 +256,8 @@ const UiStrings STR_ES = {
     "Error de formato",
     "¡Bind ELRS activo!", "Pon la emisora en modo Bind",
     "Bind no soportado", "Revisar RX / BF (CRSF / SPI)",
-    "Conecta el FC primero", "Enviado (sin respuesta FC)"
+    "Conecta el FC primero", "Enviado (sin respuesta FC)",
+    "¡ELRS Enlazado!", "Señal de radio activa", "Sin señal RX (60s)"
 };
 
 const UiStrings STR_ZH = {
@@ -264,7 +267,7 @@ const UiStrings STR_ZH = {
 
     "已连接", "等待飞控", "就绪", "传输中", "已配对", "广播中", "TCP已连", "热点开启",
     "遥测已隐藏 (点击配置)",
-    "模式", "飞控温度", "黑匣子", "存到SD", "ELRS", "对频", "对频中", "5V供电", "开", "关",
+    "模式", "飞控温度", "黑匣子", "存到SD", "ELRS", "对频", "等待中", "已对频!", "5V供电", "开", "关",
 
     "无线桥接", "实时状态",
     "黑匣子", "飞控 → SD",
@@ -339,7 +342,8 @@ const UiStrings STR_ZH = {
     "格式化失败",
     "ELRS 对频已启动!", "请将遥控器进入对频模式",
     "无法启动对频", "请检查接收机 (CRSF / SPI)",
-    "请先通过 USB 连接飞控", "已发送 (飞控无响应)"
+    "请先通过 USB 连接飞控", "已发送 (飞控无响应)",
+    "ELRS 对频成功!", "遥控信号已连接", "未检测到信号 (60s)"
 };
 
 } // namespace

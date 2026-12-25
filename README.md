@@ -7,7 +7,7 @@
 A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compatible with Betaflight / MSP).
 
 [![Live Web-Flasher & Interactive Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.9.1-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.11.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
@@ -32,7 +32,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 | Screen / Feature | How you use it in practice |
 | :--- | :--- |
 | **Bridge (Home Screen)** | Plug in your quad via USB-C and immediately see Betaflight version, board target, MCU chip, and live stats (FC temperature, LiPo voltage, CPU load, traffic). Connect your phone via Bluetooth to **`FieldBuddy`** — no cables hanging off your phone. |
-| **One-Tap ELRS Bind** | Hit **`ELRS BIND`** right on the home screen to put SPI-ELRS or serial CRSF/ELRS receivers straight into bind mode (via official `MSP2_BETAFLIGHT_BIND`, no CLI or FC reboot needed). |
+| **One-Tap ELRS Bind** | Hit **`ELRS BIND`** right on the home screen to put SPI-ELRS or serial CRSF/ELRS receivers straight into bind mode (via official `MSP2_BETAFLIGHT_BIND`, no CLI or FC reboot needed) — with **live bind confirmation** once the radio link comes up. |
 | **5V OTG Power** | No LiPo plugged into the quad yet? Toggle **`5V OTG OUT`** to power the flight controller directly from the CoreS3 battery. Always boots **OFF** and blocks itself if external 5V is detected. |
 | **GPS Warm-Up** | Lock satellites before your flight pack or VTX heats up. Tracks live and peak satellite counts (`Max`), HDOP, packets, altitude (only once a real 3D fix is locked), timer, and FC temperature — and keeps running in the background when you return to Bridge. |
 | **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/BF_XXXX.BBL` without ever overwriting earlier flights, while keeping live FC temperature on screen. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
@@ -54,7 +54,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 
 ### Option 1: Install Directly in Your Browser (Recommended)
 1. Open **[https://x-actly.github.io/M5Core_FieldBuddy/](https://x-actly.github.io/M5Core_FieldBuddy/)** in **Google Chrome** or **Microsoft Edge**.
-2. Pick your preferred device language (**English, Deutsch, Español, 中文**) in the top bar — it gets flashed directly as the initial language on your CoreS3.
+2. Pick your preferred device language (**English, Deutsch, Español, 中文**) in the top bar — and optionally pre-configure your **Wi-Fi network** or a **custom Hotspot name & password** right in your browser (100% local, nothing sent to any server).
 3. Connect the CoreS3 via USB-C and click **Connect & Flash CoreS3**.
 
 > **Tip when re-flashing via USB:** Because the USB-C port runs in Host mode listening for your flight controller during normal use, hold the **side Reset button for ~2–3 seconds** until the **green LED** lights up (Download Mode) before clicking flash.

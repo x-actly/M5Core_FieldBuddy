@@ -23,7 +23,7 @@ public:
 
     // Gently poll telemetry ONLY when FC is connected and no Betaflight client / Blackbox DL is active
     void pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso = false,
-                  bool requestGpsAlso = false, bool gpsFocus = false);
+                  bool requestGpsAlso = false, bool gpsFocus = false, bool bindFocus = false);
 
     // Send an immediate MSP_DATAFLASH_SUMMARY (70) request
     void requestFlashSummary(UsbCdcHost& usb);
@@ -51,6 +51,12 @@ public:
     // CPU load % (from MSP_STATUS / MSP_STATUS_EX)
     bool hasValidCpu(uint32_t nowMs) const;
     uint16_t getCpuLoadPct() const { return _cpuLoadPct; }
+
+    // RX link state (from MSP_STATUS_EX armingDisableFlags bit 2: ARMING_DISABLED_RX_FAILSAFE)
+    bool hasValidRxState(uint32_t nowMs) const;
+    bool isRxSignalActive() const { return _hasRxState && !_rxFailsafe; }
+    uint32_t getLastRxStateMs() const { return _lastRxStateMs; }
+    uint32_t getArmingDisableFlags() const { return _armingDisableFlags; }
 
     // Battery voltage & cell count (from MSP_BATTERY_STATE / MSP_ANALOG)
     bool hasValidVbat(uint32_t nowMs) const;
@@ -146,6 +152,11 @@ private:
     uint16_t _cpuLoadPct = 0;
     bool _hasCpu = false;
     uint32_t _lastCpuMs = 0;
+
+    uint32_t _armingDisableFlags = 0;
+    bool _rxFailsafe = true;
+    bool _hasRxState = false;
+    uint32_t _lastRxStateMs = 0;
 
     float _vbatV = 0.0f;
     uint8_t _cellCount = 0;

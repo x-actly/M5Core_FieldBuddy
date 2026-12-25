@@ -83,6 +83,13 @@ enum class UiAction : uint8_t {
     CONFIRM_ERASE_FLASH,
 };
 
+enum class ElrsBindState : uint8_t {
+    IDLE = 0,
+    BINDING = 1,
+    BOUND = 2,
+    TIMEOUT = 3,
+};
+
 struct UiState {
     UiScreen screen = UiScreen::DASHBOARD;
 
@@ -158,6 +165,8 @@ struct UiState {
     const char* wifiIp = "";
     const char* wifiActiveSsid = "";
     const char* wifiSavedSsid = "";
+    const char* wifiApSsid = AppConfig::WIFI_AP_SSID;
+    const char* wifiApPass = AppConfig::WIFI_AP_PASSWORD;
     uint8_t wifiStations = 0;
 
     // Wi-Fi touchscreen scan & password entry state
@@ -175,7 +184,9 @@ struct UiState {
 
     // Power / Battery & RX
     bool otgPowerOn = false;
-    bool elrsBindActive = false;
+    ElrsBindState elrsBindState = ElrsBindState::IDLE;
+    uint8_t elrsBindSecLeft = 0;
+    bool elrsBannerVisible = false;
     int32_t batteryPct = -1;
     bool isCharging = false;
     int16_t vbusMv = 0;

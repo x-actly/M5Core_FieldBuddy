@@ -36,6 +36,8 @@ SavedWifiNet savedNets[AppConfig::MAX_SAVED_WIFI];
 uint8_t savedNetCount = 0;
 char savedStaSsid[36] = "";
 char savedStaPass[68] = "";
+char savedApSsid[36] = "FieldBuddy";
+char savedApPass[68] = "fieldbuddy";
 
 constexpr int MAX_WIFI_SCAN = 16;
 WifiScanEntry wifiScanList[MAX_WIFI_SCAN];
@@ -49,7 +51,13 @@ UiScreen screenBeforeEyes = UiScreen::DASHBOARD;
 UiScreen gpsReturnScreen = UiScreen::MENU;
 UiScreen telemReturnScreen = UiScreen::MENU;
 bool otgPowerEnabled = false;
-uint32_t elrsBindActiveUntilMs = 0;
+ElrsBindState elrsBindState = ElrsBindState::IDLE;
+uint32_t elrsBindStartMs = 0;
+uint32_t elrsBindUntilMs = 0;
+uint32_t elrsBannerUntilMs = 0;
+uint32_t elrsLastRxSampleMs = 0;
+bool elrsSawRxLoss = false;
+uint8_t elrsGoodLinkStreak = 0;
 bool prevFcConnected = false;
 bool prevBleConnected = false;
 bool uiDirty = false;
@@ -199,8 +207,45 @@ void pollPowerState() {
     }
 }
 
-bool readFlashLanguageSeed(AppConfig::Language* outLang) {
-    uint8_t buf[16] = {};
+struct FlashConfigSeed {
+    bool valid = false;
+    bool isV2 = false;
+    AppConfig::Language lang = AppConfig::Language::DE;
+    uint32_t crc32 = 0;
+    bool hasStaWifi = false;
+    char staSsid[36] = "";
+    char staPass[68] = "";
+    bool hasCustomAp = false;
+    char apSsid[36] = "";
+    char apPass[68] = "";
+};
+
+uint32_t calcCrc32(const uint8_t* data, size_t len) {
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < len; ++i) {
+        crc ^= data[i];
+        for (int b = 0; b < 8; ++b) {
+            crc = (crc & 1u) ? ((crc >> 1) ^ 0xEDB88320u) : (crc >> 1);
+        }
+    }
+    return ~crc;
+}
+
+void copyNullTerm(char* dst, size_t dstSize, const uint8_t* src, size_t maxSrcLen) {
+    if (!dst || dstSize == 0) return;
+    size_t n = 0;
+    while (n < maxSrcLen && n + 1 < dstSize && src[n] != 0 && src[n] != 0xFF) {
+        dst[n] = static_cast<char>(src[n]);
+        n++;
+    }
+    dst[n] = '\0';
+}
+
+bool readFlashConfigSeed(FlashConfigSeed* out) {
+    if (!out) return false;
+    *out = FlashConfigSeed{};
+
+    uint8_t buf[256] = {};
     if (esp_flash_read(nullptr, buf, AppConfig::FLASH_LANG_SEED_OFFSET, sizeof(buf)) != ESP_OK) {
         return false;
     }
@@ -209,14 +254,40 @@ bool readFlashLanguageSeed(AppConfig::Language* outLang) {
     }
     const uint8_t code = buf[8];
     const uint8_t check = buf[9];
-    if (code <= static_cast<uint8_t>(AppConfig::Language::ZH) &&
-        check == static_cast<uint8_t>(code ^ 0xA5)) {
-        if (outLang) {
-            *outLang = static_cast<AppConfig::Language>(code);
-        }
-        return true;
+    if (code > static_cast<uint8_t>(AppConfig::Language::ZH) ||
+        check != static_cast<uint8_t>(code ^ 0xA5)) {
+        return false;
     }
-    return false;
+
+    out->valid = true;
+    out->lang = static_cast<AppConfig::Language>(code);
+
+    // Check for v2 extended Web-Flasher seed (language + optional Wi-Fi STA + custom Hotspot)
+    if (buf[10] == 0x02) {
+        const uint32_t storedCrc = static_cast<uint32_t>(buf[12]) |
+                                   (static_cast<uint32_t>(buf[13]) << 8) |
+                                   (static_cast<uint32_t>(buf[14]) << 16) |
+                                   (static_cast<uint32_t>(buf[15]) << 24);
+        uint8_t verify[256];
+        memcpy(verify, buf, sizeof(verify));
+        verify[12] = verify[13] = verify[14] = verify[15] = 0;
+        if (calcCrc32(verify, sizeof(verify)) == storedCrc) {
+            out->isV2 = true;
+            out->crc32 = storedCrc;
+            const uint8_t flags = buf[11];
+            if ((flags & 0x01u) != 0) {
+                copyNullTerm(out->staSsid, sizeof(out->staSsid), buf + 16, 35);
+                copyNullTerm(out->staPass, sizeof(out->staPass), buf + 52, 67);
+                out->hasStaWifi = (out->staSsid[0] != '\0');
+            }
+            if ((flags & 0x02u) != 0) {
+                copyNullTerm(out->apSsid, sizeof(out->apSsid), buf + 120, 35);
+                copyNullTerm(out->apPass, sizeof(out->apPass), buf + 156, 67);
+                out->hasCustomAp = (out->apSsid[0] != '\0' || strlen(out->apPass) >= 8);
+            }
+        }
+    }
+    return true;
 }
 
 const char* findSavedPassword(const char* ssid) {
@@ -283,6 +354,8 @@ void savePreferences() {
 
     prefs.putString("sta_ssid", savedStaSsid);
     prefs.putString("sta_pass", savedStaPass);
+    prefs.putString("ap_ssid", savedApSsid);
+    prefs.putString("ap_pass", savedApPass);
 
     prefs.putUChar("w_cnt", savedNetCount);
     for (uint8_t i = 0; i < savedNetCount; ++i) {
@@ -323,6 +396,13 @@ void loadPreferences() {
     snprintf(savedStaSsid, sizeof(savedStaSsid), "%s", ssidStr.c_str());
     snprintf(savedStaPass, sizeof(savedStaPass), "%s", passStr.c_str());
 
+    String apSsidStr = prefs.getString("ap_ssid", AppConfig::WIFI_AP_SSID);
+    String apPassStr = prefs.getString("ap_pass", AppConfig::WIFI_AP_PASSWORD);
+    snprintf(savedApSsid, sizeof(savedApSsid), "%s",
+             apSsidStr.length() > 0 ? apSsidStr.c_str() : AppConfig::WIFI_AP_SSID);
+    snprintf(savedApPass, sizeof(savedApPass), "%s",
+             apPassStr.length() >= 8 ? apPassStr.c_str() : AppConfig::WIFI_AP_PASSWORD);
+
     // Load saved Wi-Fi networks list
     savedNetCount = 0;
     uint8_t cnt = prefs.getUChar("w_cnt", 0);
@@ -341,6 +421,7 @@ void loadPreferences() {
     }
 
     const uint8_t lastSeed = prefs.getUChar("f_lang", 0xFF);
+    const uint32_t lastSeedCrc = prefs.getULong("f_crc", 0);
     const bool hadSavedLang = prefs.isKey("s_lang");
 
     sysCfg.eyesIdleSec = prefs.getUShort("s_idle", 10);
@@ -381,11 +462,33 @@ void loadPreferences() {
         needSave = true;
     }
 
-    AppConfig::Language seedLang = AppConfig::Language::DE;
-    if (readFlashLanguageSeed(&seedLang)) {
-        const uint8_t seedCode = static_cast<uint8_t>(seedLang);
-        if (!hadSavedLang || seedCode != lastSeed) {
-            sysCfg.language = seedLang;
+    FlashConfigSeed seed;
+    if (readFlashConfigSeed(&seed)) {
+        const uint8_t seedCode = static_cast<uint8_t>(seed.lang);
+        if (seed.isV2) {
+            if (seed.crc32 != lastSeedCrc) {
+                sysCfg.language = seed.lang;
+                if (seed.hasStaWifi && seed.staSsid[0] != '\0') {
+                    snprintf(savedStaSsid, sizeof(savedStaSsid), "%s", seed.staSsid);
+                    snprintf(savedStaPass, sizeof(savedStaPass), "%s", seed.staPass);
+                    upsertSavedWifi(savedStaSsid, savedStaPass);
+                }
+                if (seed.hasCustomAp) {
+                    if (seed.apSsid[0] != '\0') {
+                        snprintf(savedApSsid, sizeof(savedApSsid), "%s", seed.apSsid);
+                    }
+                    if (strlen(seed.apPass) >= 8) {
+                        snprintf(savedApPass, sizeof(savedApPass), "%s", seed.apPass);
+                    }
+                }
+                prefs.begin(AppConfig::NVS_NAMESPACE, false);
+                prefs.putUChar("f_lang", seedCode);
+                prefs.putULong("f_crc", seed.crc32);
+                prefs.end();
+                needSave = true;
+            }
+        } else if (!hadSavedLang || seedCode != lastSeed) {
+            sysCfg.language = seed.lang;
             prefs.begin(AppConfig::NVS_NAMESPACE, false);
             prefs.putUChar("f_lang", seedCode);
             prefs.end();
@@ -548,6 +651,75 @@ void toggleGpsWarmupState(uint32_t nowMs) {
     uiDirty = true;
 }
 
+void resetElrsBindState() {
+    elrsBindState = ElrsBindState::IDLE;
+    elrsBindStartMs = 0;
+    elrsBindUntilMs = 0;
+    elrsBannerUntilMs = 0;
+    elrsLastRxSampleMs = 0;
+    elrsSawRxLoss = false;
+    elrsGoodLinkStreak = 0;
+}
+
+uint8_t getElrsBindSecLeft(uint32_t nowMs) {
+    if (elrsBindState != ElrsBindState::BINDING || elrsBindUntilMs == 0) {
+        return 0;
+    }
+    int32_t rem = static_cast<int32_t>(elrsBindUntilMs - nowMs);
+    if (rem <= 0) return 0;
+    return static_cast<uint8_t>((static_cast<uint32_t>(rem) + 999UL) / 1000UL);
+}
+
+void updateElrsBindMonitor(uint32_t nowMs, bool fcConnected, bool bleConnected, bool bblBusy) {
+    if (elrsBindState == ElrsBindState::IDLE) {
+        return;
+    }
+    if (!fcConnected || bleConnected || bblBusy) {
+        resetElrsBindState();
+        uiDirty = true;
+        return;
+    }
+
+    if (elrsBindState == ElrsBindState::BINDING) {
+        // Watch MSP_STATUS_EX ARMING_DISABLED_RX_FAILSAFE ("RXLOSS"):
+        // Once RXLOSS clears steadily after bind start, radio link is active -> BOUND!
+        const uint32_t sampleMs = mspTelem.getLastRxStateMs();
+        if (mspTelem.hasValidRxState(nowMs) && sampleMs != elrsLastRxSampleMs) {
+            elrsLastRxSampleMs = sampleMs;
+            if (!mspTelem.isRxSignalActive()) {
+                elrsSawRxLoss = true;
+                elrsGoodLinkStreak = 0;
+            } else if (elrsSawRxLoss && (nowMs - elrsBindStartMs >= 1200UL)) {
+                elrsGoodLinkStreak++;
+                if (elrsGoodLinkStreak >= 3) {
+                    elrsBindState = ElrsBindState::BOUND;
+                    elrsBindUntilMs = nowMs + 12000UL;
+                    elrsBannerUntilMs = nowMs + 2600UL;
+                    uiDirty = true;
+                    sdMgr.logf("RX", "ELRS Binding erfolgreich! RX-Signal aktiv nach %lus",
+                               static_cast<unsigned long>((nowMs - elrsBindStartMs) / 1000UL));
+                    return;
+                }
+            }
+        }
+
+        if (static_cast<int32_t>(nowMs - elrsBindUntilMs) >= 0) {
+            elrsBindState = ElrsBindState::TIMEOUT;
+            elrsBindUntilMs = nowMs + 2400UL;
+            elrsBannerUntilMs = nowMs + 2200UL;
+            uiDirty = true;
+            sdMgr.logf("RX", "ELRS Bind Timeout (60s ohne RX-Signal)");
+        }
+        return;
+    }
+
+    // BOUND or TIMEOUT: automatically return to IDLE after display window
+    if (static_cast<int32_t>(nowMs - elrsBindUntilMs) >= 0) {
+        resetElrsBindState();
+        uiDirty = true;
+    }
+}
+
 int triggerElrsBind(bool showDisplayBanner, char* outMsg, size_t outMsgSize) {
     const auto& tr = getUiStrings(sysCfg.language);
 
@@ -592,15 +764,22 @@ int triggerElrsBind(bool showDisplayBanner, char* outMsg, size_t outMsgSize) {
 
     const RxBindResult res = mspTelem.getRxBindResult();
     if (res == RxBindResult::OK) {
-        elrsBindActiveUntilMs = millis() + 20000UL;
+        const uint32_t nowMs = millis();
+        elrsBindState = ElrsBindState::BINDING;
+        elrsBindStartMs = nowMs;
+        elrsBindUntilMs = nowMs + 60000UL;
+        elrsBannerUntilMs = 0;
+        elrsLastRxSampleMs = mspTelem.getLastRxStateMs();
+        elrsSawRxLoss = !mspTelem.hasValidRxState(nowMs) || !mspTelem.isRxSignalActive();
+        elrsGoodLinkStreak = 0;
         uiDirty = true;
-        sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> OK");
+        sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> OK (ueberwache RXLOSS 60s)");
         if (outMsg && outMsgSize > 0) {
             snprintf(outMsg, outMsgSize, "%s - %s", tr.banElrsOkTitle, tr.banElrsOkSub);
         }
         if (showDisplayBanner) {
-            ui.showBanner(tr.banElrsOkTitle, tr.banElrsOkSub, 0x22C55Eu);
-            delay(1600);
+            ui.showBanner(tr.banElrsOkTitle, tr.banElrsOkSub, 0x38BDF8u);
+            delay(1400);
         }
         return 200;
     }
@@ -698,6 +877,8 @@ UiState buildUiState(uint32_t nowMs) {
     s.wifiIp = wifiWeb.getIp();
     s.wifiActiveSsid = wifiWeb.getActiveSsid();
     s.wifiSavedSsid = savedStaSsid;
+    s.wifiApSsid = wifiWeb.getApSsid();
+    s.wifiApPass = wifiWeb.getApPass();
     s.wifiStations = wifiWeb.getStationCount();
 
     s.scanResults = wifiScanList;
@@ -712,8 +893,10 @@ UiState buildUiState(uint32_t nowMs) {
     s.txActive = (nowMs - usbHost.getLastTxMs()) < 180;
 
     s.otgPowerOn = otgPowerEnabled;
-    s.elrsBindActive = (elrsBindActiveUntilMs != 0 &&
-                        static_cast<int32_t>(elrsBindActiveUntilMs - nowMs) > 0);
+    s.elrsBindState = elrsBindState;
+    s.elrsBindSecLeft = getElrsBindSecLeft(nowMs);
+    s.elrsBannerVisible = (elrsBannerUntilMs != 0 &&
+                           static_cast<int32_t>(elrsBannerUntilMs - nowMs) > 0);
     s.batteryPct = cachedBatteryPct;
     s.isCharging = cachedIsCharging;
     s.vbusMv = M5.Power.getVBUSVoltage();
@@ -821,6 +1004,12 @@ void setup() {
     webCb.triggerRxBind = [](char* outMsg, size_t outSize) -> int {
         return triggerElrsBind(false, outMsg, outSize);
     };
+    webCb.getRxBindState = []() -> uint8_t {
+        return static_cast<uint8_t>(elrsBindState);
+    };
+    webCb.getRxBindSecLeft = []() -> uint8_t {
+        return getElrsBindSecLeft(millis());
+    };
     webCb.applyWifiConfig = [](AppConfig::WifiMode mode, const char* ssid, const char* pass) {
         applyWifiSetting(mode, ssid, pass);
     };
@@ -831,6 +1020,7 @@ void setup() {
     webCb.requestUiRefresh = []() { uiDirty = true; };
 
     wifiWeb.init(&usbHost, &bleBridge, &mspTelem, &sdMgr, &blackboxDl, webCb);
+    wifiWeb.setHotspotCredentials(savedApSsid, savedApPass);
     if (sysCfg.wifiMode != AppConfig::WifiMode::OFF) {
         wifiWeb.applyMode(sysCfg.wifiMode, savedStaSsid, savedStaPass);
     }
@@ -881,7 +1071,7 @@ void loop() {
     }
     if (prevFcConnected && !fcConnected) {
         resetWirelessChargeBaseline();
-        elrsBindActiveUntilMs = 0;
+        resetElrsBindState();
         sdMgr.logf("USB", "FC disconnected");
         usbHost.resetCounters();
         mspTelem.reset();
@@ -898,11 +1088,15 @@ void loop() {
     if (fcConnected && !bleConnected && !blackboxDl.isBusy()) {
         const bool onGpsScreen = (currentScreen == UiScreen::GPS_WARMUP);
         const bool pollGps = gpsWarmupActive || onGpsScreen;
+        const bool bindFocus = (elrsBindState == ElrsBindState::BINDING);
         mspTelem.pollIdle(usbHost, nowMs,
                           currentScreen == UiScreen::BLACKBOX || wifiWeb.isConnected(),
                           pollGps,
-                          onGpsScreen);
+                          onGpsScreen,
+                          bindFocus);
     }
+
+    updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);
 
     if (!blackboxDl.isBusy() && sleepState == PowerSleepState::AWAKE) {
         sdMgr.flushLogs();

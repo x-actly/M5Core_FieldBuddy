@@ -35,6 +35,7 @@ struct UiStrings {
     const char* btnElrsTop;
     const char* btnElrsMain;
     const char* btnElrsActive;
+    const char* btnElrsBound;
     const char* btnOtgTop;
     const char* lblOn;
     const char* lblOff;
@@ -169,6 +170,9 @@ struct UiStrings {
     const char* banElrsErrSub;
     const char* banElrsNoFcSub;
     const char* banElrsTimeoutSub;
+    const char* banElrsBoundTitle;
+    const char* banElrsBoundSub;
+    const char* banElrsNoSigSub;
 };
 
 const UiStrings& getUiStrings(AppConfig::Language lang);

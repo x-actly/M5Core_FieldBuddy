@@ -623,6 +623,129 @@
     }
     .hw-note a:hover { text-decoration: underline; }
 
+    /* Optional Pre-Flash Wi-Fi & Hotspot Configurator */
+    .precfg {
+      margin-top: 18px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .precfg summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--tx);
+      background: rgba(30, 41, 59, 0.45);
+      user-select: none;
+    }
+    .precfg summary::-webkit-details-marker { display: none; }
+    .precfg summary:hover { background: rgba(56, 189, 248, 0.08); }
+    .precfg-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--cy-dk);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--ice);
+    }
+    .precfg-body {
+      padding: 15px 16px 16px;
+      border-top: 1px solid #1E293B;
+    }
+    .precfg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .precfg-card {
+      background: var(--card);
+      border: 1px solid var(--bd);
+      border-radius: 11px;
+      padding: 13px 14px;
+    }
+    .precfg-card h4 {
+      margin: 0 0 4px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--cy);
+    }
+    .precfg-card.ap h4 { color: var(--pu); }
+    .precfg-card p {
+      margin: 0 0 11px;
+      font-size: 0.78rem;
+      color: var(--mu);
+      line-height: 1.45;
+    }
+    .precfg-field { margin-bottom: 9px; }
+    .precfg-field:last-child { margin-bottom: 0; }
+    .precfg-field label {
+      display: block;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--mu);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .precfg-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .precfg-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--bd);
+      background: var(--bg);
+      color: var(--tx);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .precfg-field input:focus { outline: none; border-color: var(--cy); }
+    .pw-eye {
+      position: absolute;
+      right: 7px;
+      background: none;
+      border: 0;
+      color: var(--mu);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .pw-eye:hover { color: var(--tx); }
+    .precfg-warn {
+      display: none;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--am);
+      font-weight: 700;
+    }
+    .precfg-warn.show { display: block; }
+    .precfg-foot {
+      margin-top: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.77rem;
+      color: var(--mu);
+    }
+    .precfg-status { color: var(--gn); font-weight: 700; }
+    @media (max-width: 720px) {
+      .precfg-grid { grid-template-columns: 1fr; }
+    }
+
     .flash-box {
       background: var(--bg);
       border: 1px solid var(--bd);
@@ -828,6 +951,55 @@
         </div>
       </div>
 
+      <!-- Optional Pre-Flash Wi-Fi & Custom Hotspot Configuration (100% local in browser) -->
+      <details class="precfg" id="precfgBox">
+        <summary>
+          <span id="tPrecfgSummary">Optional: WLAN &amp; eigenen Hotspot direkt beim Flashen mitgeben</span>
+          <span class="precfg-tag" id="tPrecfgBadge">Optional</span>
+        </summary>
+        <div class="precfg-body">
+          <div class="precfg-grid">
+            <div class="precfg-card">
+              <h4 id="tPrecfgStaH">Vorhandenes WLAN (Station)</h4>
+              <p id="tPrecfgStaP">Wird im CoreS3 gespeichert – sobald du am Gerät WLAN einschaltest, verbindet er sich automatisch.</p>
+              <div class="precfg-field">
+                <label for="cfgStaSsid" id="tLblStaSsid">WLAN-Name (SSID)</label>
+                <input type="text" id="cfgStaSsid" maxlength="32" autocomplete="off" placeholder="z. B. Heim-WLAN" />
+              </div>
+              <div class="precfg-field">
+                <label for="cfgStaPass" id="tLblStaPass">WLAN-Passwort</label>
+                <div class="precfg-input-wrap">
+                  <input type="password" id="cfgStaPass" maxlength="63" autocomplete="off" placeholder="Passwort" style="padding-right:52px" />
+                  <button type="button" class="pw-eye" onclick="togglePw('cfgStaPass', this)">•••</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="precfg-card ap">
+              <h4 id="tPrecfgApH">Eigener Hotspot (Name &amp; Passwort)</h4>
+              <p id="tPrecfgApP">Leer lassen für Standard (FieldBuddy / fieldbuddy). Passwort muss für WPA2 mind. 8 Zeichen haben.</p>
+              <div class="precfg-field">
+                <label for="cfgApSsid" id="tLblApSsid">Hotspot-Name (SSID)</label>
+                <input type="text" id="cfgApSsid" maxlength="32" autocomplete="off" placeholder="FieldBuddy" />
+              </div>
+              <div class="precfg-field">
+                <label for="cfgApPass" id="tLblApPass">Hotspot-Passwort (mind. 8 Zeichen)</label>
+                <div class="precfg-input-wrap">
+                  <input type="password" id="cfgApPass" maxlength="63" autocomplete="off" placeholder="fieldbuddy" style="padding-right:52px" />
+                  <button type="button" class="pw-eye" onclick="togglePw('cfgApPass', this)">•••</button>
+                </div>
+                <div class="precfg-warn" id="cfgApWarn">Passwort zu kurz (mind. 8 Zeichen für WPA2).</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="precfg-foot">
+            <span id="tPrecfgPrivacy">🔒 Bleibt komplett lokal in deinem Browser – es werden keine Daten an einen Server gesendet.</span>
+            <span class="precfg-status" id="cfgSummaryStatus"></span>
+          </div>
+        </div>
+      </details>
+
       <div class="tip-box" id="tTipBox"></div>
     </section>
 
@@ -859,6 +1031,21 @@
         flashDesc: "Schließe deinen M5Stack CoreS3 einfach per USB-C-Datenkabel an deinen PC an. Wähle oben deine gewünschte Sprache – sie wird beim Flashen direkt als Startsprache auf dem Gerät gespeichert.",
         langNote: "✓ Startsprache auf deinem CoreS3: Deutsch (jederzeit im Menü änderbar)",
         hwNote: 'Noch keinen CoreS3? Den passenden <strong>M5Stack CoreS3 SE</strong> bekommst du z.&nbsp;B. <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">hier bei OpenELAB ↗</a>.',
+        precfgSummary: "Optional: WLAN & eigenen Hotspot direkt beim Flashen mitgeben",
+        precfgBadge: "Optional",
+        precfgBadgeActive: "Aktiv",
+        precfgStaH: "Vorhandenes WLAN (Station)",
+        precfgStaP: "Wird direkt im CoreS3 gespeichert – sobald du am Gerät WLAN einschaltest, wählt er sich automatisch ein.",
+        lblStaSsid: "WLAN-Name (SSID)",
+        lblStaPass: "WLAN-Passwort",
+        precfgApH: "Eigener Hotspot (Name & Passwort)",
+        precfgApP: "Leer lassen für Standard (FieldBuddy / fieldbuddy). WPA2 benötigt mind. 8 Zeichen.",
+        lblApSsid: "Hotspot-Name (SSID)",
+        lblApPass: "Hotspot-Passwort (mind. 8 Zeichen)",
+        apWarn: "Hotspot-Passwort braucht mind. 8 Zeichen (sonst bleibt Standard aktiv).",
+        precfgPrivacy: "🔒 Alles bleibt lokal in deinem Browser – keine Daten werden an einen Server übertragen.",
+        cfgAddedSta: "WLAN",
+        cfgAddedAp: "Hotspot",
         flashBtn: "CoreS3 verbinden & flashen",
         otaLink: "↓ Datei für kabelloses Update (Web-OTA)",
         unsupported: "Für Web-Flashing bitte Google Chrome oder Microsoft Edge am PC nutzen.",
@@ -949,6 +1136,21 @@
         flashDesc: "Connect your M5Stack CoreS3 to your PC with a USB-C data cable. Pick your preferred language in the top bar – it will be pre-configured on the device as soon as flashing finishes.",
         langNote: "✓ Initial CoreS3 language: English (changeable anytime in settings)",
         hwNote: 'Don\'t have a CoreS3 yet? You can get the compatible <strong>M5Stack CoreS3 SE</strong> <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">here at OpenELAB ↗</a>.',
+        precfgSummary: "Optional: Pre-configure your Wi-Fi & custom Hotspot while flashing",
+        precfgBadge: "Optional",
+        precfgBadgeActive: "Active",
+        precfgStaH: "Existing Wi-Fi Network (Station)",
+        precfgStaP: "Saved straight to your CoreS3 — as soon as you turn on Wi-Fi on the device, it connects automatically.",
+        lblStaSsid: "Wi-Fi Name (SSID)",
+        lblStaPass: "Wi-Fi Password",
+        precfgApH: "Custom Hotspot (Name & Password)",
+        precfgApP: "Leave blank for defaults (FieldBuddy / fieldbuddy). WPA2 passwords need at least 8 characters.",
+        lblApSsid: "Hotspot Name (SSID)",
+        lblApPass: "Hotspot Password (min. 8 chars)",
+        apWarn: "Hotspot password must be at least 8 characters (otherwise default stays active).",
+        precfgPrivacy: "🔒 Stays 100% local in your browser — nothing is ever sent to any server.",
+        cfgAddedSta: "Wi-Fi",
+        cfgAddedAp: "Hotspot",
         flashBtn: "Connect & Flash CoreS3",
         otaLink: "↓ Download wireless update file (Web-OTA)",
         unsupported: "Please use Google Chrome or Microsoft Edge on a desktop PC.",
@@ -1039,6 +1241,21 @@
         flashDesc: "Conecta tu M5Stack CoreS3 al PC con un cable de datos USB-C. El idioma elegido arriba se guardará automáticamente como idioma inicial en el dispositivo.",
         langNote: "✓ Idioma inicial en tu CoreS3: Español (editable en cualquier momento)",
         hwNote: '¿Aún no tienes un CoreS3? Puedes conseguir el <strong>M5Stack CoreS3 SE</strong> compatible <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">aquí en OpenELAB ↗</a>.',
+        precfgSummary: "Opcional: Configurar tu Wi-Fi y Hotspot propio al flashear",
+        precfgBadge: "Opcional",
+        precfgBadgeActive: "Activo",
+        precfgStaH: "Red Wi-Fi existente (Estación)",
+        precfgStaP: "Se guarda en el CoreS3: en cuanto actives el Wi-Fi en el dispositivo se conectará automáticamente.",
+        lblStaSsid: "Nombre Wi-Fi (SSID)",
+        lblStaPass: "Contraseña Wi-Fi",
+        precfgApH: "Hotspot propio (Nombre y clave)",
+        precfgApP: "Dejar vacío para el valor por defecto (FieldBuddy / fieldbuddy). WPA2 requiere mín. 8 caracteres.",
+        lblApSsid: "Nombre del Hotspot (SSID)",
+        lblApPass: "Clave del Hotspot (mín. 8 caract.)",
+        apWarn: "La clave del Hotspot necesita mín. 8 caracteres (si no, queda la predeterminada).",
+        precfgPrivacy: "🔒 Todo se procesa localmente en tu navegador — nada se envía a servidores.",
+        cfgAddedSta: "Wi-Fi",
+        cfgAddedAp: "Hotspot",
         flashBtn: "Conectar y flashear CoreS3",
         otaLink: "↓ Archivo para actualización inalámbrica (Web-OTA)",
         unsupported: "Usa Google Chrome o Microsoft Edge en un ordenador.",
@@ -1129,6 +1346,21 @@
         flashDesc: "用 USB-C 数据线将 M5Stack CoreS3 连接到电脑。上方选择的语言会在刷机时自动写入为设备默认语言。",
         langNote: "✓ 刷机后 CoreS3 默认语言：中文（随时可在系统设置中修改）",
         hwNote: '还没有 CoreS3？可以在 <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">OpenELAB ↗</a> 获取适配的 <strong>M5Stack CoreS3 SE</strong>。',
+        precfgSummary: "可选：刷机时预先写入 Wi-Fi 或自定义热点名称与密码",
+        precfgBadge: "可选",
+        precfgBadgeActive: "已启用",
+        precfgStaH: "已有 Wi-Fi 网络 (Station)",
+        precfgStaP: "直接写入设备，在 CoreS3 上开启 Wi-Fi 后即可自动连接该网络。",
+        lblStaSsid: "Wi-Fi 名称 (SSID)",
+        lblStaPass: "Wi-Fi 密码",
+        precfgApH: "自定义热点 (名称与密码)",
+        precfgApP: "留空则使用默认 (FieldBuddy / fieldbuddy)。WPA2 密码至少需要 8 位字符。",
+        lblApSsid: "热点名称 (SSID)",
+        lblApPass: "热点密码 (至少 8 位)",
+        apWarn: "热点密码至少需要 8 位字符（否则将保留默认密码）。",
+        precfgPrivacy: "🔒 全程在本地浏览器中生成固件配置，不会上传任何密码到服务器。",
+        cfgAddedSta: "Wi-Fi",
+        cfgAddedAp: "热点",
         flashBtn: "连接并刷写 CoreS3",
         otaLink: "↓ 下载无线升级包 (Web-OTA)",
         unsupported: "请在电脑上使用 Google Chrome 或 Microsoft Edge 浏览器。",
@@ -1202,6 +1434,134 @@
 
     let currentLang = "de";
     let currentStep = 0;
+    let loadedFwVersion = "2.11.0";
+    let activeSeedBlobUrl = null;
+    let activeManifestBlobUrl = null;
+
+    const LANG_IDS = { de: 0, en: 1, es: 2, zh: 3 };
+    const FLASH_SEED_OFFSET = 0xC90000;
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "ABC" : "•••";
+    }
+
+    function calcCrc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 1) ? ((crc >>> 1) ^ 0xEDB88320) : (crc >>> 1);
+        }
+      }
+      return (~crc) >>> 0;
+    }
+
+    function writeUtf8Z(buf, offset, maxBytes, str) {
+      if (!str) return;
+      const enc = new TextEncoder().encode(str);
+      const n = Math.min(enc.length, maxBytes);
+      for (let i = 0; i < n; i++) {
+        buf[offset + i] = enc[i];
+      }
+      buf[offset + n] = 0;
+    }
+
+    function buildDynamicFlashManifest() {
+      const t = I18N[currentLang] || I18N.de;
+      const staSsid = (document.getElementById("cfgStaSsid").value || "").trim();
+      const staPass = document.getElementById("cfgStaPass").value || "";
+      const apSsid  = (document.getElementById("cfgApSsid").value || "").trim();
+      const apPass  = document.getElementById("cfgApPass").value || "";
+
+      const apPassTooShort = (apPass.length > 0 && apPass.length < 8);
+      document.getElementById("cfgApWarn").classList.toggle("show", apPassTooShort);
+      const validApPass = apPass.length >= 8 ? apPass : "";
+
+      const hasSta = staSsid.length > 0;
+      const hasAp  = apSsid.length > 0 || validApPass.length >= 8;
+
+      const badge = document.getElementById("tPrecfgBadge");
+      const statusEl = document.getElementById("cfgSummaryStatus");
+      const partsSummary = [];
+      if (hasSta) partsSummary.push(`${t.cfgAddedSta}: ${staSsid}`);
+      if (hasAp) partsSummary.push(`${t.cfgAddedAp}: ${apSsid || "FieldBuddy"}`);
+
+      badge.textContent = partsSummary.length ? t.precfgBadgeActive : t.precfgBadge;
+      statusEl.textContent = partsSummary.length ? ("✓ " + partsSummary.join(" · ")) : "";
+
+      const installBtn = document.getElementById("installBtn");
+
+      // Clean up previous blob URLs
+      if (activeSeedBlobUrl) { URL.revokeObjectURL(activeSeedBlobUrl); activeSeedBlobUrl = null; }
+      if (activeManifestBlobUrl) { URL.revokeObjectURL(activeManifestBlobUrl); activeManifestBlobUrl = null; }
+
+      if (!hasSta && !hasAp) {
+        const staticUrl = "./manifest_" + currentLang + ".json";
+        installBtn.setAttribute("manifest", staticUrl);
+        installBtn.manifest = staticUrl;
+        return;
+      }
+
+      // Build 4096-byte v2 config seed sector at 0xC90000 (matches main.cpp readFlashConfigSeed)
+      const sector = new Uint8Array(4096);
+      sector.fill(0xFF);
+      sector.fill(0x00, 0, 256);
+
+      const magic = "M5BFLANG";
+      for (let i = 0; i < 8; i++) sector[i] = magic.charCodeAt(i);
+      const langId = LANG_IDS[currentLang] ?? 0;
+      sector[8] = langId;
+      sector[9] = (langId ^ 0xA5) & 0xFF;
+      sector[10] = 0x02; // v2 extended seed
+
+      let flags = 0;
+      if (hasSta) {
+        flags |= 0x01;
+        writeUtf8Z(sector, 16, 35, staSsid);
+        writeUtf8Z(sector, 52, 67, staPass);
+      }
+      if (hasAp) {
+        flags |= 0x02;
+        writeUtf8Z(sector, 120, 35, apSsid);
+        writeUtf8Z(sector, 156, 67, validApPass);
+      }
+      sector[11] = flags;
+      sector[12] = sector[13] = sector[14] = sector[15] = 0;
+
+      const crc = calcCrc32(sector.subarray(0, 256));
+      sector[12] = crc & 0xFF;
+      sector[13] = (crc >>> 8) & 0xFF;
+      sector[14] = (crc >>> 16) & 0xFF;
+      sector[15] = (crc >>> 24) & 0xFF;
+
+      activeSeedBlobUrl = URL.createObjectURL(new Blob([sector], { type: "application/octet-stream" }));
+      const mergedAbsUrl = new URL("./firmware/fieldbuddy-cores3-merged.bin", window.location.href).href;
+
+      const manifestObj = {
+        name: "FieldBuddy – FPV Field Station",
+        version: loadedFwVersion,
+        new_install_prompt_erase: false,
+        builds: [
+          {
+            chipFamily: "ESP32-S3",
+            parts: [
+              { path: mergedAbsUrl, offset: 0 },
+              { path: activeSeedBlobUrl, offset: FLASH_SEED_OFFSET }
+            ]
+          }
+        ]
+      };
+
+      activeManifestBlobUrl = URL.createObjectURL(
+        new Blob([JSON.stringify(manifestObj)], { type: "application/json" })
+      );
+      installBtn.setAttribute("manifest", activeManifestBlobUrl);
+      installBtn.manifest = activeManifestBlobUrl;
+    }
 
     // Interactive simulator state
     const simState = {
@@ -1798,6 +2158,17 @@
       document.getElementById("tFlashDesc").textContent = t.flashDesc;
       document.getElementById("tLangNote").textContent = t.langNote;
       document.getElementById("tHwNote").innerHTML = t.hwNote;
+      document.getElementById("tPrecfgSummary").textContent = t.precfgSummary;
+      document.getElementById("tPrecfgStaH").textContent = t.precfgStaH;
+      document.getElementById("tPrecfgStaP").textContent = t.precfgStaP;
+      document.getElementById("tLblStaSsid").textContent = t.lblStaSsid;
+      document.getElementById("tLblStaPass").textContent = t.lblStaPass;
+      document.getElementById("tPrecfgApH").textContent = t.precfgApH;
+      document.getElementById("tPrecfgApP").textContent = t.precfgApP;
+      document.getElementById("tLblApSsid").textContent = t.lblApSsid;
+      document.getElementById("tLblApPass").textContent = t.lblApPass;
+      document.getElementById("cfgApWarn").textContent = t.apWarn;
+      document.getElementById("tPrecfgPrivacy").textContent = t.precfgPrivacy;
       document.getElementById("tFlashBtn").textContent = t.flashBtn;
       document.getElementById("tOtaLink").textContent = t.otaLink;
       document.getElementById("tUnsupported").textContent = t.unsupported;
@@ -1805,7 +2176,7 @@
       document.getElementById("tTipBox").innerHTML = t.tipBox;
       document.getElementById("tFooter").textContent = t.footer;
 
-      document.getElementById("installBtn").setAttribute("manifest", "./manifest_" + currentLang + ".json");
+      buildDynamicFlashManifest();
       document.querySelectorAll(".lang-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.lang === currentLang);
       });
@@ -1829,13 +2200,22 @@
       btn.addEventListener("click", () => applyLang(btn.dataset.lang));
     });
 
+    ["cfgStaSsid", "cfgStaPass", "cfgApSsid", "cfgApPass"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", buildDynamicFlashManifest);
+    });
+
     (async () => {
       applyLang(detectInitialLang());
       try {
         const res = await fetch("./manifest.json", { cache: "no-store" });
         if (res.ok) {
           const m = await res.json();
-          if (m.version) document.getElementById("fwVersion").textContent = "v" + m.version;
+          if (m.version) {
+            loadedFwVersion = m.version;
+            document.getElementById("fwVersion").textContent = "v" + m.version;
+            buildDynamicFlashManifest();
+          }
         }
       } catch (_) {}
     })();

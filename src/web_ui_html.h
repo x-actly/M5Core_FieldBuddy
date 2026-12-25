@@ -549,8 +549,8 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
           <div class="card-h">Schnellaktionen <span class="subh">identisch zum CoreS3-Touchscreen</span></div>
           <div class="qa-grid">
             <button id="qaBind" class="qa-btn on-pu" onclick="triggerRxBind()">
-              <span class="qa-top">ELRS / CRSF / SPI</span>
-              <span class="qa-main">ELRS Bind starten</span>
+              <span id="qaBindTop" class="qa-top">ELRS / CRSF / SPI</span>
+              <span id="qaBindTxt" class="qa-main">ELRS Bind starten</span>
             </button>
             <button id="qaGps" class="qa-btn on-cy" onclick="goTab('gps')">
               <span class="qa-top">GPS Warm-Up</span>
@@ -888,6 +888,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 let st = null;
 let ssidInit = false;
 let toastTimer = null;
+let prevRxBindState = 0;
 
 function $(id){ return document.getElementById(id); }
 
@@ -1270,7 +1271,26 @@ async function refresh(){
     $('kpiGpsSub').textContent = s.gpsActive ? ('Aktiv · ' + fmtTime(s.gpsSec)) : (s.gpsMaxSat > 0 ? ('Max ' + s.gpsMaxSat + ' Sats') : 'Warm-Up pausiert');
 
     // Quick Actions
-    $('qaBind').disabled = !(s.fcConnected && !s.bleConnected && !s.bblBusy);
+    const canBind = s.fcConnected && !s.bleConnected && !s.bblBusy;
+    $('qaBind').disabled = !canBind;
+    if(s.fcConnected && s.rxBindState === 2){
+      $('qaBind').className = 'qa-btn on-gn';
+      $('qaBindTop').textContent = 'ELRS / RX-LINK';
+      $('qaBindTxt').textContent = 'ELRS gebunden!';
+    }else if(s.fcConnected && s.rxBindState === 1){
+      $('qaBind').className = 'qa-btn on-cy';
+      $('qaBindTop').textContent = 'ELRS BIND · ' + s.rxBindSec + 's';
+      $('qaBindTxt').textContent = 'Warte auf Funke...';
+    }else{
+      $('qaBind').className = 'qa-btn on-pu';
+      $('qaBindTop').textContent = 'ELRS / CRSF / SPI';
+      $('qaBindTxt').textContent = 'ELRS Bind starten';
+    }
+    if(s.rxBindState !== prevRxBindState){
+      if(s.rxBindState === 2) showToast('ELRS erfolgreich gebunden! Funksignal aktiv', 'ok');
+      else if(s.rxBindState === 3) showToast('ELRS Bind abgelaufen – kein RX-Signal erkannt', 'err');
+      prevRxBindState = s.rxBindState;
+    }
     $('qaOtg').className = 'qa-btn ' + (s.otgPower ? 'on-am' : '');
     $('qaOtgTxt').textContent = s.otgPower ? 'AN (5V aktiv)' : 'AUS';
     $('qaGps').className = 'qa-btn ' + (s.gpsActive ? (s.gpsFix >= 1 ? 'on-gn' : 'on-cy') : 'on-cy');

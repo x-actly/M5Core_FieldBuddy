@@ -442,26 +442,32 @@ void UiManager::drawButton(int x, int y, int w, int h,
 void UiManager::drawDashboardButtons(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
 
-    // Bottom left: ELRS / RX Bind Mode (MSP2_BETAFLIGHT_BIND)
+    // Bottom left: ELRS / RX Bind Mode (MSP2_BETAFLIGHT_BIND + live RXLOSS confirmation)
     const bool canBind = s.fcConnected && !s.wirelessClientConnected;
     uint32_t bindFill = COL_BTN_OFF;
     uint32_t bindBd   = COL_BORDER;
     uint32_t bindTxt  = COL_MUTED;
-    if (s.fcConnected && s.elrsBindActive) {
+    char bindTop[16];
+    const char* bindMain = tr.btnElrsMain;
+    snprintf(bindTop, sizeof(bindTop), "%s", tr.btnElrsTop);
+
+    if (s.fcConnected && s.elrsBindState == ElrsBindState::BOUND) {
         bindFill = COL_GREEN_DK;
         bindBd   = COL_GREEN;
         bindTxt  = COL_GREEN;
+        bindMain = tr.btnElrsBound;
+    } else if (s.fcConnected && s.elrsBindState == ElrsBindState::BINDING) {
+        bindFill = COL_CYAN_DK;
+        bindBd   = COL_CYAN;
+        bindTxt  = COL_CYAN;
+        snprintf(bindTop, sizeof(bindTop), "ELRS %us", static_cast<unsigned>(s.elrsBindSecLeft));
+        bindMain = tr.btnElrsActive;
     } else if (canBind) {
         bindFill = COL_PURPLE_DK;
         bindBd   = COL_PURPLE;
         bindTxt  = COL_PURPLE;
     }
-    drawButton(
-        BTN1_X, BTN_Y, BTN_W, BTN_H,
-        tr.btnElrsTop,
-        (s.fcConnected && s.elrsBindActive) ? tr.btnElrsActive : tr.btnElrsMain,
-        bindFill, bindBd, bindTxt
-    );
+    drawButton(BTN1_X, BTN_Y, BTN_W, BTN_H, bindTop, bindMain, bindFill, bindBd, bindTxt);
 
     // Bottom center (permanent): GPS Warm-Up shortcut + live active status
     if (s.gpsWarmupActive) {
@@ -1020,8 +1026,10 @@ void UiManager::drawWifiConfigScreen(const UiState& s) {
         _canvas.drawString(tr.wifiApActive, 16, 44);
 
         _canvas.setFont(fontSmall());
-        char l1[48], l2[48];
-        snprintf(l1, sizeof(l1), "SSID: %s  PW: %s", AppConfig::WIFI_AP_SSID, AppConfig::WIFI_AP_PASSWORD);
+        char l1[64], l2[48];
+        snprintf(l1, sizeof(l1), "SSID: %.15s  PW: %.14s",
+                 (s.wifiApSsid && s.wifiApSsid[0]) ? s.wifiApSsid : AppConfig::WIFI_AP_SSID,
+                 (s.wifiApPass && s.wifiApPass[0]) ? s.wifiApPass : AppConfig::WIFI_AP_PASSWORD);
         snprintf(l2, sizeof(l2), "http://%s  (STA: %u)", s.wifiIp[0] ? s.wifiIp : "192.168.4.1", s.wifiStations);
         _canvas.setTextColor(COL_TEXT);
         _canvas.drawString(l1, 16, 68);
@@ -1319,6 +1327,25 @@ void UiManager::render(const UiState& state) {
                 tr.confirmEraseYes
             );
             break;
+    }
+
+    if (state.elrsBannerVisible &&
+        (state.elrsBindState == ElrsBindState::BOUND || state.elrsBindState == ElrsBindState::TIMEOUT)) {
+        const bool ok = (state.elrsBindState == ElrsBindState::BOUND);
+        const uint32_t accent = ok ? COL_GREEN : COL_AMBER;
+        const uint32_t fill   = ok ? COL_GREEN_DK : COL_AMBER_DK;
+        _canvas.fillRoundRect(20, 76, 280, 88, 12, fill);
+        _canvas.drawRoundRect(20, 76, 280, 88, 12, accent);
+        _canvas.drawRoundRect(21, 77, 278, 86, 11, accent);
+
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_TEXT);
+        _canvas.drawString(ok ? tr.banElrsBoundTitle : "ELRS BIND", 160, 106);
+
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(accent);
+        _canvas.drawString(ok ? tr.banElrsBoundSub : tr.banElrsNoSigSub, 160, 138);
     }
 
     _canvas.pushSprite(0, 0);

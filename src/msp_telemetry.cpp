@@ -78,6 +78,11 @@ void MspTelemetry::reset() {
     _hasCpu = false;
     _lastCpuMs = 0;
 
+    _armingDisableFlags = 0;
+    _rxFailsafe = true;
+    _hasRxState = false;
+    _lastRxStateMs = 0;
+
     _vbatV = 0.0f;
     _cellCount = 0;
     _hasVbat = false;
@@ -190,6 +195,10 @@ bool MspTelemetry::hasValidCpu(uint32_t nowMs) const {
     return _hasCpu && (nowMs - _lastCpuMs <= TELEM_STALE_MS);
 }
 
+bool MspTelemetry::hasValidRxState(uint32_t nowMs) const {
+    return _hasRxState && (nowMs - _lastRxStateMs <= TELEM_STALE_MS);
+}
+
 bool MspTelemetry::hasValidVbat(uint32_t nowMs) const {
     return _hasVbat && (nowMs - _lastVbatMs <= TELEM_STALE_MS);
 }
@@ -233,7 +242,7 @@ void MspTelemetry::updateFromStatusPayload(const uint8_t* payload, uint16_t len)
 }
 
 void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso,
-                            bool requestGpsAlso, bool gpsFocus) {
+                            bool requestGpsAlso, bool gpsFocus, bool bindFocus) {
     if (!usb.isConnected()) {
         return;
     }
@@ -255,10 +264,22 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
         return;
     }
 
-    if (nowMs - _lastPollMs < IDLE_POLL_MS) {
+    const uint32_t pollInterval = bindFocus ? 250UL : IDLE_POLL_MS;
+    if (nowMs - _lastPollMs < pollInterval) {
         return;
     }
     _lastPollMs = nowMs;
+
+    if (bindFocus) {
+        // Fast status polling while monitoring ELRS bind completion (RXLOSS -> active link)
+        if ((_pollStep % 4) == 3 && requestGpsAlso) {
+            sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_GPS));
+        } else {
+            sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+        }
+        _pollStep++;
+        return;
+    }
 
     if (gpsFocus) {
         // Dedicated fast polling when actively viewing GPS Warm-Up screen
@@ -609,11 +630,20 @@ void MspTelemetry::parseStatus(const uint8_t* payload, uint16_t len) {
         }
     }
 
-    if (len < 24) {
+    if (len < 21) {
         return;
     }
 
     const uint16_t extraBytes = payload[15];
+    const uint16_t flagsOffset = static_cast<uint16_t>(17 + extraBytes);
+    if (static_cast<uint32_t>(flagsOffset) + 4 <= len) {
+        _armingDisableFlags = readU32Le(payload + flagsOffset);
+        // Betaflight runtime_config.h: ARMING_DISABLED_RX_FAILSAFE = (1 << 2) ("RXLOSS")
+        _rxFailsafe = (_armingDisableFlags & (1UL << 2)) != 0;
+        _hasRxState = true;
+        _lastRxStateMs = nowMs;
+    }
+
     const uint16_t tempOffset = static_cast<uint16_t>(22 + extraBytes);
     if (static_cast<uint32_t>(tempOffset) + 2 > len) {
         return;

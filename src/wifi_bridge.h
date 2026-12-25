@@ -39,6 +39,8 @@ struct WifiWebCallbacks {
     std::function<uint32_t()> getGpsElapsedSec;
 
     std::function<int(char*, size_t)> triggerRxBind;
+    std::function<uint8_t()> getRxBindState;
+    std::function<uint8_t()> getRxBindSecLeft;
 
     std::function<void(AppConfig::WifiMode, const char*, const char*)> applyWifiConfig;
     std::function<const char*()> getSavedStaSsid;
@@ -57,6 +59,11 @@ public:
 
     // Dynamically switch Wi-Fi mode without rebooting (OFF / HOTSPOT / STATION)
     bool applyMode(AppConfig::WifiMode mode, const char* staSsid = nullptr, const char* staPass = nullptr);
+
+    // Configure custom SoftAP Hotspot SSID & password (empty falls back to AppConfig defaults)
+    void setHotspotCredentials(const char* apSsid, const char* apPass);
+    const char* getApSsid() const { return _apSsid; }
+    const char* getApPass() const { return _apPass; }
 
     // Scan nearby Wi-Fi networks for the CoreS3 touchscreen UI (deduplicated & sorted by RSSI)
     int scanNetworksForUi(WifiScanEntry* outList, int maxCount);
@@ -122,6 +129,8 @@ private:
 
     char _ip[20] = "";
     char _activeSsid[36] = "";
+    char _apSsid[36] = "FieldBuddy";
+    char _apPass[68] = "fieldbuddy";
     char _pendingSsid[36] = "";
     char _pendingPass[68] = "";
     bool _pendingModeSwitch = false;

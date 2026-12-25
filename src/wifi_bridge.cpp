@@ -74,6 +74,20 @@ void WifiBridge::startHttpAndMdns() {
     }
 }
 
+void WifiBridge::setHotspotCredentials(const char* apSsid, const char* apPass) {
+    if (apSsid && apSsid[0] != '\0') {
+        snprintf(_apSsid, sizeof(_apSsid), "%s", apSsid);
+    } else {
+        snprintf(_apSsid, sizeof(_apSsid), "%s", AppConfig::WIFI_AP_SSID);
+    }
+
+    if (apPass && strlen(apPass) >= 8) {
+        snprintf(_apPass, sizeof(_apPass), "%s", apPass);
+    } else {
+        snprintf(_apPass, sizeof(_apPass), "%s", AppConfig::WIFI_AP_PASSWORD);
+    }
+}
+
 bool WifiBridge::applyMode(AppConfig::WifiMode mode, const char* staSsid, const char* staPass) {
     _pendingModeSwitch = false;
     stopAll();
@@ -92,8 +106,8 @@ bool WifiBridge::applyMode(AppConfig::WifiMode mode, const char* staSsid, const 
     if (mode == AppConfig::WifiMode::HOTSPOT) {
         WiFi.mode(WIFI_AP);
         bool ok = WiFi.softAP(
-            AppConfig::WIFI_AP_SSID,
-            AppConfig::WIFI_AP_PASSWORD,
+            _apSsid,
+            _apPass,
             AppConfig::WIFI_AP_CHANNEL,
             0,
             2
@@ -105,7 +119,7 @@ bool WifiBridge::applyMode(AppConfig::WifiMode mode, const char* staSsid, const 
 
         IPAddress ip = WiFi.softAPIP();
         snprintf(_ip, sizeof(_ip), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
-        snprintf(_activeSsid, sizeof(_activeSsid), "%s", AppConfig::WIFI_AP_SSID);
+        snprintf(_activeSsid, sizeof(_activeSsid), "%s", _apSsid);
         startHttpAndMdns();
 
         if (_sd) {
@@ -300,8 +314,11 @@ void WifiBridge::handleStatusApi() {
     const bool bleConn   = _ble && _ble->isClientConnected();
     const uint16_t bleM  = _ble ? _ble->getMtu() : 23;
     const char* savedSsid = _cb.getSavedStaSsid ? _cb.getSavedStaSsid() : "";
+    const uint8_t rxBindSt  = _cb.getRxBindState ? _cb.getRxBindState() : 0;
+    const uint8_t rxBindSec = _cb.getRxBindSecLeft ? _cb.getRxBindSecLeft() : 0;
+    const bool rxSignal     = _telemetry && _telemetry->hasValidRxState(nowMs) && _telemetry->isRxSignalActive();
 
-    char json[1280];
+    char json[1360];
     snprintf(
         json,
         sizeof(json),
@@ -312,6 +329,7 @@ void WifiBridge::handleStatusApi() {
         "\"fcTempValid\":%s,\"fcTempC\":%d,\"vbatValid\":%s,\"vbat\":%.2f,\"cells\":%u,"
         "\"cpuValid\":%s,\"cpu\":%u,\"vtxValid\":%s,\"vtx\":\"%s\","
         "\"rxBytes\":%lu,\"txBytes\":%lu,\"battery\":%ld,\"charging\":%s,\"otgPower\":%s,"
+        "\"rxBindState\":%u,\"rxBindSec\":%u,\"rxSignal\":%s,"
         "\"sdMounted\":%s,\"sdFreeMb\":%lu,\"bblCount\":%u,\"sdError\":\"%s\","
         "\"flashSupported\":%s,\"flashTotal\":%lu,\"flashUsed\":%lu,"
         "\"bblBusy\":%s,\"bblState\":%u,\"bblPct\":%u,\"bblKbps\":%.1f,\"bblMsg\":\"%s\","
@@ -345,6 +363,9 @@ void WifiBridge::handleStatusApi() {
         static_cast<long>(bat),
         chg ? "true" : "false",
         otg ? "true" : "false",
+        static_cast<unsigned>(rxBindSt),
+        static_cast<unsigned>(rxBindSec),
+        rxSignal ? "true" : "false",
         sdMounted ? "true" : "false",
         sdFreeMb,
         bblCount,
