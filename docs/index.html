@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B12" />
+  <title>FieldBuddy – Dein kleiner Helfer für FPV-Sessions</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #070B12;
+      --header: #121820;
+      --card: #121820;
+      --card2: #1E293B;
+      --bd: #334155;
+      --bd2: #475569;
+      --tx: #F8FAFC;
+      --mu: #94A3B8;
+      --cy: #38BDF8;
+      --cy-dk: #0C2D48;
+      --ice: #8CE8FF;
+      --gn: #22C55E;
+      --gn-dk: #0A331B;
+      --pu: #A78BFA;
+      --pu-dk: #241B4B;
+      --am: #F59E0B;
+      --am-dk: #3D2605;
+      --rd: #EF4444;
+      --rd-dk: #3F1215;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 80% 5%, rgba(56, 189, 248, 0.11) 0%, var(--bg) 42%);
+      background-color: var(--bg);
+      color: var(--tx);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    /* ================= HEADER ================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(18, 24, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--bd);
+    }
+
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--cy), #0284C7);
+      color: #070B12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.04em; line-height: 1.15; }
+    .brand-title span { color: var(--cy); }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--mu);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .ver-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: var(--cy-dk);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--ice);
+    }
+
+    .lang-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .lang-btn {
+      appearance: none;
+      background: var(--card2);
+      border: 1px solid var(--bd);
+      color: var(--mu);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lang-btn:hover { border-color: var(--cy); color: var(--tx); }
+    .lang-btn.active { background: var(--cy-dk); border-color: var(--cy); color: var(--cy); }
+
+    /* ================= LAYOUT ================= */
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    .alert {
+      display: none;
+      margin-bottom: 18px;
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      background: var(--rd-dk);
+      color: #FEE2E2;
+      font-size: 0.9rem;
+    }
+    .alert.show { display: block; }
+
+    .section {
+      background: var(--card);
+      border: 1px solid var(--bd);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    /* ================= HERO STORY ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(250px, 0.82fr);
+      gap: 26px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cy-dk);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cy);
+      margin-bottom: 11px;
+    }
+
+    .hero-left h1 {
+      margin: 0 0 12px;
+      font-size: 1.72rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+    }
+
+    .story-p {
+      margin: 0 0 11px;
+      color: #CBD5E1;
+      font-size: 0.95rem;
+    }
+    .story-p strong { color: var(--tx); }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary, .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .btn-primary {
+      border: 1px solid var(--cy);
+      background: linear-gradient(135deg, #0EA5E9, #0284C7);
+      color: #04101C;
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-ghost {
+      border: 1px solid var(--bd2);
+      background: var(--card2);
+      color: var(--tx);
+    }
+    .btn-ghost:hover { border-color: var(--cy); color: var(--cy); background: #162234; }
+
+    /* ================= M5STACK CORES3 DEVICE FRAME ================= */
+    .device-frame {
+      background: linear-gradient(160deg, #1E293B 0%, #0F172A 100%);
+      border: 2px solid var(--bd2);
+      border-radius: 20px;
+      padding: 12px 12px 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      transition: border-color 0.16s ease;
+    }
+    .device-frame.clickable { cursor: pointer; }
+    .device-frame.clickable:hover { border-color: var(--cy); }
+
+    .device-screen {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000000;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 2px solid #05080D;
+      position: relative;
+      box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.1);
+    }
+    .device-screen canvas { display: block; width: 100%; height: 100%; }
+
+    .device-chin {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 4px 1px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .mood-pill { display: inline-flex; align-items: center; gap: 6px; color: var(--ice); }
+    .mood-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .mood-hint { color: var(--mu); font-size: 0.71rem; font-weight: 600; }
+
+    /* ================= INTERACTIVE TUTORIAL ================= */
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sec-head h2 { margin: 0; font-size: 1.32rem; font-weight: 800; }
+    .sec-head p { margin: 4px 0 0; color: var(--mu); font-size: 0.9rem; }
+
+    .step-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .step-tab {
+      appearance: none;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--mu);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .step-tab:hover { border-color: var(--cy); color: var(--tx); }
+    .step-tab.active {
+      background: var(--cy-dk);
+      border-color: var(--cy);
+      color: var(--cy);
+    }
+
+    .tut-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 395px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Simulated 320x240 CoreS3 Touchscreen UI inside device-screen */
+    .sim-root {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      line-height: 1.2;
+      overflow: hidden;
+    }
+    .sim-hdr {
+      height: 14.5%;
+      background: #121820;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sim-hdr-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .sim-nav-btn {
+      background: #0C2D48;
+      border: 1px solid #38BDF8;
+      color: #38BDF8;
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, filter 0.12s;
+    }
+    .sim-nav-btn.back { background: #1E293B; border-color: #94A3B8; color: #F8FAFC; }
+    .sim-nav-btn:hover { filter: brightness(1.18); transform: scale(1.03); }
+    .sim-hdr-title { color: #38BDF8; font-weight: 800; font-size: 11px; letter-spacing: 0.03em; white-space: nowrap; }
+    .sim-hdr-right { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 700; }
+    .sim-sd { background: #0A331B; border: 1px solid #22C55E; color: #22C55E; border-radius: 3px; padding: 1px 4px; font-size: 8.5px; }
+    .sim-wf { background: #241B4B; border: 1px solid #A78BFA; color: #A78BFA; border-radius: 3px; padding: 1px 4px; font-size: 8.5px; }
+    .sim-bat { display: inline-flex; align-items: center; gap: 3px; color: #F8FAFC; }
+    .sim-bat-ico { width: 17px; height: 9px; border: 1px solid #94A3B8; border-radius: 1.5px; padding: 1px; display: inline-flex; }
+    .sim-bat-fill { width: 82%; height: 100%; background: #22C55E; }
+
+    .sim-body {
+      flex: 1;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    /* Bridge cards */
+    .sim-cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1.15; min-height: 0; }
+    .sim-card {
+      background: #121820;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+    .sim-card.gn { border-color: #22C55E; }
+    .sim-card.cy { border-color: #38BDF8; }
+    .sim-card.pu { border-color: #A78BFA; }
+    .sim-card.am { border-color: #F59E0B; }
+    .sim-c-top { display: flex; justify-content: space-between; font-size: 9px; color: #94A3B8; font-weight: 700; }
+    .sim-c-top .v { color: #38BDF8; }
+    .sim-pill {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      margin: 2px 0;
+    }
+    .sim-pill.gn { background: #0A331B; border: 1px solid #22C55E; color: #22C55E; }
+    .sim-pill.cy { background: #0C2D48; border: 1px solid #38BDF8; color: #38BDF8; }
+    .sim-pill.am { background: #3D2605; border: 1px solid #F59E0B; color: #F59E0B; }
+    .sim-main-txt { font-size: 10.5px; font-weight: 700; color: #F8FAFC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sim-sub-txt { font-size: 8.5px; color: #94A3B8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sim-sub-txt.cy { color: #38BDF8; }
+    .sim-sub-txt.pu { color: #A78BFA; }
+
+    /* Telemetry strip */
+    .sim-strip {
+      background: #121820;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px 2px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .sim-strip:hover { border-color: #38BDF8; }
+    .sim-cell { border-right: 1px solid #334155; padding: 0 2px; }
+    .sim-cell:last-child { border-right: 0; }
+    .sim-cell .lbl { font-size: 7.5px; color: #94A3B8; font-weight: 700; }
+    .sim-cell .val { font-size: 10.5px; font-weight: 800; margin-top: 1px; }
+
+    /* Bottom action buttons */
+    .sim-btns3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; height: 31%; }
+    .sim-btns2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; height: 36%; }
+    .sim-btn {
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #1E293B;
+      color: #94A3B8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 4px;
+      text-align: center;
+      transition: transform 0.09s, filter 0.12s;
+    }
+    .sim-btn:hover { filter: brightness(1.16); transform: translateY(-1px); }
+    .sim-btn:active { transform: scale(0.97); }
+    .sim-btn .t { font-size: 8.5px; color: #94A3B8; font-weight: 700; text-transform: uppercase; }
+    .sim-btn .m { font-size: 11px; font-weight: 800; }
+    .sim-btn.pu { background: #241B4B; border-color: #A78BFA; color: #A78BFA; }
+    .sim-btn.ice { background: #0B2B38; border-color: #8CE8FF; color: #8CE8FF; }
+    .sim-btn.cy { background: #0C2D48; border-color: #38BDF8; color: #38BDF8; }
+    .sim-btn.gn { background: #0A331B; border-color: #22C55E; color: #22C55E; }
+    .sim-btn.am { background: #3D2605; border-color: #F59E0B; color: #F59E0B; }
+    .sim-btn.rd { background: #3F1215; border-color: #EF4444; color: #EF4444; }
+
+    /* Menu 3x2 grid */
+    .sim-menu { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 6px; flex: 1; }
+    .sim-tile {
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1E293B;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.12s;
+      padding: 4px;
+      text-align: center;
+    }
+    .sim-tile:hover { filter: brightness(1.18); transform: scale(1.02); }
+    .sim-tile .mt { font-size: 10.5px; font-weight: 800; }
+    .sim-tile .ms { font-size: 8.5px; color: #94A3B8; }
+    .sim-tile.cy { background: #0C2D48; border-color: #38BDF8; color: #38BDF8; }
+    .sim-tile.gn { background: #0A331B; border-color: #22C55E; color: #22C55E; }
+    .sim-tile.ice { background: #0B2B38; border-color: #8CE8FF; color: #8CE8FF; }
+    .sim-tile.am { background: #3D2605; border-color: #F59E0B; color: #F59E0B; }
+    .sim-tile.pu { background: #241B4B; border-color: #A78BFA; color: #A78BFA; }
+    .sim-tile.sl { background: #1E293B; border-color: #475569; color: #F8FAFC; }
+
+    /* GPS & Blackbox layout */
+    .sim-split { display: grid; grid-template-columns: 1fr 68px; gap: 6px; align-items: stretch; }
+    .sim-pillbox {
+      background: #070B12;
+      border: 1px solid #22C55E;
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .sim-pillbox.cy { border-color: #38BDF8; }
+    .sim-pillbox .pl { font-size: 7.5px; color: #94A3B8; font-weight: 700; }
+    .sim-pillbox .pv { font-size: 12px; font-weight: 800; }
+
+    .sim-bar-bg { height: 10px; background: #000; border: 1px solid #334155; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+    .sim-bar-fill { height: 100%; background: #22C55E; transition: width 0.25s ease; }
+    .sim-bar-fill.cy { background: #38BDF8; }
+
+    .sim-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 5;
+    }
+    .sim-banner-box {
+      width: 100%;
+      background: #121820;
+      border: 1.5px solid #22C55E;
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .sim-banner-box strong { display: block; font-size: 13px; color: #F8FAFC; margin-bottom: 4px; }
+    .sim-banner-box span { font-size: 10px; color: #22C55E; font-weight: 700; }
+
+    /* Tutorial right explanation panel */
+    .tut-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cy);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .tut-info h3 {
+      margin: 0;
+      font-size: 1.28rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .tut-info p {
+      margin: 0;
+      color: #CBD5E1;
+      font-size: 0.94rem;
+    }
+
+    .field-tip {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-left: 3px solid var(--cy);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.87rem;
+      color: #CBD5E1;
+    }
+    .field-tip strong { color: var(--ice); display: block; margin-bottom: 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .mood-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mood-bar.show { display: flex; }
+    .mood-chip {
+      appearance: none;
+      background: var(--card2);
+      border: 1px solid var(--bd);
+      color: var(--mu);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mood-chip.active { background: var(--cy-dk); border-color: var(--cy); color: var(--cy); }
+
+    .tut-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid #1E293B;
+    }
+
+    .btn-step {
+      appearance: none;
+      background: var(--card2);
+      border: 1px solid var(--bd2);
+      color: var(--tx);
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-step:hover { border-color: var(--cy); color: var(--cy); }
+    .btn-step.next { background: var(--cy-dk); border-color: var(--cy); color: var(--cy); }
+    .btn-step.next:hover { background: #123E63; }
+
+    /* ================= FLASH SECTION ================= */
+    .flash-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.9fr);
+      gap: 20px;
+      align-items: center;
+    }
+
+    .lang-flash-note {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--gn);
+      font-weight: 700;
+    }
+
+    .hw-note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--mu);
+    }
+    .hw-note a {
+      color: var(--cy);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hw-note a:hover { text-decoration: underline; }
+
+    .flash-box {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    esp-web-install-button {
+      width: 100%;
+      --esp-tools-button-color: #0C2D48;
+      --esp-tools-button-text-color: #38BDF8;
+      --esp-tools-button-border-radius: 10px;
+    }
+
+    .btn-flash {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--cy);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0EA5E9, #0284C7);
+      color: #04101C;
+      font-size: 0.96rem;
+      font-weight: 800;
+      padding: 13px 18px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn-flash:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-ota {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--pu-dk);
+      border: 1px solid rgba(167, 139, 250, 0.6);
+      color: var(--pu);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-ota:hover { background: #312466; border-color: var(--pu); }
+
+    .tip-box {
+      margin-top: 16px;
+      padding: 12px 15px;
+      border-radius: 11px;
+      background: var(--am-dk);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      font-size: 0.86rem;
+      color: #FDE68A;
+    }
+
+    code {
+      background: var(--bg);
+      border: 1px solid #1E293B;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--cy);
+    }
+
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: var(--mu);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid, .tut-grid, .flash-grid { grid-template-columns: 1fr; }
+      .hero-device { order: -1; max-width: 300px; margin: 0 auto; width: 100%; }
+      .tut-device { max-width: 380px; margin: 0 auto; width: 100%; }
+      .section { padding: 17px; }
+      .hero-left h1 { font-size: 1.42rem; }
+      .hero-cta a { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="6" width="16" height="12" rx="4"/>
+            <rect x="7.5" y="9.5" width="3" height="5" rx="1.4" fill="currentColor" stroke="none"/>
+            <rect x="13.5" y="9.5" width="3" height="5" rx="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">FIELD<span>BUDDY</span></div>
+          <div class="brand-sub">
+            <span id="tBrandSub">Für M5Stack CoreS3</span>
+            <span class="ver-chip" id="fwVersion">v2.9.1</span>
+          </div>
+        </div>
+      </a>
+
+      <div class="lang-pills" id="langPills" aria-label="Language">
+        <button class="lang-btn" data-lang="de">Deutsch</button>
+        <button class="lang-btn" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="es">Español</button>
+        <button class="lang-btn" data-lang="zh">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="envAlert" class="alert"></div>
+
+    <!-- ================= 1. HERO: WOFÜR IST FIELDBUDDY? ================= -->
+    <section class="section">
+      <div class="hero-grid">
+        <div class="hero-left">
+          <span class="eyebrow" id="tEyebrow">FPV Begleiter für unterwegs</span>
+          <h1 id="tHeroTitle">Lass den Laptop zu Hause – dein CoreS3 macht den Rest am Flugfeld.</h1>
+          <p class="story-p" id="tHeroP1"></p>
+          <p class="story-p" id="tHeroP2"></p>
+          <div class="hero-cta">
+            <a class="btn-primary" href="#flash" id="tCtaFlash">Firmware auf CoreS3 flashen</a>
+            <a class="btn-ghost" href="#tutorial" id="tCtaTour">Menüs interaktiv ausprobieren</a>
+          </div>
+        </div>
+
+        <div class="hero-device">
+          <div class="device-frame" id="heroFaceBox">
+            <div class="device-screen">
+              <canvas id="heroEyes" width="320" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. INTERAKTIVES CORES3-TUTORIAL ================= -->
+    <section class="section" id="tutorial">
+      <div class="sec-head">
+        <div>
+          <h2 id="tTutTitle">So funktioniert FieldBuddy in der Praxis</h2>
+          <p id="tTutSub">Klick dich Schritt für Schritt durch oder tipp direkt auf die Buttons auf dem CoreS3-Bildschirm.</p>
+        </div>
+      </div>
+
+      <div class="step-tabs" id="stepTabs"></div>
+
+      <div class="tut-grid">
+        <!-- CoreS3 Interactive Display Frame (exact same bezel look!) -->
+        <div class="tut-device">
+          <div class="device-frame">
+            <div class="device-screen" id="simScreen"></div>
+            <div class="device-chin">
+              <span class="mood-pill" id="simScreenLabel"><span class="mood-dot"></span><span id="simScreenName">Bridge</span></span>
+              <span class="mood-hint" id="tSimInteract">Interaktives Display</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Human Explanation Panel -->
+        <div class="tut-info">
+          <div class="step-badge" id="tutStepNum">Schritt 1 von 6</div>
+          <h3 id="tutStepTitle"></h3>
+          <p id="tutStepBody"></p>
+          <div class="field-tip" id="tutStepTip"></div>
+          <div class="mood-bar" id="tutMoodBar"></div>
+          <div class="tut-nav">
+            <button class="btn-step" id="btnPrev" type="button"></button>
+            <button class="btn-step next" id="btnNext" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3. FIRMWARE FLASHEN ================= -->
+    <section class="section" id="flash">
+      <div class="flash-grid">
+        <div>
+          <span class="eyebrow" id="tFlashTag">In 1 Minute startklar</span>
+          <h2 id="tFlashTitle" style="margin:0 0 8px;font-size:1.35rem;font-weight:800;">FieldBuddy direkt im Browser installieren</h2>
+          <p class="story-p" id="tFlashDesc" style="margin-bottom:0;"></p>
+          <div class="lang-flash-note" id="tLangNote"></div>
+          <div class="hw-note" id="tHwNote"></div>
+        </div>
+
+        <div class="flash-box">
+          <esp-web-install-button id="installBtn" manifest="./manifest_de.json">
+            <button slot="activate" class="btn-flash" id="tFlashBtn">CoreS3 verbinden &amp; flashen</button>
+            <span slot="unsupported" id="tUnsupported"></span>
+            <span slot="not-allowed" id="tNotAllowed"></span>
+          </esp-web-install-button>
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota.bin" download>
+            &darr; Datei für kabelloses Update (Web-OTA)
+          </a>
+        </div>
+      </div>
+
+      <div class="tip-box" id="tTipBox"></div>
+    </section>
+
+    <footer id="tFooter">
+      FieldBuddy für M5Stack CoreS3 &middot; Kompatibel mit Betaflight / MSP &middot; Powered by ESP Web Tools
+    </footer>
+  </div>
+
+  <script>
+    const I18N = {
+      de: {
+        brandSub: "Für M5Stack CoreS3",
+        eyebrow: "FPV-Begleiter für unterwegs",
+        heroTitle: "Lass den Laptop zu Hause – dein CoreS3 übernimmt am Flugfeld.",
+        heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und verbindest dich per Bluetooth vom Handy aus mit Betaflight.",
+        heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning.",
+        ctaFlash: "Jetzt auf CoreS3 flashen",
+        ctaTour: "Menüs ausprobieren",
+        heroHint: "Klicken = Ausdruck",
+        tutTitle: "Schau dir FieldBuddy live an",
+        tutSub: "Blättere durch die Schritte oder klicke direkt auf die Buttons im simulierten CoreS3-Bildschirm.",
+        simInteract: "Buttons direkt klickbar",
+        prev: "← Zurück",
+        next: "Weiter →",
+        stepOf: (i, n) => `Schritt ${i} von ${n}`,
+        moods: ["Bereit", "Nachdenklich (FC)", "Lädt · Fröhlich!", "Schlummermodus", "Akku ≤ 5%"],
+        flashTag: "In 1 Minute startklar",
+        flashTitle: "FieldBuddy direkt im Browser installieren",
+        flashDesc: "Schließe deinen M5Stack CoreS3 einfach per USB-C-Datenkabel an deinen PC an. Wähle oben deine gewünschte Sprache – sie wird beim Flashen direkt als Startsprache auf dem Gerät gespeichert.",
+        langNote: "✓ Startsprache auf deinem CoreS3: Deutsch (jederzeit im Menü änderbar)",
+        hwNote: 'Noch keinen CoreS3? Den passenden <strong>M5Stack CoreS3 SE</strong> bekommst du z.&nbsp;B. <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">hier bei OpenELAB ↗</a>.',
+        flashBtn: "CoreS3 verbinden & flashen",
+        otaLink: "↓ Datei für kabelloses Update (Web-OTA)",
+        unsupported: "Für Web-Flashing bitte Google Chrome oder Microsoft Edge am PC nutzen.",
+        notAllowed: "Web Serial funktioniert nur über HTTPS oder http://localhost.",
+        tipBox: "<strong>Kurzer Hinweis beim erneuten Flashen per USB:</strong> Weil der USB-C-Anschluss im normalen Betrieb auf deine Drohne wartet, halte vor dem erneuten Flashen einfach den <strong>seitlichen Reset-Knopf ca. 2–3 Sekunden gedrückt</strong>, bis die <strong>grüne LED</strong> leuchtet. Noch bequemer geht es später kabellos im Webinterface über <code>http://fieldbuddy.local</code>.",
+        footer: "FieldBuddy für M5Stack CoreS3 · Kompatibel mit Betaflight / MSP · Powered by ESP Web Tools",
+        fileAlert: "<strong>Hinweis:</strong> Du hast die Datei direkt per <code>file://</code> geöffnet. Für das Flashen im Browser starte einfach <code>start_webflasher.ps1</code> im Projektordner.",
+        noSerial: "<strong>Browser nicht unterstützt:</strong> Bitte öffne diese Seite in <strong>Google Chrome</strong> oder <strong>Microsoft Edge</strong>.",
+        sim: {
+          menu: "MENÜ", back: "< ZUR.", mainMenu: "HAUPTMENÜ",
+          connected: "VERBUNDEN", searching: "SUCHE...",
+          bindBannerTitle: "ELRS Bind aktiv!", bindBannerSub: "Funke jetzt in Bind-Modus",
+          gpsTitle: "GPS WARM-UP", gpsReady: "GPS BEREIT!", gpsStart: "WARM-UP STARTEN", gpsStop: "WARM-UP BEENDEN",
+          bblTitle: "BLACKBOX → SD", bblLoad: "AUF SD LADEN", bblErase: "FC LEEREN", bblDone: "Gespeichert: BF_0013.BBL!",
+          wifiTitle: "WI-FI WEB-UI", wifiOff: "AUS", wifiAp: "HOTSPOT", wifiSta: "WLAN",
+          wifiOffTxt: "Wi-Fi aus (spart Akku)", wifiApTxt: "Hotspot aktiv · 192.168.4.1", wifiStaTxt: "Verbunden · fieldbuddy.local",
+          otgOn: "AN", otgOff: "AUS"
+        },
+        steps: [
+          {
+            tab: "1. Start & Bridge",
+            screenName: "Bridge",
+            title: "Drohne anstecken – kabellos in Betaflight",
+            body: "Das ist der Startbildschirm. Sobald du deinen Quad per USB-C ansteckst, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Vom Smartphone aus verbindest du dich per Bluetooth einfach mit „FieldBuddy“ – ganz ohne Kabelsalat am Handy.",
+            tipTitle: "Direkt ausprobieren (links im Display)",
+            tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „GPS“ fürs Vorwärmen oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
+          },
+          {
+            tab: "2. Hauptmenü",
+            screenName: "Hauptmenü",
+            title: "Alles sauber sortiert an einem Ort",
+            body: "Ein Tipp auf „MENÜ“ oben links öffnet die Übersicht. Von hier aus springst du in die Blackbox-Sicherung, das GPS-Vorwärmen, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen.",
+            tipTitle: "Tipp für unterwegs",
+            tip: "Klicke links einfach direkt auf eine der Kacheln im Display, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
+          },
+          {
+            tab: "3. GPS Warm-Up",
+            screenName: "GPS Warm-Up",
+            title: "Satelliten sammeln, bevor der Flugakku leidet",
+            body: "Wer kennt es nicht: Der LiPo hängt schon dran, der VTX wird warm und das GPS sucht noch. Mit FieldBuddy wärmst du das GPS entspannt vor – er zeigt dir live aktuelle und maximal gefundene Satelliten, HDOP, Pakete und die FC-Temperatur an.",
+            tipTitle: "Läuft einfach weiter",
+            tip: "Wenn du das Warm-Up startest und über „< ZUR.“ zurück in die Bridge gehst, läuft der Timer samt Satelliten-Anzeige im Hintergrund auf dem GPS-Button weiter."
+          },
+          {
+            tab: "4. Blackbox → SD",
+            screenName: "Blackbox",
+            title: "Blackbox-Logs sichern für Autotune & PID-Tuning",
+            body: "Nach einem Testflug ziehst du deine Blackbox-Daten mit einem Tipp direkt aus dem Flight Controller auf die MicroSD-Karte. Bestehende Logs werden dabei nie überschrieben (BF_0001.BBL, BF_0002.BBL …), und die FC-Temperatur bleibt die ganze Zeit gut sichtbar.",
+            tipTitle: "Kabellos auswerten",
+            tip: "Über das Webinterface überträgst du die .BBL-Dateien anschließend ganz ohne Kabel aufs Handy, Tablet oder den PC – super praktisch für Betaflight Autotune oder eigenes Rate- und PID-Tuning. Probier links mal „AUF SD LADEN“ aus!"
+          },
+          {
+            tab: "5. WLAN & Web-UI",
+            screenName: "Wi-Fi Web-UI",
+            title: "Hotspot auf dem Feld, Heim-WLAN in der Werkstatt",
+            body: "Wenn du deine Blackbox-Dateien herunterladen, Einstellungen bequem am großen Bildschirm ändern oder ein Firmware-Update einspielen willst, schaltest du einfach Wi-Fi ein – ohne Neustart. Unterwegs spannt FieldBuddy seinen eigenen Hotspot auf, zu Hause wählt er sich direkt in dein bestehendes WLAN ein.",
+            tipTitle: "Desktop- & Mobile-Ansicht",
+            tip: "Das Webinterface passt sich automatisch an PC-Browser und Smartphone an und spiegelt alles, was du auch am Touchscreen steuern kannst – klick links gern mal zwischen AUS, HOTSPOT und WLAN hin und her."
+          },
+          {
+            tab: "6. Idle-Modus",
+            screenName: "Idle-Modus",
+            title: "Kleiner Tisch-Buddy mit eigenem Kopf",
+            body: "Liegt FieldBuddy gerade einfach nur auf dem Tisch, schaltet er auf sein lebendiges Gesicht um. Du siehst sofort an den Augen, wie es ihm geht: entspannt eisblau bei vollem Akku, fröhlich grün beim Laden, nachdenklich am Flight Controller – und wenn es mal eng wird, gelb bis ängstlich rot.",
+            tipTitle: "Sparsam nach 3 Minuten",
+            tip: "Hängt weder Drohne noch Bluetooth oder WLAN dran, legt er sich nach 3 Minuten automatisch in den gedimmten Schlummermodus (80 MHz, Spar-BLE) und wacht beim ersten Antippen sofort wieder auf."
+          }
+        ]
+      },
+      en: {
+        brandSub: "For M5Stack CoreS3",
+        eyebrow: "Pocket companion for FPV sessions",
+        heroTitle: "Leave the laptop at home – your CoreS3 handles the field work.",
+        heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and connect wirelessly from your phone.",
+        heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning.",
+        ctaFlash: "Flash to CoreS3 now",
+        ctaTour: "Try the menus interactively",
+        heroHint: "Click = expression",
+        tutTitle: "Take FieldBuddy for a spin",
+        tutSub: "Step through the tour or click directly on the buttons inside the simulated CoreS3 screen.",
+        simInteract: "Buttons are clickable",
+        prev: "← Back",
+        next: "Next →",
+        stepOf: (i, n) => `Step ${i} of ${n}`,
+        moods: ["Ready", "Thinking (FC)", "Charging · Happy!", "Snooze Mode", "Battery ≤ 5%"],
+        flashTag: "Ready in 1 minute",
+        flashTitle: "Install FieldBuddy straight from your browser",
+        flashDesc: "Connect your M5Stack CoreS3 to your PC with a USB-C data cable. Pick your preferred language in the top bar – it will be pre-configured on the device as soon as flashing finishes.",
+        langNote: "✓ Initial CoreS3 language: English (changeable anytime in settings)",
+        hwNote: 'Don\'t have a CoreS3 yet? You can get the compatible <strong>M5Stack CoreS3 SE</strong> <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">here at OpenELAB ↗</a>.',
+        flashBtn: "Connect & Flash CoreS3",
+        otaLink: "↓ Download wireless update file (Web-OTA)",
+        unsupported: "Please use Google Chrome or Microsoft Edge on a desktop PC.",
+        notAllowed: "Web Serial requires HTTPS or http://localhost.",
+        tipBox: "<strong>Quick tip when re-flashing via USB:</strong> Because the USB-C port listens for your flight controller during normal use, hold the <strong>side Reset button for ~2–3 seconds</strong> until the <strong>green LED</strong> turns on before flashing again. Even easier: update wirelessly later via <code>http://fieldbuddy.local</code>.",
+        footer: "FieldBuddy for M5Stack CoreS3 · Compatible with Betaflight / MSP · Powered by ESP Web Tools",
+        fileAlert: "<strong>Note:</strong> Opened via <code>file://</code>. Run <code>start_webflasher.ps1</code> in the project folder to start the local server.",
+        noSerial: "<strong>Browser not supported:</strong> Please open this page in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.",
+        sim: {
+          menu: "MENU", back: "< BACK", mainMenu: "MAIN MENU",
+          connected: "CONNECTED", searching: "ADVERTISING",
+          bindBannerTitle: "ELRS Bind active!", bindBannerSub: "Put your radio in Bind mode",
+          gpsTitle: "GPS WARM-UP", gpsReady: "GPS READY!", gpsStart: "START WARM-UP", gpsStop: "STOP WARM-UP",
+          bblTitle: "BLACKBOX → SD", bblLoad: "SAVE TO SD", bblErase: "ERASE FC", bblDone: "Saved: BF_0013.BBL!",
+          wifiTitle: "WI-FI WEB-UI", wifiOff: "OFF", wifiAp: "HOTSPOT", wifiSta: "WI-FI",
+          wifiOffTxt: "Wi-Fi off (saves battery)", wifiApTxt: "Hotspot active · 192.168.4.1", wifiStaTxt: "Connected · fieldbuddy.local",
+          otgOn: "ON", otgOff: "OFF"
+        },
+        steps: [
+          {
+            tab: "1. Bridge",
+            screenName: "Bridge",
+            title: "Plug in your quad – open Betaflight wirelessly",
+            body: "This is the home screen. Plug your quad in via USB-C and FieldBuddy shows Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. On your phone, simply connect over Bluetooth to “FieldBuddy” – no dangling OTG cables.",
+            tipTitle: "Try clicking the screen on the left",
+            tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “GPS” to warm up satellites, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
+          },
+          {
+            tab: "2. Main Menu",
+            screenName: "Main Menu",
+            title: "Everything neatly organized",
+            body: "Tap “MENU” in the top left to jump straight into Blackbox backup, GPS warm-up, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings.",
+            tipTitle: "Interactive preview",
+            tip: "Click any of the six tiles on the simulated CoreS3 screen to jump straight to that feature – just like on the real hardware."
+          },
+          {
+            tab: "3. GPS Warm-Up",
+            screenName: "GPS Warm-Up",
+            title: "Lock satellites before your flight pack heats up",
+            body: "No more sitting on a fresh LiPo while your VTX cooks waiting for a GPS lock. Warm up your GPS comfortably while watching live and peak satellite counts, HDOP, packet rate, and FC temperature.",
+            tipTitle: "Keeps running in the background",
+            tip: "Start the warm-up and head back to Bridge with “< BACK” – the timer and live satellite count stay active right on the bottom GPS button."
+          },
+          {
+            tab: "4. Blackbox → SD",
+            screenName: "Blackbox",
+            title: "Grab Blackbox logs for Autotune & PID tuning",
+            body: "After a test pack, pull Blackbox logs straight from your FC onto the MicroSD card with one tap. Previous files are never overwritten (BF_0001.BBL, BF_0002.BBL…), and live FC temperature stays visible the whole time.",
+            tipTitle: "Wireless transfer to your device",
+            tip: "Open the web interface afterwards to download the .BBL files wirelessly to your phone or PC for Betaflight Autotune or custom rate & PID tuning. Try clicking “SAVE TO SD” on the left!"
+          },
+          {
+            tab: "5. Wi-Fi & Web-UI",
+            screenName: "Wi-Fi Web-UI",
+            title: "Hotspot in the field, home Wi-Fi on the bench",
+            body: "Need to grab logs, tweak settings on a bigger screen, or flash a wireless update? Turn on Wi-Fi without rebooting. In the field FieldBuddy creates its own hotspot; at home it joins your existing Wi-Fi network.",
+            tipTitle: "Desktop & mobile layouts",
+            tip: "The web UI automatically adapts to desktop browsers and smartphones and mirrors every touchscreen control. Try switching between OFF, HOTSPOT, and WI-FI on the left."
+          },
+          {
+            tab: "6. Idle Mode",
+            screenName: "Idle Mode",
+            title: "A desk companion with personality",
+            body: "When idle on your bench, FieldBuddy switches to its expressive eyes. One glance tells you its state: relaxed ice-blue when charged, happy green while charging, thoughtful when hooked to an FC, and yellow to nervous red when battery gets low.",
+            tipTitle: "Power-saving snooze after 3 minutes",
+            tip: "If no FC, Bluetooth client, or Wi-Fi is active for 3 minutes, it dims into a calm snooze mode (80 MHz, low-power BLE) and wakes instantly the moment you tap the screen or plug in a quad."
+          }
+        ]
+      },
+      es: {
+        brandSub: "Para M5Stack CoreS3",
+        eyebrow: "Compañero de bolsillo para sesiones FPV",
+        heroTitle: "Deja el portátil en casa: tu CoreS3 se encarga en el campo.",
+        heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y entra sin cables por Bluetooth.",
+        heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates.",
+        ctaFlash: "Instalar en el CoreS3",
+        ctaTour: "Probar los menús",
+        heroHint: "Tocar = expresión",
+        tutTitle: "Prueba FieldBuddy aquí mismo",
+        tutSub: "Avanza paso a paso o toca directamente los botones de la pantalla simulada del CoreS3.",
+        simInteract: "Pantalla interactiva",
+        prev: "← Anterior",
+        next: "Siguiente →",
+        stepOf: (i, n) => `Paso ${i} de ${n}`,
+        moods: ["Listo", "Pensando (FC)", "Cargando · ¡Feliz!", "Modo Reposo", "Batería ≤ 5%"],
+        flashTag: "Listo en 1 minuto",
+        flashTitle: "Instala FieldBuddy desde el navegador",
+        flashDesc: "Conecta tu M5Stack CoreS3 al PC con un cable de datos USB-C. El idioma elegido arriba se guardará automáticamente como idioma inicial en el dispositivo.",
+        langNote: "✓ Idioma inicial en tu CoreS3: Español (editable en cualquier momento)",
+        hwNote: '¿Aún no tienes un CoreS3? Puedes conseguir el <strong>M5Stack CoreS3 SE</strong> compatible <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">aquí en OpenELAB ↗</a>.',
+        flashBtn: "Conectar y flashear CoreS3",
+        otaLink: "↓ Archivo para actualización inalámbrica (Web-OTA)",
+        unsupported: "Usa Google Chrome o Microsoft Edge en un ordenador.",
+        notAllowed: "Web Serial necesita HTTPS o http://localhost.",
+        tipBox: "<strong>Consejo al volver a flashear por USB:</strong> Como el puerto USB-C espera a tu dron en uso normal, mantén pulsado el <strong>botón lateral Reset 2–3 segundos</strong> hasta ver el <strong>LED verde</strong>. Después podrás actualizar sin cables desde <code>http://fieldbuddy.local</code>.",
+        footer: "FieldBuddy para M5Stack CoreS3 · Compatible con Betaflight / MSP · Powered by ESP Web Tools",
+        fileAlert: "<strong>Aviso:</strong> Abierto con <code>file://</code>. Ejecuta <code>start_webflasher.ps1</code> en la carpeta del proyecto.",
+        noSerial: "<strong>Navegador no compatible:</strong> Abre esta página en <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.",
+        sim: {
+          menu: "MENÚ", back: "< ATRÁS", mainMenu: "MENÚ PRINCIPAL",
+          connected: "CONECTADO", searching: "ANUNCIANDO",
+          bindBannerTitle: "¡Bind ELRS activo!", bindBannerSub: "Pon la emisora en modo Bind",
+          gpsTitle: "GPS WARM-UP", gpsReady: "¡GPS LISTO!", gpsStart: "INICIAR WARM-UP", gpsStop: "DETENER WARM-UP",
+          bblTitle: "BLACKBOX → SD", bblLoad: "GUARDAR SD", bblErase: "BORRAR FC", bblDone: "Guardado: BF_0013.BBL",
+          wifiTitle: "WI-FI WEB-UI", wifiOff: "NO", wifiAp: "HOTSPOT", wifiSta: "RED",
+          wifiOffTxt: "Wi-Fi apagado (ahorra batería)", wifiApTxt: "Hotspot activo · 192.168.4.1", wifiStaTxt: "Conectado · fieldbuddy.local",
+          otgOn: "SÍ", otgOff: "NO"
+        },
+        steps: [
+          {
+            tab: "1. Bridge",
+            screenName: "Bridge",
+            title: "Conecta el dron y abre Betaflight sin cables",
+            body: "Esta es la pantalla principal. Al enchufar el dron por USB-C verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Desde el móvil te conectas por Bluetooth a «FieldBuddy».",
+            tipTitle: "Pruébalo en la pantalla de la izquierda",
+            tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «GPS» para calentar satélites y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
+          },
+          {
+            tab: "2. Menú",
+            screenName: "Menú Principal",
+            title: "Todo ordenado en un vistazo",
+            body: "Toca «MENÚ» arriba a la izquierda para acceder a Blackbox, GPS, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema.",
+            tipTitle: "Haz clic en las tarjetas",
+            tip: "Toca cualquier tarjeta en la pantalla simulada de la izquierda para saltar directamente a esa sección."
+          },
+          {
+            tab: "3. GPS Warm-Up",
+            screenName: "GPS Warm-Up",
+            title: "Consigue satélites sin calentar el dron",
+            body: "Calienta el GPS con calma antes de conectar tu batería de vuelo. Verás satélites actuales y máximos detectados, HDOP, paquetes y temperatura del FC en tiempo real.",
+            tipTitle: "Sigue en segundo plano",
+            tip: "Si inicias el Warm-Up y vuelves a Bridge con «< ATRÁS», el temporizador y el contador de satélites siguen activos en el botón inferior."
+          },
+          {
+            tab: "4. Blackbox → SD",
+            screenName: "Blackbox",
+            title: "Guarda tus logs para Autotune y ajuste PID",
+            body: "Tras el vuelo, descarga el flash Blackbox del FC directamente a la MicroSD con un toque. Nunca sobrescribe vuelos anteriores y mantiene visible la temperatura del FC.",
+            tipTitle: "Descarga sin cables",
+            tip: "Luego entra en la interfaz web para pasar los .BBL a tu móvil o PC sin cables y analizarlos para Betaflight Autotune o ajustar tus rates y PID. ¡Prueba «GUARDAR SD» a la izquierda!"
+          },
+          {
+            tab: "5. Wi-Fi y Web-UI",
+            screenName: "Wi-Fi Web-UI",
+            title: "Hotspot en el campo, tu Wi-Fi en casa",
+            body: "Activa el Wi-Fi sin reiniciar cuando necesites descargar logs o actualizar el firmware: crea su propio punto de acceso en el campo o se conecta al router de tu casa.",
+            tipTitle: "Versión escritorio y móvil",
+            tip: "La interfaz web se adapta tanto al navegador del PC como al teléfono. Prueba a cambiar entre NO, HOTSPOT y RED en la pantalla simulada."
+          },
+          {
+            tab: "6. Modo Idle",
+            screenName: "Modo Idle",
+            title: "Un compañero con personalidad propia",
+            body: "Cuando descansa en la mesa, FieldBuddy muestra sus ojos animados según su estado: azul hielo si está listo, verde feliz cargando, pensativo al conectar un FC y amarillo o rojo si queda poca batería.",
+            tipTitle: "Ahorro de energía tras 3 minutos",
+            tip: "Sin dron, Bluetooth ni Wi-Fi activos, pasa al modo reposo tenue (80 MHz) a los 3 minutos y despierta al instante al tocarlo."
+          }
+        ]
+      },
+      zh: {
+        brandSub: "适用于 M5Stack CoreS3",
+        eyebrow: "户外 FPV 飞行随身助手",
+        heroTitle: "不用再背笔记本电脑出门——外场调参交给 CoreS3。",
+        heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，就能用手机蓝牙直接连接调参。",
+        heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。",
+        ctaFlash: "立即刷入 CoreS3",
+        ctaTour: "交互体验各个界面",
+        heroHint: "点击切换表情",
+        tutTitle: "直接体验 FieldBuddy 界面",
+        tutSub: "按步骤浏览，或直接点击左侧模拟 CoreS3 屏幕上的按钮。",
+        simInteract: "屏幕按钮可直接点击",
+        prev: "← 上一步",
+        next: "下一步 →",
+        stepOf: (i, n) => `第 ${i} / ${n} 步`,
+        moods: ["就绪", "思考中 (已连飞控)", "充电中 · 开心!", "休眠省电模式", "电量 ≤ 5%"],
+        flashTag: "1 分钟完成安装",
+        flashTitle: "直接在浏览器中刷写 FieldBuddy",
+        flashDesc: "用 USB-C 数据线将 M5Stack CoreS3 连接到电脑。上方选择的语言会在刷机时自动写入为设备默认语言。",
+        langNote: "✓ 刷机后 CoreS3 默认语言：中文（随时可在系统设置中修改）",
+        hwNote: '还没有 CoreS3？可以在 <a href="https://openelab.de/products/m5stack-cores3-se" target="_blank" rel="noopener noreferrer">OpenELAB ↗</a> 获取适配的 <strong>M5Stack CoreS3 SE</strong>。',
+        flashBtn: "连接并刷写 CoreS3",
+        otaLink: "↓ 下载无线升级包 (Web-OTA)",
+        unsupported: "请在电脑上使用 Google Chrome 或 Microsoft Edge 浏览器。",
+        notAllowed: "Web Serial 需要 HTTPS 或 http://localhost 环境。",
+        tipBox: "<strong>通过 USB 重新刷机小贴士：</strong> 正常运行时 USB-C 处于连接飞控的 Host 模式。再次用 USB 刷机前，按住<strong>侧面 Reset 按钮约 2–3 秒</strong>直到<strong>绿色 LED 亮起</strong>即可；之后也可以直接在网页端 <code>http://fieldbuddy.local</code> 无线更新。",
+        footer: "FieldBuddy for M5Stack CoreS3 · 兼容 Betaflight / MSP · Powered by ESP Web Tools",
+        fileAlert: "<strong>提示：</strong> 当前为 <code>file://</code> 打开方式，请运行项目目录中的 <code>start_webflasher.ps1</code>。",
+        noSerial: "<strong>浏览器不支持：</strong> 请使用 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong> 打开本页。",
+        sim: {
+          menu: "菜单", back: "< 返回", mainMenu: "主菜单",
+          connected: "已连接", searching: "广播中",
+          bindBannerTitle: "ELRS 对频已启动!", bindBannerSub: "请将遥控器进入对频模式",
+          gpsTitle: "GPS 预热", gpsReady: "GPS 就绪!", gpsStart: "开始预热", gpsStop: "停止预热",
+          bblTitle: "黑匣子 → SD", bblLoad: "保存到SD卡", bblErase: "清空飞控", bblDone: "已保存: BF_0013.BBL!",
+          wifiTitle: "WI-FI 网页", wifiOff: "关", wifiAp: "热点", wifiSta: "Wi-Fi",
+          wifiOffTxt: "Wi-Fi 已关闭 (省电)", wifiApTxt: "热点已开启 · 192.168.4.1", wifiStaTxt: "已连接 · fieldbuddy.local",
+          otgOn: "开", otgOff: "关"
+        },
+        steps: [
+          {
+            tab: "1. 无线桥接",
+            screenName: "无线桥接",
+            title: "插上飞机，手机蓝牙直连 Betaflight",
+            body: "这就是主界面。用 USB-C 连上飞控后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。打开手机 Betaflight App 搜索并连接蓝牙 “FieldBuddy”，彻底告别拖着线调参。",
+            tipTitle: "直接点击左侧屏幕试试",
+            tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“GPS”预热搜星，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
+          },
+          {
+            tab: "2. 主菜单",
+            screenName: "主菜单",
+            title: "常用工具一目了然",
+            body: "点击左上角“菜单”即可进入黑匣子导出、GPS 预热、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。",
+            tipTitle: "点击屏幕磁贴",
+            tip: "你可以直接点击左侧模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
+          },
+          {
+            tab: "3. GPS 预热",
+            screenName: "GPS 预热",
+            title: "起飞前轻松搜星，不白烧图传和电池",
+            body: "不用再插着动力电池干等搜星，让图传发烫。在这里可以实时看到当前卫星数、曾搜到的最高卫星数、HDOP、数据包以及飞控温度。",
+            tipTitle: "后台持续运行",
+            tip: "开始预热后点击“< 返回”回到主界面，计时器和卫星数量会继续在底部的 GPS 按钮上实时刷新。"
+          },
+          {
+            tab: "4. 黑匣子备份",
+            screenName: "黑匣子",
+            title: "一键存日志，轻松做 Autotune 与 PID 精调",
+            body: "飞完一轮后，一键把飞控里的黑匣子闪存保存到 MicroSD 卡上。每次自动递增编号永不覆盖旧记录，下载过程中还能随时盯着飞控温度。",
+            tipTitle: "无线传到电脑或手机",
+            tip: "随后打开网页端即可把 .BBL 日志无线下载到手机或电脑，用来做 Betaflight Autotune 或手调 Rate/PID 非常顺手。点一下左侧“保存到SD卡”试试看！"
+          },
+          {
+            tab: "5. Wi-Fi 网页端",
+            screenName: "Wi-Fi 网页",
+            title: "户外自建热点，在家连入现有 Wi-Fi",
+            body: "想传黑匣子文件、在大屏上改设置或无线更新固件时，随时开启 Wi-Fi（无需重启）。户外可自建热点，在家则直接连入现有路由器。",
+            tipTitle: "桌面端与手机端双适配",
+            tip: "网页端自动适配电脑浏览器与手机屏幕，几乎涵盖所有触屏功能。点击左侧按钮可切换关闭、热点与 Wi-Fi 状态。"
+          },
+          {
+            tab: "6. 待机模式",
+            screenName: "待机模式",
+            title: "有表情、懂省电的桌面小搭档",
+            body: "闲置时 FieldBuddy 会切换到动态表情：电量充足是冰蓝色，充电时开心变绿，连上飞控会进入思考表情，低电量则会变黄变红提醒你充电。",
+            tipTitle: "3 分钟自动进入休眠省电",
+            tip: "没有连接飞控、蓝牙或 Wi-Fi 时，3 分钟后会自动调暗屏幕并降频至 80 MHz 进入安心打盹模式，轻点屏幕瞬间唤醒。"
+          }
+        ]
+      }
+    };
+
+    let currentLang = "de";
+    let currentStep = 0;
+
+    // Interactive simulator state
+    const simState = {
+      otgOn: false,
+      elrsBinding: false,
+      elrsBannerUntil: 0,
+      gpsActive: true,
+      gpsSec: 84,
+      bblDownloading: false,
+      bblPct: 0,
+      bblDone: false,
+      wifiMode: 2 // 0=OFF, 1=HOTSPOT, 2=STATION
+    };
+
+    /* ================= SHARED LIVE EYES RENDERER ================= */
+    function createEyesController(canvasId, options) {
+      const opts = options || {};
+      const followMouse = !!opts.followMouse;
+      const onMoodChange = opts.onMoodChange || null;
+
+      const MODES = [
+        { key: "normal",   out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#8CE8FF" },
+        { key: "thinking", out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#38BDF8" },
+        { key: "charging", out: "#072E16", mid: "#16803C", core: "#4ADE80", color: "#22C55E" },
+        { key: "snooze",   out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#A78BFA" },
+        { key: "scared",   out: "#2E0706", mid: "#7A1814", core: "#FF453A", color: "#EF4444" }
+      ];
+
+      let modeIdx = 0;
+      let gx = 0, gy = 0, tx = 0, ty = 0;
+      let open = 1, blinking = false, dblBlink = false, blinkStart = 0;
+      let mood = "normal";
+      let thinkSide = 1;
+      let lastT = performance.now();
+      let nextGaze = lastT + 800, nextBlink = lastT + 1800;
+
+      if (followMouse) {
+        window.addEventListener("pointermove", (e) => {
+          const canvas = document.getElementById(canvasId);
+          if (!canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const dx = e.clientX - (rect.left + rect.width / 2);
+          const dy = e.clientY - (rect.top + rect.height / 2);
+          const dist = Math.hypot(dx, dy);
+          if (dist < 1) {
+            tx = 0; ty = 0;
+            return;
+          }
+          // Smoothly saturate gaze toward cursor across the viewport
+          const strength = Math.min(1, dist / 240);
+          tx = (dx / dist) * 44 * strength;
+          ty = (dy / dist) * 26 * strength;
+        }, { passive: true });
+
+        document.addEventListener("mouseleave", () => {
+          tx = 0;
+          ty = 0;
+        });
+      }
+
+      function rnd(a, b) { return a + Math.random() * (b - a); }
+
+      function setMode(idx) {
+        modeIdx = ((idx % MODES.length) + MODES.length) % MODES.length;
+        nextGaze = performance.now() + 80;
+        if (onMoodChange) onMoodChange(modeIdx, MODES[modeIdx]);
+      }
+
+      function cycle() { setMode(modeIdx + 1); }
+
+      function scheduleGaze(now, key) {
+        const r = Math.random() * 100;
+        if (key === "thinking") {
+          if (r < 42) { tx = rnd(-34, -18); ty = rnd(-28, -14); thinkSide = 1; }
+          else if (r < 84) { tx = rnd(18, 34); ty = rnd(-28, -14); thinkSide = -1; }
+          else { tx = rnd(-10, 10); ty = rnd(-22, -10); }
+          mood = "normal";
+          nextGaze = now + rnd(1800, 3600);
+          return;
+        }
+        if (key === "charging") {
+          if (r < 45) { tx = rnd(-10, 10); ty = rnd(-10, 4); mood = "happy"; }
+          else if (r < 72) { tx = rnd(-32, -14); ty = rnd(-14, 6); mood = Math.random() < 0.7 ? "happy" : "normal"; }
+          else { tx = rnd(14, 32); ty = rnd(-14, 6); mood = Math.random() < 0.7 ? "happy" : "normal"; }
+          nextGaze = now + rnd(1400, 3000);
+          return;
+        }
+        if (key === "scared") {
+          if (r < 38) { tx = rnd(-40, -18); ty = rnd(-4, 18); }
+          else if (r < 76) { tx = rnd(18, 40); ty = rnd(-4, 18); }
+          else { tx = rnd(-10, 10); ty = rnd(6, 20); }
+          mood = "normal";
+          nextGaze = now + rnd(650, 1400);
+          return;
+        }
+        if (r < 24) { tx = rnd(-42, -20); ty = rnd(-14, 14); mood = (Math.random() < 0.35) ? "curious" : "normal"; }
+        else if (r < 48) { tx = rnd(20, 42); ty = rnd(-14, 14); mood = (Math.random() < 0.35) ? "curious" : "normal"; }
+        else if (r < 74) { tx = rnd(-8, 8); ty = rnd(-8, 8); mood = (Math.random() < 0.25) ? "happy" : "normal"; }
+        else if (r < 88) { tx = rnd(-28, 28); ty = rnd(-24, -10); mood = "normal"; }
+        else { tx = rnd(-24, 24); ty = rnd(10, 20); mood = "normal"; }
+        nextGaze = now + rnd(1100, 3000);
+      }
+
+      function rrPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawEye(ctx, cx, cy, w, h, pal, key, isRight) {
+        w = Math.max(8, w); h = Math.max(6, h);
+        const r = Math.min(40, Math.min(w, h) / 2);
+        const x = cx - w / 2, y = cy - h / 2;
+
+        if (h > 14) {
+          ctx.fillStyle = pal.out; rrPath(ctx, x - 3, y - 3, w + 6, h + 6, r + 3); ctx.fill();
+          ctx.fillStyle = pal.mid; rrPath(ctx, x - 1, y - 1, w + 2, h + 2, r + 1); ctx.fill();
+        }
+        ctx.fillStyle = pal.core; rrPath(ctx, x, y, w, h, r); ctx.fill();
+        if (h <= 32) return;
+
+        ctx.fillStyle = "#000";
+        if (key === "thinking") {
+          const squinted = (thinkSide > 0) ? !isRight : isRight;
+          if (squinted) {
+            ctx.fillRect(x - 4, y - 4, w + 8, h * 0.34 + 4);
+            ctx.fillRect(x - 4, y + h - h * 0.14, w + 8, h * 0.14 + 5);
+          } else {
+            ctx.beginPath();
+            if (!isRight) {
+              ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + w + 4, y - 4);
+              ctx.lineTo(x + w + 4, y + h * 0.14); ctx.lineTo(x - 4, y + 4);
+            } else {
+              ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + w + 4, y - 4);
+              ctx.lineTo(x + w + 4, y + 4); ctx.lineTo(x - 4, y + h * 0.14);
+            }
+            ctx.closePath(); ctx.fill();
+          }
+          return;
+        }
+        if (key === "charging") {
+          if (h > 46) {
+            const lift = (mood === "happy") ? 34 : 24;
+            const cutR = w / 2 + 12;
+            ctx.beginPath(); ctx.arc(cx, y + h + cutR - lift, cutR, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (key === "scared") {
+          const outerCut = h * 0.34;
+          ctx.beginPath();
+          if (!isRight) {
+            ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + w + 4, y - 4); ctx.lineTo(x - 4, y + outerCut);
+          } else {
+            ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + w + 4, y - 4); ctx.lineTo(x + w + 4, y + outerCut);
+          }
+          ctx.closePath(); ctx.fill();
+        } else if (mood === "happy" && h > 50) {
+          const cutR = w / 2 + 12;
+          ctx.beginPath(); ctx.arc(cx, y + h + cutR - 26, cutR, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      function drawSnooze(ctx, now, pal) {
+        const breathY = Math.sin(now * 0.00115) * 4.0;
+        const eyeCy = 134 + breathY;
+        const leftCx = 160 - 49, rightCx = 160 + 49;
+
+        [leftCx, rightCx].forEach(cx => {
+          ctx.fillStyle = pal.out; ctx.beginPath(); ctx.arc(cx, eyeCy, 40, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = pal.mid; ctx.beginPath(); ctx.arc(cx, eyeCy, 38, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = pal.core; ctx.beginPath(); ctx.arc(cx, eyeCy, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#000";
+          ctx.beginPath(); ctx.arc(cx, eyeCy - 12, 37, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(cx - 42, eyeCy - 44, 84, 34);
+        });
+
+        const phase = (now * 0.00032) % 1.0;
+        const zs = ["z", "Z", "Z"];
+        for (let i = 0; i < 3; i++) {
+          const p = (phase + i * 0.33) % 1.0;
+          const zx = rightCx + 28 + p * 34 + Math.sin(p * 6.28) * 4;
+          const zy = eyeCy - 18 - p * 74;
+          let col = pal.core;
+          if (p < 0.18 || p > 0.80) col = pal.out;
+          else if (p < 0.32 || p > 0.65) col = pal.mid;
+          ctx.fillStyle = col;
+          ctx.font = (i === 0 ? "bold 18px" : "bold 24px") + " system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (zy > 14 && zx < 306) ctx.fillText(zs[i], zx, zy);
+        }
+      }
+
+      function tick(now) {
+        const canvas = document.getElementById(canvasId);
+        if (canvas && canvas.offsetParent !== null) {
+          const ctx = canvas.getContext("2d");
+          const pal = MODES[modeIdx];
+          const key = pal.key;
+          let dt = (now - lastT) / 1000;
+          if (dt < 0.001) dt = 0.001; if (dt > 0.1) dt = 0.1;
+          lastT = now;
+
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, 320, 240);
+
+          if (key === "snooze") {
+            drawSnooze(ctx, now, pal);
+          } else {
+            if (!followMouse && now >= nextGaze) scheduleGaze(now, key);
+            const spd = followMouse ? 14.0 : ((key === "scared") ? 15.0 : (key === "thinking" ? 7.5 : 11.5));
+            const a = 1 - Math.exp(-spd * dt);
+            gx += (tx - gx) * a;
+            gy += (ty - gy) * a;
+
+            if (!blinking && now >= nextBlink) {
+              blinking = true; blinkStart = now;
+              if (!dblBlink && Math.random() < (key === "scared" ? 0.4 : 0.22)) dblBlink = true;
+            }
+            if (blinking) {
+              const el = now - blinkStart;
+              if (el < 75) { const t = el / 75; open = 1 - 0.94 * t * t; }
+              else if (el < 105) { open = 0.06; }
+              else if (el < 200) { const t = (el - 105) / 95; open = 0.06 + 0.94 * (1 - (1 - t) * (1 - t)); }
+              else {
+                open = 1; blinking = false;
+                if (dblBlink) { dblBlink = false; nextBlink = now + 130; }
+                else { nextBlink = now + (key === "scared" ? rnd(1200, 2600) : rnd(2400, 5400)); }
+              }
+            } else { open = 1; }
+
+            const bFreq = (key === "charging") ? 0.0036 : (key === "thinking" ? 0.0018 : 0.0022);
+            const bAmp = (key === "charging") ? 4.2 : 2.5;
+            const breathY = Math.sin(now * bFreq) * bAmp;
+            const shX = (key === "scared") ? Math.sin(now * 0.048) * 2.0 : 0;
+            const shY = (key === "scared") ? Math.cos(now * 0.061) * 1.1 : 0;
+
+            const pan = gx / 44;
+            let wSc = 1, hSc = 1;
+            if (key === "charging") { wSc = 1.04; hSc = 0.96; }
+            else if (key === "thinking") { wSc = 0.96; hSc = 0.94; }
+            else if (key === "scared") { wSc = 0.90; hSc = 0.86; }
+
+            const lw = 84 * wSc * (1 - pan * 0.07);
+            const rw = 84 * wSc * (1 + pan * 0.07);
+            let lhs = hSc * (1 - pan * 0.05), rhs = hSc * (1 + pan * 0.05);
+            if (key === "thinking") { if (thinkSide > 0) rhs += 0.06; else lhs += 0.06; }
+            else if (key === "normal" && mood === "curious") { if (pan > 0.2) rhs += 0.08; else if (pan < -0.2) lhs += 0.08; }
+
+            const lcx = 160 - 49 + gx + shX;
+            const rcx = 160 + 49 + gx + shX;
+            const ecy = 124 + gy + breathY + shY;
+
+            drawEye(ctx, lcx, ecy, lw, 122 * lhs * open, pal, key, false);
+            drawEye(ctx, rcx, ecy, rw, 122 * rhs * open, pal, key, true);
+
+            if (key === "thinking") {
+              const baseX = (thinkSide > 0) ? 262 : 28;
+              for (let i = 0; i < 3; i++) {
+                const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * 0.0042 - i * 0.85));
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = pal.core;
+                ctx.beginPath();
+                ctx.arc(baseX + i * 14, 24 - i * 3, 3.2 + i * 1.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+            if (key === "scared") {
+              ctx.fillStyle = (Math.floor(now / 450) % 2 === 0) ? "#FF453A" : "#7A1814";
+              ctx.font = "bold 20px system-ui, sans-serif";
+              ctx.textAlign = "right";
+              ctx.textBaseline = "top";
+              ctx.fillText("4%", 310, 8);
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+      return { setMode, cycle, getIndex: () => modeIdx, getMode: () => MODES[modeIdx] };
+    }
+
+    const heroEyes = createEyesController("heroEyes", { followMouse: true });
+
+    const tutEyes = createEyesController("tutEyesCanvas", {
+      onMoodChange: (idx) => {
+        document.querySelectorAll(".mood-chip").forEach((el, i) => {
+          el.classList.toggle("active", i === idx);
+        });
+      }
+    });
+
+    /* ================= INTERACTIVE CORES3 SIMULATOR ================= */
+    function fmtMinSec(sec) {
+      return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+    }
+
+    function simHeader(title, isMenuBtn, backStep) {
+      const s = I18N[currentLang].sim;
+      const btnCls = isMenuBtn ? "sim-nav-btn" : "sim-nav-btn back";
+      const btnLbl = isMenuBtn ? s.menu : s.back;
+      const target = isMenuBtn ? 1 : backStep;
+      const wfBadge = simState.wifiMode > 0 ? `<span class="sim-wf">${simState.wifiMode === 1 ? "AP" : "WF"}</span>` : "";
+      return `
+        <div class="sim-hdr">
+          <div class="sim-hdr-left">
+            <button class="${btnCls}" type="button" onclick="setStep(${target})">${btnLbl}</button>
+            <span class="sim-hdr-title">${title}</span>
+          </div>
+          <div class="sim-hdr-right">
+            ${wfBadge}
+            <span class="sim-sd">SD</span>
+            <span class="sim-bat">86%<span class="sim-bat-ico"><span class="sim-bat-fill"></span></span></span>
+          </div>
+        </div>`;
+    }
+
+    function renderSim() {
+      const box = document.getElementById("simScreen");
+      const t = I18N[currentLang];
+      const s = t.sim;
+
+      if (currentStep === 0) {
+        // Bridge Dashboard
+        const bindCls = simState.elrsBinding ? "gn" : "pu";
+        const bindMain = simState.elrsBinding ? "BINDING" : "BIND";
+        const gpsCls = simState.gpsActive ? "gn" : "ice";
+        const gpsTop = simState.gpsActive ? `GPS ${fmtMinSec(simState.gpsSec)}` : "GPS";
+        const gpsMain = simState.gpsActive ? "9 SATS!" : "Warm-Up";
+        const otgCls = simState.otgOn ? "am" : "";
+        const otgMain = simState.otgOn ? s.otgOn : s.otgOff;
+        const showBanner = Date.now() < simState.elrsBannerUntil;
+
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader("FIELDBUDDY", true, 1)}
+            <div class="sim-body">
+              <div class="sim-cards2">
+                <div class="sim-card gn">
+                  <div class="sim-c-top"><span>FC</span><span class="v">BF 4.5.1</span></div>
+                  <span class="sim-pill gn">${s.connected}</span>
+                  <div class="sim-main-txt">BETAFPVG473</div>
+                  <div class="sim-sub-txt cy">MCU: STM32G474</div>
+                </div>
+                <div class="sim-card cy">
+                  <div class="sim-c-top"><span style="color:#38BDF8">BLUETOOTH BLE</span></div>
+                  <span class="sim-pill cy">${s.searching}</span>
+                  <div class="sim-main-txt">FieldBuddy</div>
+                  <div class="sim-sub-txt">${simState.wifiMode > 0 ? "Web: fieldbuddy.local" : "Nordic UART (MSP)"}</div>
+                </div>
+              </div>
+              <div class="sim-strip" onclick="setStep(1)">
+                <div class="sim-cell"><div class="lbl">TEMP</div><div class="val" style="color:#22C55E">41C</div></div>
+                <div class="sim-cell"><div class="lbl">VBAT</div><div class="val" style="color:#22C55E">15.8V</div></div>
+                <div class="sim-cell"><div class="lbl">CPU</div><div class="val" style="color:#38BDF8">14%</div></div>
+                <div class="sim-cell"><div class="lbl">RX/TX</div><div class="val" style="color:#F8FAFC">12K/4K</div></div>
+              </div>
+              <div class="sim-btns3">
+                <button class="sim-btn ${bindCls}" type="button" onclick="simTriggerBind()">
+                  <span class="t">ELRS</span><span class="m">${bindMain}</span>
+                </button>
+                <button class="sim-btn ${gpsCls}" type="button" onclick="setStep(2)">
+                  <span class="t">${gpsTop}</span><span class="m">${gpsMain}</span>
+                </button>
+                <button class="sim-btn ${otgCls}" type="button" onclick="simToggleOtg()">
+                  <span class="t">5V OTG OUT</span><span class="m">${otgMain}</span>
+                </button>
+              </div>
+            </div>
+            ${showBanner ? `
+              <div class="sim-banner" onclick="simState.elrsBannerUntil=0;renderSim()">
+                <div class="sim-banner-box">
+                  <strong>${s.bindBannerTitle}</strong>
+                  <span>${s.bindBannerSub}</span>
+                </div>
+              </div>` : ""}
+          </div>`;
+      } else if (currentStep === 1) {
+        // Main Menu 3x2
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.mainMenu, false, 0)}
+            <div class="sim-body">
+              <div class="sim-menu">
+                <button class="sim-tile cy" type="button" onclick="setStep(0)"><span class="mt">BRIDGE</span><span class="ms">Live Status</span></button>
+                <button class="sim-tile gn" type="button" onclick="setStep(3)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
+                <button class="sim-tile ice" type="button" onclick="setStep(2)"><span class="mt">GPS</span><span class="ms">Warm-Up</span></button>
+                <button class="sim-tile am" type="button" onclick="setStep(3)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
+                <button class="sim-tile pu" type="button" onclick="setStep(4)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
+                <button class="sim-tile sl" type="button" onclick="setStep(5)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
+              </div>
+            </div>
+          </div>`;
+      } else if (currentStep === 2) {
+        // GPS Warm-Up
+        const active = simState.gpsActive;
+        const sats = active ? 9 : 0;
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.gpsTitle, false, 0)}
+            <div class="sim-body">
+              <div class="sim-card ${active ? "gn" : ""}" style="flex:1;justify-content:space-between;">
+                <div class="sim-split" style="flex:1;">
+                  <div style="display:flex;flex-direction:column;justify-content:space-between;">
+                    <span class="sim-pill ${active ? "gn" : "am"}">${active ? s.gpsReady : "PAUSED"}</span>
+                    <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 0;">
+                      <div><span style="font-size:22px;font-weight:900;color:${active ? "#22C55E" : "#94A3B8"}">${sats}</span> <span style="color:#94A3B8;font-weight:700">SATS</span></div>
+                      <span style="color:#38BDF8;font-size:9px;font-weight:700">${active ? "HDOP 1.1" : "Max: 9"}</span>
+                    </div>
+                    <div class="sim-bar-bg"><div class="sim-bar-fill" style="width:${active ? 75 : 0}%"></div></div>
+                    <div class="sim-sub-txt" style="color:${active ? "#22C55E" : "#94A3B8"};margin-top:3px">PKT:1420 | ALT:${active ? "182m" : "--"} | M:9</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div class="sim-pillbox" style="flex:1"><div class="pl">FC TEMP</div><div class="pv" style="color:#22C55E">42°C</div></div>
+                    <div class="sim-pillbox cy" style="flex:1"><div class="pl">TIME</div><div class="pv" style="color:#38BDF8">${fmtMinSec(simState.gpsSec)}</div></div>
+                  </div>
+                </div>
+              </div>
+              <button class="sim-btn ${active ? "rd" : "gn"}" style="height:31%;" type="button" onclick="simToggleGps()">
+                <span class="t">GPS WARM-UP</span>
+                <span class="m">${active ? s.gpsStop : s.gpsStart}</span>
+              </button>
+            </div>
+          </div>`;
+      } else if (currentStep === 3) {
+        // Blackbox -> SD
+        const dl = simState.bblDownloading;
+        const done = simState.bblDone;
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.bblTitle, false, 1)}
+            <div class="sim-body">
+              <div class="sim-card ${dl ? "cy" : ""}" style="flex:1;justify-content:space-between;">
+                <div class="sim-split">
+                  <div style="display:flex;flex-direction:column;gap:4px;">
+                    <div class="sim-main-txt">FC: 6.4 MB / 16.0 MB</div>
+                    <div class="sim-sub-txt" style="color:#22C55E;font-size:9.5px">SD: 28.4 GB (12 BBL)</div>
+                  </div>
+                  <div class="sim-pillbox"><div class="pl">FC TEMP</div><div class="pv" style="color:#22C55E">43°C</div></div>
+                </div>
+                ${dl ? `
+                  <div>
+                    <div class="sim-bar-bg"><div class="sim-bar-fill" style="width:${simState.bblPct}%"></div></div>
+                    <div class="sim-sub-txt" style="margin-top:3px;color:#F8FAFC">${simState.bblPct}% | 218 KB/s | BF_0013.BBL</div>
+                  </div>` : `
+                  <div>
+                    <div class="sim-sub-txt" style="color:${done ? "#22C55E" : "#94A3B8"};font-size:9.5px">${done ? s.bblDone : "/blackbox/BF_XXXX.BBL"}</div>
+                    <div class="sim-sub-txt pu" style="margin-top:2px">Web-UI: http://fieldbuddy.local</div>
+                  </div>`}
+              </div>
+              <div class="sim-btns2">
+                <button class="sim-btn gn" type="button" onclick="simStartBbl()">
+                  <span class="t">BLACKBOX</span><span class="m">${s.bblLoad}</span>
+                </button>
+                <button class="sim-btn am" type="button" onclick="simState.bblDone=false;simState.bblPct=0;renderSim()">
+                  <span class="t">DATAFLASH</span><span class="m">${s.bblErase}</span>
+                </button>
+              </div>
+            </div>
+          </div>`;
+      } else if (currentStep === 4) {
+        // Wi-Fi Web-UI
+        const wm = simState.wifiMode;
+        const cardCls = wm === 2 ? "gn" : (wm === 1 ? "pu" : "");
+        const statusTxt = wm === 2 ? s.wifiStaTxt : (wm === 1 ? s.wifiApTxt : s.wifiOffTxt);
+        const statusCol = wm === 2 ? "#22C55E" : (wm === 1 ? "#A78BFA" : "#94A3B8");
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.wifiTitle, false, 1)}
+            <div class="sim-body">
+              <div class="sim-card ${cardCls}" style="flex:1;justify-content:center;gap:4px;">
+                <div style="font-size:12px;font-weight:800;color:${statusCol}">${statusTxt}</div>
+                <div class="sim-sub-txt" style="color:#F8FAFC;font-size:9.5px">${wm === 1 ? "SSID: FieldBuddy  PW: fieldbuddy" : (wm === 2 ? "WLAN: Werkstatt-WLAN" : "WLAN gespeichert: Werkstatt-WLAN")}</div>
+                <div class="sim-sub-txt cy" style="font-size:9.5px">${wm === 0 ? "Web-UI bei Bedarf direkt aktivierbar" : "http://fieldbuddy.local"}</div>
+              </div>
+              <div class="sim-btns3">
+                <button class="sim-btn ${wm === 0 ? "rd" : ""}" type="button" onclick="simSetWifi(0)"><span class="t">WI-FI</span><span class="m">${s.wifiOff}</span></button>
+                <button class="sim-btn ${wm === 1 ? "pu" : ""}" type="button" onclick="simSetWifi(1)"><span class="t">AP</span><span class="m">${s.wifiAp}</span></button>
+                <button class="sim-btn ${wm === 2 ? "gn" : ""}" type="button" onclick="simSetWifi(2)"><span class="t">NETZ</span><span class="m">${s.wifiSta}</span></button>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        // Step 6: Live Eyes & Snooze inside same frame
+        box.innerHTML = `<canvas id="tutEyesCanvas" width="320" height="240" style="display:block;width:100%;height:100%;cursor:pointer;" onclick="tutEyes.cycle()"></canvas>`;
+      }
+    }
+
+    function simToggleOtg() { simState.otgOn = !simState.otgOn; renderSim(); }
+    function simToggleGps() { simState.gpsActive = !simState.gpsActive; renderSim(); }
+    function simSetWifi(m) { simState.wifiMode = m; renderSim(); }
+    function simTriggerBind() {
+      simState.elrsBinding = true;
+      simState.elrsBannerUntil = Date.now() + 1800;
+      renderSim();
+      setTimeout(() => { renderSim(); }, 1850);
+    }
+    function simStartBbl() {
+      if (simState.bblDownloading) return;
+      simState.bblDownloading = true;
+      simState.bblDone = false;
+      simState.bblPct = 8;
+      renderSim();
+      const iv = setInterval(() => {
+        simState.bblPct += 18;
+        if (simState.bblPct >= 100) {
+          clearInterval(iv);
+          simState.bblDownloading = false;
+          simState.bblDone = true;
+          simState.bblPct = 100;
+        }
+        if (currentStep === 3) renderSim();
+      }, 240);
+    }
+
+    setInterval(() => {
+      if (simState.gpsActive) {
+        simState.gpsSec++;
+        if (currentStep === 0 || currentStep === 2) renderSim();
+      }
+    }, 1000);
+
+    function renderTutorialText() {
+      const t = I18N[currentLang];
+      const st = t.steps[currentStep];
+
+      document.getElementById("stepTabs").innerHTML = t.steps.map((item, idx) =>
+        `<button class="step-tab ${idx === currentStep ? "active" : ""}" type="button" onclick="setStep(${idx})">${item.tab}</button>`
+      ).join("");
+
+      document.getElementById("tutStepNum").textContent = t.stepOf(currentStep + 1, t.steps.length);
+      document.getElementById("tutStepTitle").textContent = st.title;
+      document.getElementById("tutStepBody").textContent = st.body;
+      document.getElementById("tutStepTip").innerHTML = `<strong>${st.tipTitle}</strong>${st.tip}`;
+      document.getElementById("simScreenName").textContent = st.screenName;
+      document.getElementById("btnPrev").textContent = t.prev;
+      document.getElementById("btnNext").textContent = t.next;
+
+      const moodBar = document.getElementById("tutMoodBar");
+      if (currentStep === 5) {
+        moodBar.classList.add("show");
+        moodBar.innerHTML = t.moods.map((lbl, i) =>
+          `<button class="mood-chip ${i === tutEyes.getIndex() ? "active" : ""}" type="button" onclick="tutEyes.setMode(${i})">${lbl}</button>`
+        ).join("");
+      } else {
+        moodBar.classList.remove("show");
+      }
+    }
+
+    function setStep(idx) {
+      const len = I18N[currentLang].steps.length;
+      currentStep = ((idx % len) + len) % len;
+      renderTutorialText();
+      renderSim();
+    }
+
+    document.getElementById("btnPrev").addEventListener("click", () => setStep(currentStep - 1));
+    document.getElementById("btnNext").addEventListener("click", () => setStep(currentStep + 1));
+
+    function detectInitialLang() {
+      const saved = localStorage.getItem("m5bf_lang");
+      if (saved && I18N[saved]) return saved;
+      const nav = (navigator.language || "de").slice(0, 2).toLowerCase();
+      return I18N[nav] ? nav : "de";
+    }
+
+    function applyLang(code) {
+      currentLang = I18N[code] ? code : "de";
+      const t = I18N[currentLang];
+      localStorage.setItem("m5bf_lang", currentLang);
+      document.documentElement.lang = currentLang;
+
+      document.getElementById("tBrandSub").textContent = t.brandSub;
+      document.getElementById("tEyebrow").textContent = t.eyebrow;
+      document.getElementById("tHeroTitle").textContent = t.heroTitle;
+      document.getElementById("tHeroP1").textContent = t.heroP1;
+      document.getElementById("tHeroP2").textContent = t.heroP2;
+      document.getElementById("tCtaFlash").textContent = t.ctaFlash;
+      document.getElementById("tCtaTour").textContent = t.ctaTour;
+      document.getElementById("tTutTitle").textContent = t.tutTitle;
+      document.getElementById("tTutSub").textContent = t.tutSub;
+      document.getElementById("tSimInteract").textContent = t.simInteract;
+
+      document.getElementById("tFlashTag").textContent = t.flashTag;
+      document.getElementById("tFlashTitle").textContent = t.flashTitle;
+      document.getElementById("tFlashDesc").textContent = t.flashDesc;
+      document.getElementById("tLangNote").textContent = t.langNote;
+      document.getElementById("tHwNote").innerHTML = t.hwNote;
+      document.getElementById("tFlashBtn").textContent = t.flashBtn;
+      document.getElementById("tOtaLink").textContent = t.otaLink;
+      document.getElementById("tUnsupported").textContent = t.unsupported;
+      document.getElementById("tNotAllowed").textContent = t.notAllowed;
+      document.getElementById("tTipBox").innerHTML = t.tipBox;
+      document.getElementById("tFooter").textContent = t.footer;
+
+      document.getElementById("installBtn").setAttribute("manifest", "./manifest_" + currentLang + ".json");
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+
+      renderTutorialText();
+      renderSim();
+
+      const alertBox = document.getElementById("envAlert");
+      if (window.location.protocol === "file:") {
+        alertBox.innerHTML = t.fileAlert;
+        alertBox.classList.add("show");
+      } else if (!("serial" in navigator)) {
+        alertBox.innerHTML = t.noSerial;
+        alertBox.classList.add("show");
+      } else {
+        alertBox.classList.remove("show");
+      }
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyLang(btn.dataset.lang));
+    });
+
+    (async () => {
+      applyLang(detectInitialLang());
+      try {
+        const res = await fetch("./manifest.json", { cache: "no-store" });
+        if (res.ok) {
+          const m = await res.json();
+          if (m.version) document.getElementById("fwVersion").textContent = "v" + m.version;
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

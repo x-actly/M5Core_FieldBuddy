@@ -1,0 +1,1294 @@
+#include "blackbox_dl.h"
+#include "ble_bridge.h"
+#include "config.h"
+#include "i18n.h"
+#include "msp_telemetry.h"
+#include "sd_manager.h"
+#include "ui_manager.h"
+#include "usb_cdc_host.h"
+#include "wifi_bridge.h"
+
+#include <Arduino.h>
+#include <M5Unified.h>
+#include <Preferences.h>
+#include <esp_flash.h>
+#include <string.h>
+
+namespace {
+
+Preferences prefs;
+UsbCdcHost usbHost;
+SdManager sdMgr;
+MspTelemetry mspTelem;
+BlackboxDownloader blackboxDl;
+BleBridge bleBridge;
+WifiBridge wifiWeb;
+UiManager ui;
+
+struct SavedWifiNet {
+    char ssid[36] = "";
+    char pass[68] = "";
+};
+
+AppConfig::TelemetrySettings telemCfg;
+AppConfig::SystemSettings sysCfg;
+SavedWifiNet savedNets[AppConfig::MAX_SAVED_WIFI];
+uint8_t savedNetCount = 0;
+char savedStaSsid[36] = "";
+char savedStaPass[68] = "";
+
+constexpr int MAX_WIFI_SCAN = 16;
+WifiScanEntry wifiScanList[MAX_WIFI_SCAN];
+int wifiScanCount = 0;
+int wifiScanPage = 0;
+char kbTargetSsid[36] = "";
+char kbPassBuf[68] = "";
+
+UiScreen currentScreen = UiScreen::DASHBOARD;
+UiScreen screenBeforeEyes = UiScreen::DASHBOARD;
+UiScreen gpsReturnScreen = UiScreen::MENU;
+UiScreen telemReturnScreen = UiScreen::MENU;
+bool otgPowerEnabled = false;
+uint32_t elrsBindActiveUntilMs = 0;
+bool prevFcConnected = false;
+bool prevBleConnected = false;
+bool uiDirty = false;
+
+uint32_t lastUiRefreshMs = 0;
+uint32_t lastTouchPollMs = 0;
+uint32_t lastActivityMs = 0;
+uint32_t lastBatPollMs = 0;
+bool gpsWarmupActive = false;
+uint32_t gpsWarmupStartMs = 0;
+uint32_t gpsWarmupFrozenSec = 0;
+int32_t cachedBatteryPct = 100;
+bool cachedIsCharging = false;
+bool wirelessChargingDetected = false;
+bool eyesModeActive = false;
+bool lowBatDimActive = false;
+
+enum class PowerSleepState : uint8_t {
+    AWAKE = 0,
+    SNOOZE = 1, // 80 MHz, dim (50), 5V OTG off, BLE low-power, ~7 FPS sleeping eyes + Zzz
+};
+
+PowerSleepState sleepState = PowerSleepState::AWAKE;
+bool wifiPausedForSleep = false;
+uint32_t touchIgnoreUntilMs = 0;
+
+constexpr uint8_t LOW_BAT_BRIGHTNESS = 80;
+constexpr uint8_t SNOOZE_BRIGHTNESS  = 50;
+
+// Resting VBAT baseline tracker (sampled every 2s) to detect external Qi / TP4057
+// wireless charging bases that feed the LiPo BAT rail directly (bypassing AXP2101 VBUS),
+// WITHOUT false-triggering on Wi-Fi / scan / OTG load-release voltage rebounds!
+int16_t vbatRestMv = 0;
+uint8_t wirelessRiseStreak = 0;
+int16_t wirelessLatchPeakMv = 0;
+uint8_t wirelessDropStreak = 0;
+
+void resetWirelessChargeBaseline() {
+    vbatRestMv = 0;
+    wirelessRiseStreak = 0;
+    wirelessDropStreak = 0;
+    wirelessLatchPeakMv = 0;
+}
+
+uint8_t getEffectiveBrightness() {
+    if (sleepState == PowerSleepState::SNOOZE) {
+        return (sysCfg.brightness < SNOOZE_BRIGHTNESS) ? sysCfg.brightness : SNOOZE_BRIGHTNESS;
+    }
+    return (lowBatDimActive && !cachedIsCharging && sysCfg.brightness > LOW_BAT_BRIGHTNESS)
+               ? LOW_BAT_BRIGHTNESS
+               : sysCfg.brightness;
+}
+
+void pollPowerState() {
+    cachedBatteryPct = M5.Power.getBatteryLevel();
+    const int16_t vbusMv = M5.Power.getVBUSVoltage();
+    const int16_t vbatMv = M5.Power.getBatteryVoltage();
+
+    const bool axpCharging = (M5.Power.isCharging() == m5::Power_Class::is_charging_t::is_charging);
+    const bool extVbusPower = (!otgPowerEnabled && vbusMv > 4300);
+
+    if (axpCharging || extVbusPower) {
+        wirelessChargingDetected = false;
+        resetWirelessChargeBaseline();
+    } else if (vbatMv > 2500 && vbatMv < 4600) {
+        if (vbatRestMv == 0) {
+            vbatRestMv = vbatMv;
+        }
+
+        if (!wirelessChargingDetected) {
+            // Require a sustained lift ABOVE resting VBAT (+55 mV) or float voltage (>=4190 mV)
+            // for 2 consecutive samples (4 s) so Wi-Fi/BLE load rebounds never false-trigger.
+            const bool strongRise = (vbatMv >= vbatRestMv + 55);
+            const bool nearFullFloat = (vbatMv >= 4190);
+            if (strongRise || nearFullFloat) {
+                wirelessRiseStreak++;
+                if (wirelessRiseStreak >= 2) {
+                    wirelessChargingDetected = true;
+                    wirelessLatchPeakMv = vbatMv;
+                    wirelessDropStreak = 0;
+                    sdMgr.logf("PWR", "Wireless/Base charging detected (VBAT=%dmV, rest=%dmV)",
+                               static_cast<int>(vbatMv), static_cast<int>(vbatRestMv));
+                }
+            } else {
+                wirelessRiseStreak = 0;
+                if (vbatMv > vbatRestMv) {
+                    // Track voltage recovery right back to resting level without latching charging
+                    vbatRestMv = vbatMv;
+                } else if (vbatMv < vbatRestMv) {
+                    // Relax baseline slowly downward so short Wi-Fi/screen sags cannot cause rebound triggers
+                    int16_t diff = vbatRestMv - vbatMv;
+                    int16_t step = (diff / 4) + 1;
+                    if (step > 6) step = 6;
+                    vbatRestMv -= step;
+                }
+            }
+        } else {
+            if (vbatMv > wirelessLatchPeakMv) {
+                wirelessLatchPeakMv = vbatMv;
+                wirelessDropStreak = 0;
+            } else if ((wirelessLatchPeakMv - vbatMv) >= 40) {
+                wirelessChargingDetected = false;
+                resetWirelessChargeBaseline();
+                vbatRestMv = vbatMv;
+                sdMgr.logf("PWR", "Wireless/Base charging ended (VBAT=%dmV)", static_cast<int>(vbatMv));
+            } else if ((wirelessLatchPeakMv - vbatMv) >= 20 && vbatMv < 4150) {
+                wirelessDropStreak++;
+                if (wirelessDropStreak >= 2) {
+                    wirelessChargingDetected = false;
+                    resetWirelessChargeBaseline();
+                    vbatRestMv = vbatMv;
+                    sdMgr.logf("PWR", "Wireless/Base charging ended (sag VBAT=%dmV)", static_cast<int>(vbatMv));
+                }
+            } else {
+                wirelessDropStreak = 0;
+            }
+        }
+    }
+
+    const bool nowCharging = axpCharging || extVbusPower || wirelessChargingDetected;
+    if (nowCharging != cachedIsCharging) {
+        cachedIsCharging = nowCharging;
+        sdMgr.logf("PWR", "Charging=%s (AXP=%d VBUS=%dmV VBAT=%dmV WL=%d Bat=%ld%%)",
+                   cachedIsCharging ? "ON" : "OFF",
+                   axpCharging ? 1 : 0,
+                   static_cast<int>(vbusMv),
+                   static_cast<int>(vbatMv),
+                   wirelessChargingDetected ? 1 : 0,
+                   static_cast<long>(cachedBatteryPct));
+        ui.setBrightness(getEffectiveBrightness());
+    }
+
+    if (!cachedIsCharging && cachedBatteryPct >= 0 && cachedBatteryPct <= 5) {
+        if (!lowBatDimActive) {
+            lowBatDimActive = true;
+            ui.setBrightness(getEffectiveBrightness());
+            sdMgr.logf("PWR", "Battery <=5%% (%ld%%): brightness dimmed to LOW",
+                       static_cast<long>(cachedBatteryPct));
+        }
+    } else if (cachedIsCharging || cachedBatteryPct >= 7) {
+        if (lowBatDimActive) {
+            lowBatDimActive = false;
+            ui.setBrightness(getEffectiveBrightness());
+            sdMgr.logf("PWR", "Brightness restored (Bat=%ld%%, Chg=%d)",
+                       static_cast<long>(cachedBatteryPct), cachedIsCharging ? 1 : 0);
+        }
+    }
+}
+
+bool readFlashLanguageSeed(AppConfig::Language* outLang) {
+    uint8_t buf[16] = {};
+    if (esp_flash_read(nullptr, buf, AppConfig::FLASH_LANG_SEED_OFFSET, sizeof(buf)) != ESP_OK) {
+        return false;
+    }
+    if (memcmp(buf, "M5BFLANG", 8) != 0) {
+        return false;
+    }
+    const uint8_t code = buf[8];
+    const uint8_t check = buf[9];
+    if (code <= static_cast<uint8_t>(AppConfig::Language::ZH) &&
+        check == static_cast<uint8_t>(code ^ 0xA5)) {
+        if (outLang) {
+            *outLang = static_cast<AppConfig::Language>(code);
+        }
+        return true;
+    }
+    return false;
+}
+
+const char* findSavedPassword(const char* ssid) {
+    if (!ssid || !ssid[0]) return nullptr;
+    for (uint8_t i = 0; i < savedNetCount; ++i) {
+        if (strcmp(savedNets[i].ssid, ssid) == 0) {
+            return savedNets[i].pass;
+        }
+    }
+    return nullptr;
+}
+
+void upsertSavedWifi(const char* ssid, const char* pass) {
+    if (!ssid || !ssid[0]) return;
+
+    int existing = -1;
+    for (uint8_t i = 0; i < savedNetCount; ++i) {
+        if (strcmp(savedNets[i].ssid, ssid) == 0) {
+            existing = static_cast<int>(i);
+            break;
+        }
+    }
+
+    SavedWifiNet entry;
+    snprintf(entry.ssid, sizeof(entry.ssid), "%s", ssid);
+    snprintf(entry.pass, sizeof(entry.pass), "%s", pass ? pass : "");
+
+    if (existing >= 0) {
+        // Update & move to slot 0 (most recently used)
+        for (int i = existing; i > 0; --i) {
+            savedNets[i] = savedNets[i - 1];
+        }
+        savedNets[0] = entry;
+    } else {
+        uint8_t limit = (savedNetCount < AppConfig::MAX_SAVED_WIFI)
+                            ? savedNetCount
+                            : static_cast<uint8_t>(AppConfig::MAX_SAVED_WIFI - 1);
+        for (int i = static_cast<int>(limit); i > 0; --i) {
+            savedNets[i] = savedNets[i - 1];
+        }
+        savedNets[0] = entry;
+        if (savedNetCount < AppConfig::MAX_SAVED_WIFI) {
+            savedNetCount++;
+        }
+    }
+}
+
+void savePreferences() {
+    prefs.begin(AppConfig::NVS_NAMESPACE, false);
+    prefs.putUChar("cfg_ver", 4);
+
+    prefs.putBool("t_temp", telemCfg.showFcTemp);
+    prefs.putBool("t_vbat", telemCfg.showVbat);
+    prefs.putBool("t_cpu",  telemCfg.showCpuLoad);
+    prefs.putBool("t_vtx",  telemCfg.showVtxInfo);
+    prefs.putBool("t_traf", telemCfg.showTraffic);
+
+    prefs.putUChar("s_lang", static_cast<uint8_t>(sysCfg.language));
+    prefs.putUChar("s_wifi", static_cast<uint8_t>(sysCfg.wifiMode));
+    prefs.putUShort("s_idle", sysCfg.eyesIdleSec);
+    prefs.putUChar("s_sleep", sysCfg.sleepTimeoutMin);
+    prefs.putBool("s_sdlog", sysCfg.sdDebugLog);
+    prefs.putUChar("s_bright", sysCfg.brightness);
+
+    prefs.putString("sta_ssid", savedStaSsid);
+    prefs.putString("sta_pass", savedStaPass);
+
+    prefs.putUChar("w_cnt", savedNetCount);
+    for (uint8_t i = 0; i < savedNetCount; ++i) {
+        char ks[8], kp[8];
+        snprintf(ks, sizeof(ks), "w%u_s", static_cast<unsigned>(i));
+        snprintf(kp, sizeof(kp), "w%u_p", static_cast<unsigned>(i));
+        prefs.putString(ks, savedNets[i].ssid);
+        prefs.putString(kp, savedNets[i].pass);
+    }
+    prefs.end();
+}
+
+void loadPreferences() {
+    prefs.begin(AppConfig::NVS_NAMESPACE, true);
+
+    const uint8_t cfgVer = prefs.getUChar("cfg_ver", 0);
+
+    telemCfg.showFcTemp  = prefs.getBool("t_temp", true);
+    telemCfg.showVbat    = prefs.getBool("t_vbat", true);
+    telemCfg.showCpuLoad = prefs.getBool("t_cpu", true);
+    telemCfg.showVtxInfo = (cfgVer < 2) ? false : prefs.getBool("t_vtx", false);
+    telemCfg.showTraffic = prefs.getBool("t_traf", true);
+
+    uint8_t langVal = prefs.getUChar("s_lang", static_cast<uint8_t>(AppConfig::Language::DE));
+    if (langVal > static_cast<uint8_t>(AppConfig::Language::ZH)) {
+        langVal = static_cast<uint8_t>(AppConfig::Language::DE);
+    }
+    sysCfg.language = static_cast<AppConfig::Language>(langVal);
+
+    uint8_t wifiVal = prefs.getUChar("s_wifi", static_cast<uint8_t>(AppConfig::WifiMode::OFF));
+    if (wifiVal > static_cast<uint8_t>(AppConfig::WifiMode::STATION)) {
+        wifiVal = static_cast<uint8_t>(AppConfig::WifiMode::OFF);
+    }
+    sysCfg.wifiMode = static_cast<AppConfig::WifiMode>(wifiVal);
+
+    String ssidStr = prefs.getString("sta_ssid", "");
+    String passStr = prefs.getString("sta_pass", "");
+    snprintf(savedStaSsid, sizeof(savedStaSsid), "%s", ssidStr.c_str());
+    snprintf(savedStaPass, sizeof(savedStaPass), "%s", passStr.c_str());
+
+    // Load saved Wi-Fi networks list
+    savedNetCount = 0;
+    uint8_t cnt = prefs.getUChar("w_cnt", 0);
+    if (cnt > AppConfig::MAX_SAVED_WIFI) cnt = AppConfig::MAX_SAVED_WIFI;
+    for (uint8_t i = 0; i < cnt; ++i) {
+        char ks[8], kp[8];
+        snprintf(ks, sizeof(ks), "w%u_s", static_cast<unsigned>(i));
+        snprintf(kp, sizeof(kp), "w%u_p", static_cast<unsigned>(i));
+        String s = prefs.getString(ks, "");
+        String p = prefs.getString(kp, "");
+        if (s.length() > 0) {
+            snprintf(savedNets[savedNetCount].ssid, sizeof(savedNets[savedNetCount].ssid), "%s", s.c_str());
+            snprintf(savedNets[savedNetCount].pass, sizeof(savedNets[savedNetCount].pass), "%s", p.c_str());
+            savedNetCount++;
+        }
+    }
+
+    const uint8_t lastSeed = prefs.getUChar("f_lang", 0xFF);
+    const bool hadSavedLang = prefs.isKey("s_lang");
+
+    sysCfg.eyesIdleSec = prefs.getUShort("s_idle", 10);
+    if (sysCfg.eyesIdleSec != 0 && sysCfg.eyesIdleSec != 10 &&
+        sysCfg.eyesIdleSec != 30 && sysCfg.eyesIdleSec != 60) {
+        sysCfg.eyesIdleSec = 10;
+    }
+
+    sysCfg.sleepTimeoutMin = prefs.getUChar("s_sleep", 3);
+    if (sysCfg.sleepTimeoutMin != 0 && sysCfg.sleepTimeoutMin != 3 &&
+        sysCfg.sleepTimeoutMin != 5 && sysCfg.sleepTimeoutMin != 10) {
+        sysCfg.sleepTimeoutMin = 3;
+    }
+
+    sysCfg.sdDebugLog = prefs.getBool("s_sdlog", true);
+    sysCfg.brightness = prefs.getUChar("s_bright", 160);
+    if (sysCfg.brightness < 40) {
+        sysCfg.brightness = 160;
+    }
+
+    prefs.end();
+
+    bool needSave = (cfgVer < 4);
+
+    // Ensure any legacy single sta_ssid is preserved in the multi-network list
+    if (savedStaSsid[0] != '\0' && !findSavedPassword(savedStaSsid)) {
+        upsertSavedWifi(savedStaSsid, savedStaPass);
+        needSave = true;
+    }
+
+    // Pre-seed default test Wi-Fi credentials so they are immediately available
+    if (AppConfig::DEFAULT_STA_SSID[0] != '\0' && !findSavedPassword(AppConfig::DEFAULT_STA_SSID)) {
+        upsertSavedWifi(AppConfig::DEFAULT_STA_SSID, AppConfig::DEFAULT_STA_PASS);
+        if (savedStaSsid[0] == '\0') {
+            snprintf(savedStaSsid, sizeof(savedStaSsid), "%s", AppConfig::DEFAULT_STA_SSID);
+            snprintf(savedStaPass, sizeof(savedStaPass), "%s", AppConfig::DEFAULT_STA_PASS);
+        }
+        needSave = true;
+    }
+
+    AppConfig::Language seedLang = AppConfig::Language::DE;
+    if (readFlashLanguageSeed(&seedLang)) {
+        const uint8_t seedCode = static_cast<uint8_t>(seedLang);
+        if (!hadSavedLang || seedCode != lastSeed) {
+            sysCfg.language = seedLang;
+            prefs.begin(AppConfig::NVS_NAMESPACE, false);
+            prefs.putUChar("f_lang", seedCode);
+            prefs.end();
+            needSave = true;
+        }
+    }
+
+    if (needSave) {
+        savePreferences();
+    }
+
+    otgPowerEnabled = false;
+}
+
+bool applyOtgPower(bool enable) {
+    if (enable && !otgPowerEnabled) {
+        int16_t vbusMv = M5.Power.getVBUSVoltage();
+        if (vbusMv > 4200) {
+            otgPowerEnabled = false;
+            M5.Power.setUsbOutput(false);
+            M5.Power.setExtOutput(false);
+            sdMgr.logf("PWR", "5V OTG blocked: external VBUS=%dmV", static_cast<int>(vbusMv));
+            return false;
+        }
+    }
+    otgPowerEnabled = enable;
+    if (otgPowerEnabled) {
+        M5.Power.setExtOutput(true);
+        delay(30);
+        M5.Power.setUsbOutput(true);
+    } else {
+        M5.Power.setUsbOutput(false);
+        M5.Power.setExtOutput(false);
+    }
+    resetWirelessChargeBaseline();
+    sdMgr.logf("PWR", "5V OTG -> %s", otgPowerEnabled ? "ON" : "OFF");
+    return true;
+}
+
+void applyWifiSetting(AppConfig::WifiMode mode, const char* newSsid, const char* newPass) {
+    if (newSsid && newSsid[0]) {
+        snprintf(savedStaSsid, sizeof(savedStaSsid), "%s", newSsid);
+        if (newPass && newPass[0]) {
+            snprintf(savedStaPass, sizeof(savedStaPass), "%s", newPass);
+        } else {
+            // Reuse saved password if user left password blank for an already-known network
+            const char* known = findSavedPassword(newSsid);
+            snprintf(savedStaPass, sizeof(savedStaPass), "%s", known ? known : "");
+        }
+        upsertSavedWifi(savedStaSsid, savedStaPass);
+    }
+
+    if (mode == AppConfig::WifiMode::STATION && savedStaSsid[0] == '\0') {
+        const auto& tr = getUiStrings(sysCfg.language);
+        ui.showBanner(tr.hdrWifi, tr.wifiNoSsidHint, 0xF59E0Bu);
+        delay(1200);
+        uiDirty = true;
+        return;
+    }
+
+    sysCfg.wifiMode = mode;
+    savePreferences();
+    wifiWeb.applyMode(mode, savedStaSsid, savedStaPass);
+    wirelessChargingDetected = false;
+    resetWirelessChargeBaseline();
+    pollPowerState();
+    uiDirty = true;
+}
+
+uint32_t getGpsElapsedSeconds(uint32_t nowMs) {
+    if (gpsWarmupActive && gpsWarmupStartMs > 0 && nowMs >= gpsWarmupStartMs) {
+        return (nowMs - gpsWarmupStartMs) / 1000UL;
+    }
+    return gpsWarmupFrozenSec;
+}
+
+UiState buildUiState(uint32_t nowMs);
+
+void enterSnoozeMode(uint32_t nowMs) {
+    if (sleepState != PowerSleepState::AWAKE) {
+        return;
+    }
+
+    if (!eyesModeActive) {
+        screenBeforeEyes = currentScreen;
+        eyesModeActive = true;
+        ui.resetEyes(nowMs);
+    }
+
+    // Turn off 5V OTG boost converter if still active with no FC attached
+    if (otgPowerEnabled && !usbHost.isConnected()) {
+        applyOtgPower(false);
+    }
+
+    // Suspend endlessly scanning disconnected STA Wi-Fi radio during sleep
+    wifiPausedForSleep = false;
+    if (sysCfg.wifiMode == AppConfig::WifiMode::STATION && !wifiWeb.isConnected()) {
+        wifiWeb.applyMode(AppConfig::WifiMode::OFF, nullptr, nullptr);
+        wifiPausedForSleep = true;
+    }
+
+    sdMgr.logf("PWR", "Schlummermodus aktiv (80MHz, Dim, BLE Sparmodus)");
+    sdMgr.flushLogs();
+
+    sleepState = PowerSleepState::SNOOZE;
+    bleBridge.setLowPowerMode(true);
+    setCpuFrequencyMhz(80);
+    ui.setBrightness(getEffectiveBrightness());
+    ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging, true);
+    lastUiRefreshMs = nowMs;
+}
+
+void exitSleepMode(uint32_t nowMs, bool restoreUiScreen) {
+    const PowerSleepState prev = sleepState;
+    if (prev == PowerSleepState::AWAKE && !eyesModeActive) {
+        return;
+    }
+
+    if (prev != PowerSleepState::AWAKE) {
+        setCpuFrequencyMhz(240);
+        bleBridge.setLowPowerMode(false);
+        sleepState = PowerSleepState::AWAKE;
+        ui.setBrightness(getEffectiveBrightness());
+
+        if (wifiPausedForSleep) {
+            wifiPausedForSleep = false;
+            if (sysCfg.wifiMode == AppConfig::WifiMode::STATION && savedStaSsid[0] != '\0') {
+                wifiWeb.applyMode(AppConfig::WifiMode::STATION, savedStaSsid, savedStaPass);
+            }
+        }
+        resetWirelessChargeBaseline();
+        sdMgr.logf("PWR", "Aufgewacht (240MHz, Aktiv)");
+    }
+
+    if (restoreUiScreen && eyesModeActive) {
+        eyesModeActive = false;
+        currentScreen = screenBeforeEyes;
+        lastActivityMs = nowMs;
+        ui.render(buildUiState(nowMs));
+        lastUiRefreshMs = nowMs;
+        uiDirty = false;
+    }
+}
+
+void toggleGpsWarmupState(uint32_t nowMs) {
+    if (!gpsWarmupActive) {
+        gpsWarmupActive = true;
+        gpsWarmupStartMs = nowMs;
+        gpsWarmupFrozenSec = 0;
+        mspTelem.resetGpsMaxSat();
+        sdMgr.logf("GPS", "GPS Warm-Up gestartet");
+    } else {
+        gpsWarmupFrozenSec = getGpsElapsedSeconds(nowMs);
+        gpsWarmupActive = false;
+        sdMgr.logf("GPS", "GPS Warm-Up beendet (%lus, Sats=%u, Max=%u)",
+                   static_cast<unsigned long>(gpsWarmupFrozenSec),
+                   static_cast<unsigned>(mspTelem.getGpsNumSat()),
+                   static_cast<unsigned>(mspTelem.getGpsMaxSat()));
+    }
+    uiDirty = true;
+}
+
+int triggerElrsBind(bool showDisplayBanner, char* outMsg, size_t outMsgSize) {
+    const auto& tr = getUiStrings(sysCfg.language);
+
+    if (!usbHost.isConnected()) {
+        if (outMsg && outMsgSize > 0) snprintf(outMsg, outMsgSize, "%s", tr.banElrsNoFcSub);
+        if (showDisplayBanner) {
+            ui.showBanner(tr.bblFcNone, tr.banElrsNoFcSub, 0xF59E0Bu);
+            delay(1100);
+        }
+        return 409;
+    }
+
+    if (bleBridge.isClientConnected() || blackboxDl.isBusy()) {
+        if (outMsg && outMsgSize > 0) snprintf(outMsg, outMsgSize, "%s", tr.bblDisconnectHint);
+        if (showDisplayBanner) {
+            ui.showBanner("ELRS BIND", tr.bblDisconnectHint, 0xF59E0Bu);
+            delay(1200);
+        }
+        return 409;
+    }
+
+    // Drain any buffered FC telemetry before sending MSP2_BETAFLIGHT_BIND (0x3000)
+    uint8_t buf[128];
+    size_t n = 0;
+    while ((n = usbHost.read(buf, sizeof(buf), 0)) > 0) {
+        mspTelem.feedFromFc(buf, n);
+    }
+
+    mspTelem.clearRxBindResult();
+    mspTelem.sendRxBind(usbHost);
+
+    const uint32_t startMs = millis();
+    while (millis() - startMs < 400) {
+        while ((n = usbHost.read(buf, sizeof(buf), 0)) > 0) {
+            mspTelem.feedFromFc(buf, n);
+        }
+        if (mspTelem.getRxBindResult() != RxBindResult::PENDING) {
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+
+    const RxBindResult res = mspTelem.getRxBindResult();
+    if (res == RxBindResult::OK) {
+        elrsBindActiveUntilMs = millis() + 20000UL;
+        uiDirty = true;
+        sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> OK");
+        if (outMsg && outMsgSize > 0) {
+            snprintf(outMsg, outMsgSize, "%s - %s", tr.banElrsOkTitle, tr.banElrsOkSub);
+        }
+        if (showDisplayBanner) {
+            ui.showBanner(tr.banElrsOkTitle, tr.banElrsOkSub, 0x22C55Eu);
+            delay(1600);
+        }
+        return 200;
+    }
+
+    if (res == RxBindResult::UNSUPPORTED) {
+        sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> ERROR (nicht unterstuetzt)");
+        if (outMsg && outMsgSize > 0) {
+            snprintf(outMsg, outMsgSize, "%s (%s)", tr.banElrsErrTitle, tr.banElrsErrSub);
+        }
+        if (showDisplayBanner) {
+            ui.showBanner(tr.banElrsErrTitle, tr.banElrsErrSub, 0xEF4444u);
+            delay(1700);
+        }
+        return 422;
+    }
+
+    sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> Timeout");
+    if (outMsg && outMsgSize > 0) {
+        snprintf(outMsg, outMsgSize, "%s", tr.banElrsTimeoutSub);
+    }
+    if (showDisplayBanner) {
+        ui.showBanner("ELRS BIND", tr.banElrsTimeoutSub, 0xF59E0Bu);
+        delay(1300);
+    }
+    return 504;
+}
+
+UiState buildUiState(uint32_t nowMs) {
+    UiState s;
+    s.screen = currentScreen;
+
+    s.fcConnected = usbHost.isConnected();
+    s.fcName = usbHost.getDeviceName();
+    s.fcStatus = usbHost.getStatusText();
+    s.fcVid = usbHost.getVid();
+    s.fcPid = usbHost.getPid();
+    s.fcHasVersion = mspTelem.hasFcVersion();
+    s.fcVersion = mspTelem.getFcVersion();
+    s.fcHasTarget = mspTelem.hasFcTarget();
+    s.fcTarget = mspTelem.getFcTarget();
+    s.fcHasMcu = mspTelem.hasFcMcu();
+    s.fcMcu = mspTelem.getFcMcu();
+
+    s.gpsWarmupActive = gpsWarmupActive;
+    s.gpsValid = mspTelem.hasValidGps(nowMs);
+    s.gpsHasStats = mspTelem.hasGpsStats(nowMs);
+    s.gpsFixType = mspTelem.getGpsFixType();
+    s.gpsNumSat = mspTelem.getGpsNumSat();
+    s.gpsMaxSat = mspTelem.getGpsMaxSat();
+    s.gpsAltM = mspTelem.getGpsAltM();
+    s.gpsHdopX100 = mspTelem.getGpsHdopX100();
+    s.gpsPackets = mspTelem.getGpsPacketCount();
+    s.gpsElapsedSec = getGpsElapsedSeconds(nowMs);
+
+    s.fcTempValid = mspTelem.hasValidTemp(nowMs);
+    s.fcTempC = mspTelem.getTempC();
+    s.vbatValid = mspTelem.hasValidVbat(nowMs);
+    s.vbatV = mspTelem.getVbatV();
+    s.cellCount = mspTelem.getCellCount();
+    s.cpuValid = mspTelem.hasValidCpu(nowMs);
+    s.cpuLoadPct = mspTelem.getCpuLoadPct();
+    s.vtxValid = mspTelem.hasValidVtx(nowMs);
+    s.vtxLabel = mspTelem.getVtxLabel();
+    s.vtxPitMode = mspTelem.isVtxPitMode();
+
+    s.flashValid = mspTelem.hasValidFlash(nowMs);
+    s.flashSupported = mspTelem.isFlashSupported();
+    s.flashReady = mspTelem.isFlashReady();
+    s.flashTotalBytes = mspTelem.getFlashTotalBytes();
+    s.flashUsedBytes = mspTelem.getFlashUsedBytes();
+
+    s.bblState = blackboxDl.getState();
+    s.bblBytesDone = blackboxDl.getBytesDone();
+    s.bblTotalBytes = blackboxDl.getTotalBytes();
+    s.bblProgressPct = blackboxDl.getProgressPct();
+    s.bblSpeedKbps = blackboxDl.getSpeedKbps();
+    s.bblStatusMsg = blackboxDl.getStatusMsg();
+
+    s.sdMounted = sdMgr.isMounted();
+    s.sdCardType = sdMgr.getCardTypeName();
+    s.sdLastError = sdMgr.getLastError();
+    s.sdTotalBytes = sdMgr.getTotalBytes();
+    s.sdFreeBytes = sdMgr.getFreeBytes();
+    s.sdBblCount = sdMgr.getBlackboxFileCount();
+    s.sdLogSize = sdMgr.getLogFileSize();
+
+    s.bleName = bleBridge.getDeviceName();
+    s.wirelessClientConnected = bleBridge.isClientConnected();
+    s.bleSubscribed = bleBridge.isSubscribed();
+    s.bleMtu = bleBridge.getMtu();
+
+    s.wifiMode = wifiWeb.getMode();
+    s.wifiConnected = wifiWeb.isConnected();
+    s.wifiConnecting = wifiWeb.isConnecting();
+    s.wifiIp = wifiWeb.getIp();
+    s.wifiActiveSsid = wifiWeb.getActiveSsid();
+    s.wifiSavedSsid = savedStaSsid;
+    s.wifiStations = wifiWeb.getStationCount();
+
+    s.scanResults = wifiScanList;
+    s.scanCount = wifiScanCount;
+    s.scanPage = wifiScanPage;
+    s.kbSsid = kbTargetSsid;
+    s.kbPass = kbPassBuf;
+
+    s.rxBytes = usbHost.getRxBytes();
+    s.txBytes = usbHost.getTxBytes();
+    s.rxActive = (nowMs - usbHost.getLastRxMs()) < 180;
+    s.txActive = (nowMs - usbHost.getLastTxMs()) < 180;
+
+    s.otgPowerOn = otgPowerEnabled;
+    s.elrsBindActive = (elrsBindActiveUntilMs != 0 &&
+                        static_cast<int32_t>(elrsBindActiveUntilMs - nowMs) > 0);
+    s.batteryPct = cachedBatteryPct;
+    s.isCharging = cachedIsCharging;
+    s.vbusMv = M5.Power.getVBUSVoltage();
+    s.usbDevCount = usbHost.getUsbDeviceCount();
+
+    s.telemCfg = telemCfg;
+    s.sysCfg = sysCfg;
+    return s;
+}
+
+} // namespace
+
+void setup() {
+    auto cfg = M5.config();
+    cfg.internal_imu = false;
+    cfg.internal_mic = false;
+    cfg.internal_spk = false;
+    cfg.output_power = false;
+    M5.begin(cfg);
+
+    loadPreferences();
+    cachedBatteryPct = M5.Power.getBatteryLevel();
+    cachedIsCharging = (M5.Power.isCharging() == m5::Power_Class::is_charging_t::is_charging) ||
+                       (M5.Power.getVBUSVoltage() > 4300);
+    lowBatDimActive = (!cachedIsCharging && cachedBatteryPct >= 0 && cachedBatteryPct <= 5);
+
+    const auto& tr = getUiStrings(sysCfg.language);
+    ui.begin(getEffectiveBrightness());
+    char bootTitle[32];
+    snprintf(bootTitle, sizeof(bootTitle), "FieldBuddy v%s", AppConfig::FW_VERSION);
+    ui.showBanner(bootTitle, tr.banBootSub);
+
+    sdMgr.begin(sysCfg.sdDebugLog);
+    sdMgr.logf("SYS", "Boot v%s | Lang=%s | WiFi=%u | Bat=%ld%% | SD=%s",
+               AppConfig::FW_VERSION,
+               getLangCode(sysCfg.language),
+               static_cast<unsigned>(sysCfg.wifiMode),
+               static_cast<long>(cachedBatteryPct),
+               sdMgr.isMounted() ? sdMgr.getCardTypeName() : "NONE");
+
+    applyOtgPower(otgPowerEnabled);
+    delay(100);
+
+    usbHost.begin();
+
+    // Betaflight bridge always runs over BLE (Nordic UART Service)
+    bleBridge.begin(&usbHost, &mspTelem, &sdMgr);
+
+    // Optional Wi-Fi Web Interaction Menu (Hotspot or Existing Wi-Fi Network)
+    WifiWebCallbacks webCb;
+    webCb.getBatteryPct = []() { return cachedBatteryPct; };
+    webCb.isCharging = []() { return cachedIsCharging; };
+    webCb.getOtgPower = []() { return otgPowerEnabled; };
+    webCb.setOtgPower = [](bool enable) {
+        bool ok = applyOtgPower(enable);
+        uiDirty = true;
+        return ok;
+    };
+    webCb.getTelemSettings = []() { return telemCfg; };
+    webCb.setTelemSettings = [](const AppConfig::TelemetrySettings& c) {
+        telemCfg = c;
+        savePreferences();
+        uiDirty = true;
+    };
+    webCb.getSysSettings = []() { return sysCfg; };
+    webCb.setSysSettings = [](const AppConfig::SystemSettings& c) {
+        sysCfg.language = c.language;
+        sysCfg.eyesIdleSec = c.eyesIdleSec;
+        sysCfg.sleepTimeoutMin = c.sleepTimeoutMin;
+        sysCfg.brightness = c.brightness;
+        sysCfg.sdDebugLog = c.sdDebugLog;
+        sdMgr.setDebugLogEnabled(sysCfg.sdDebugLog);
+        ui.setBrightness(getEffectiveBrightness());
+        savePreferences();
+        uiDirty = true;
+    };
+    webCb.startBlackboxDownload = []() {
+        if (usbHost.isConnected() && !bleBridge.isClientConnected() && sdMgr.isMounted() &&
+            mspTelem.isFlashSupported() && mspTelem.getFlashUsedBytes() > 0) {
+            currentScreen = UiScreen::BLACKBOX;
+            uiDirty = true;
+            return blackboxDl.startDownload(usbHost, sdMgr, mspTelem.getFlashUsedBytes());
+        }
+        return false;
+    };
+    webCb.cancelBlackbox = []() {
+        blackboxDl.cancel(&sdMgr);
+        uiDirty = true;
+    };
+    webCb.startBlackboxErase = []() {
+        if (usbHost.isConnected() && !bleBridge.isClientConnected() && mspTelem.isFlashSupported()) {
+            currentScreen = UiScreen::BLACKBOX;
+            uiDirty = true;
+            return blackboxDl.startErase(usbHost, sdMgr);
+        }
+        return false;
+    };
+    webCb.toggleGpsWarmup = []() {
+        toggleGpsWarmupState(millis());
+    };
+    webCb.isGpsWarmupActive = []() { return gpsWarmupActive; };
+    webCb.getGpsElapsedSec = []() -> uint32_t {
+        return getGpsElapsedSeconds(millis());
+    };
+    webCb.triggerRxBind = [](char* outMsg, size_t outSize) -> int {
+        return triggerElrsBind(false, outMsg, outSize);
+    };
+    webCb.applyWifiConfig = [](AppConfig::WifiMode mode, const char* ssid, const char* pass) {
+        applyWifiSetting(mode, ssid, pass);
+    };
+    webCb.getSavedStaSsid = []() -> const char* { return savedStaSsid; };
+    webCb.showBanner = [](const char* title, const char* subtitle, uint32_t col) {
+        ui.showBanner(title, subtitle, col);
+    };
+    webCb.requestUiRefresh = []() { uiDirty = true; };
+
+    wifiWeb.init(&usbHost, &bleBridge, &mspTelem, &sdMgr, &blackboxDl, webCb);
+    if (sysCfg.wifiMode != AppConfig::WifiMode::OFF) {
+        wifiWeb.applyMode(sysCfg.wifiMode, savedStaSsid, savedStaPass);
+    }
+    resetWirelessChargeBaseline();
+    pollPowerState();
+
+    sdMgr.flushLogs();
+
+    const uint32_t now = millis();
+    ui.render(buildUiState(now));
+    lastUiRefreshMs = now;
+    lastTouchPollMs = now;
+    lastActivityMs = now;
+    lastBatPollMs = now;
+    eyesModeActive = false;
+}
+
+void loop() {
+    const bool bblBusy = blackboxDl.isBusy();
+
+    // 1. High-priority USB <-> BLE forwarding or USB <-> SD Blackbox transfer
+    bool trafficBusy = bleBridge.poll(bblBusy);
+
+    if (bblBusy) {
+        blackboxDl.poll(usbHost, sdMgr, mspTelem);
+        trafficBusy = true;
+    }
+
+    // 2. Optional Wi-Fi Web Interaction Menu (runs smoothly alongside BLE)
+    wifiWeb.poll();
+
+    if (wifiWeb.isOtaInProgress()) {
+        vTaskDelay(1);
+        return;
+    }
+
+    const uint32_t nowMs = millis();
+    const bool fcConnected = usbHost.isConnected();
+    const bool bleConnected = bleBridge.isClientConnected();
+
+    if (!prevFcConnected && fcConnected) {
+        resetWirelessChargeBaseline();
+        if (gpsWarmupActive) {
+            gpsWarmupStartMs = nowMs;
+        }
+        sdMgr.logf("USB", "FC connected: %s (VID:%04X PID:%04X)",
+                   usbHost.getDeviceName(), usbHost.getVid(), usbHost.getPid());
+    }
+    if (prevFcConnected && !fcConnected) {
+        resetWirelessChargeBaseline();
+        elrsBindActiveUntilMs = 0;
+        sdMgr.logf("USB", "FC disconnected");
+        usbHost.resetCounters();
+        mspTelem.reset();
+    }
+    if (prevBleConnected && !bleConnected) {
+        usbHost.resetCounters();
+    }
+    if (!prevBleConnected && bleConnected) {
+        usbHost.resetCounters();
+    }
+    prevFcConnected = fcConnected;
+    prevBleConnected = bleConnected;
+
+    if (fcConnected && !bleConnected && !blackboxDl.isBusy()) {
+        const bool onGpsScreen = (currentScreen == UiScreen::GPS_WARMUP);
+        const bool pollGps = gpsWarmupActive || onGpsScreen;
+        mspTelem.pollIdle(usbHost, nowMs,
+                          currentScreen == UiScreen::BLACKBOX || wifiWeb.isConnected(),
+                          pollGps,
+                          onGpsScreen);
+    }
+
+    if (!blackboxDl.isBusy() && sleepState == PowerSleepState::AWAKE) {
+        sdMgr.flushLogs();
+    }
+
+    const uint32_t batPollMs = (sleepState != PowerSleepState::AWAKE) ? 5000UL : 2000UL;
+    if (nowMs - lastBatPollMs >= batPollMs) {
+        lastBatPollMs = nowMs;
+        pollPowerState();
+    }
+
+    // Idle Robot Eyes + 2-Stage Power-Saving Sleep Mode (Snooze -> Display OFF)
+    // Blocked whenever FC, BLE client, Wi-Fi Web-UI, or Blackbox transfer is active.
+    const bool wifiBusy = wifiWeb.isConnected();
+    const bool sleepBlocked = fcConnected || bleConnected || bblBusy || wifiBusy;
+    const bool screenAllowsIdle = (currentScreen == UiScreen::DASHBOARD || currentScreen == UiScreen::MENU);
+
+    if (sleepBlocked) {
+        lastActivityMs = nowMs;
+        if (sleepState != PowerSleepState::AWAKE || eyesModeActive) {
+            exitSleepMode(nowMs, true);
+        }
+    } else {
+        const uint32_t idleMs = nowMs - lastActivityMs;
+
+        // Snooze Mode (default 3 min) -> 80 MHz, dim, OTG off, BLE low-power, ~7 FPS sleeping eyes
+        if (sysCfg.sleepTimeoutMin > 0 && sleepState == PowerSleepState::AWAKE) {
+            const uint32_t snoozeAfterMs = static_cast<uint32_t>(sysCfg.sleepTimeoutMin) * 60000UL;
+            if (idleMs >= snoozeAfterMs) {
+                enterSnoozeMode(nowMs);
+            }
+        }
+
+        // Normal Awake Idle Eyes (before Snooze triggers)
+        if (sleepState == PowerSleepState::AWAKE &&
+            sysCfg.eyesIdleSec > 0 &&
+            !eyesModeActive &&
+            screenAllowsIdle &&
+            idleMs >= static_cast<uint32_t>(sysCfg.eyesIdleSec) * 1000UL) {
+            screenBeforeEyes = currentScreen;
+            eyesModeActive = true;
+            ui.resetEyes(nowMs);
+            ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging, false);
+            lastUiRefreshMs = nowMs;
+        }
+    }
+
+    // 3. Touch polling (slowed during sleep to save CPU/I2C power while staying instant-wake)
+    const uint32_t touchPollMs = (sleepState == PowerSleepState::SNOOZE)
+                                     ? 80UL
+                                     : (trafficBusy ? 50UL : 20UL);
+    if (nowMs - lastTouchPollMs >= touchPollMs) {
+        lastTouchPollMs = nowMs;
+        M5.update();
+
+        if (eyesModeActive || sleepState != PowerSleepState::AWAKE) {
+            if (ui.wasScreenTapped()) {
+                lastActivityMs = nowMs;
+                touchIgnoreUntilMs = nowMs + 350UL;
+                exitSleepMode(nowMs, true);
+            }
+        } else if (static_cast<int32_t>(nowMs - touchIgnoreUntilMs) >= 0) {
+            UiState snap = buildUiState(nowMs);
+            UiAction action = ui.handleTouch(snap);
+            if (action != UiAction::NONE) {
+                lastActivityMs = nowMs;
+                bool needsRedraw = true;
+                const auto& tr = getUiStrings(sysCfg.language);
+
+                switch (action) {
+                    case UiAction::OPEN_MENU:
+                        currentScreen = UiScreen::MENU;
+                        break;
+
+                    case UiAction::OPEN_DASHBOARD:
+                        currentScreen = UiScreen::DASHBOARD;
+                        break;
+
+                    case UiAction::OPEN_BLACKBOX:
+                        currentScreen = UiScreen::BLACKBOX;
+                        blackboxDl.clearResult();
+                        if (sdMgr.isMounted()) {
+                            sdMgr.refreshStats();
+                        }
+                        if (fcConnected && !bleConnected) {
+                            mspTelem.requestFlashSummary(usbHost);
+                        }
+                        break;
+
+                    case UiAction::OPEN_GPS_WARMUP:
+                        gpsReturnScreen = (currentScreen == UiScreen::DASHBOARD)
+                                              ? UiScreen::DASHBOARD
+                                              : UiScreen::MENU;
+                        currentScreen = UiScreen::GPS_WARMUP;
+                        break;
+
+                    case UiAction::GPS_TOGGLE_WARMUP:
+                        toggleGpsWarmupState(nowMs);
+                        break;
+
+                    case UiAction::OPEN_SD_CARD:
+                        currentScreen = UiScreen::SD_CARD;
+                        if (sdMgr.isMounted()) {
+                            sdMgr.flushLogs();
+                            sdMgr.refreshStats();
+                        }
+                        break;
+
+                    case UiAction::OPEN_TELEMETRY_CFG:
+                        telemReturnScreen = (currentScreen == UiScreen::DASHBOARD)
+                                                ? UiScreen::DASHBOARD
+                                                : UiScreen::MENU;
+                        currentScreen = UiScreen::TELEMETRY_CFG;
+                        break;
+
+                    case UiAction::OPEN_SYSTEM_CFG:
+                        currentScreen = UiScreen::SYSTEM_CFG;
+                        break;
+
+                    case UiAction::OPEN_WIFI_CFG:
+                        currentScreen = UiScreen::WIFI_CFG;
+                        break;
+
+                    case UiAction::GO_BACK:
+                        if (currentScreen == UiScreen::CONFIRM_FORMAT) {
+                            currentScreen = UiScreen::SD_CARD;
+                        } else if (currentScreen == UiScreen::CONFIRM_ERASE) {
+                            currentScreen = UiScreen::BLACKBOX;
+                        } else if (currentScreen == UiScreen::WIFI_KEYBOARD) {
+                            currentScreen = UiScreen::WIFI_SCAN;
+                        } else if (currentScreen == UiScreen::WIFI_SCAN) {
+                            currentScreen = UiScreen::WIFI_CFG;
+                        } else if (currentScreen == UiScreen::WIFI_CFG) {
+                            currentScreen = UiScreen::SYSTEM_CFG;
+                        } else if (currentScreen == UiScreen::GPS_WARMUP) {
+                            currentScreen = gpsReturnScreen;
+                        } else if (currentScreen == UiScreen::TELEMETRY_CFG) {
+                            currentScreen = telemReturnScreen;
+                        } else if (currentScreen == UiScreen::MENU) {
+                            currentScreen = UiScreen::DASHBOARD;
+                        } else {
+                            currentScreen = UiScreen::MENU;
+                        }
+                        break;
+
+                    case UiAction::TRIGGER_ELRS_BIND:
+                        triggerElrsBind(true, nullptr, 0);
+                        break;
+
+                    case UiAction::TOGGLE_OTG_POWER:
+                        if (!applyOtgPower(!otgPowerEnabled)) {
+                            ui.showBanner(tr.banExt5vTitle, tr.banExt5vSub, 0xF59E0Bu);
+                            delay(1100);
+                        }
+                        break;
+
+                    // Telemetry settings
+                    case UiAction::TOGGLE_TELEM_TEMP:
+                        telemCfg.showFcTemp = !telemCfg.showFcTemp;
+                        savePreferences();
+                        break;
+                    case UiAction::TOGGLE_TELEM_VBAT:
+                        telemCfg.showVbat = !telemCfg.showVbat;
+                        savePreferences();
+                        break;
+                    case UiAction::TOGGLE_TELEM_CPU:
+                        telemCfg.showCpuLoad = !telemCfg.showCpuLoad;
+                        savePreferences();
+                        break;
+                    case UiAction::TOGGLE_TELEM_VTX:
+                        telemCfg.showVtxInfo = !telemCfg.showVtxInfo;
+                        savePreferences();
+                        break;
+                    case UiAction::TOGGLE_TELEM_TRAFFIC:
+                        telemCfg.showTraffic = !telemCfg.showTraffic;
+                        savePreferences();
+                        break;
+
+                    // System settings
+                    case UiAction::CYCLE_SYS_LANGUAGE: {
+                        uint8_t next = (static_cast<uint8_t>(sysCfg.language) + 1) % 4;
+                        sysCfg.language = static_cast<AppConfig::Language>(next);
+                        savePreferences();
+                        sdMgr.logf("SYS", "Language -> %s", getLangCode(sysCfg.language));
+                        break;
+                    }
+                    case UiAction::CYCLE_SYS_IDLE_TIME:
+                        if (sysCfg.eyesIdleSec == 0) sysCfg.eyesIdleSec = 10;
+                        else if (sysCfg.eyesIdleSec == 10) sysCfg.eyesIdleSec = 30;
+                        else if (sysCfg.eyesIdleSec == 30) sysCfg.eyesIdleSec = 60;
+                        else sysCfg.eyesIdleSec = 0;
+                        savePreferences();
+                        break;
+                    case UiAction::CYCLE_SYS_SLEEP_TIME:
+                        if (sysCfg.sleepTimeoutMin == 0) sysCfg.sleepTimeoutMin = 3;
+                        else if (sysCfg.sleepTimeoutMin == 3) sysCfg.sleepTimeoutMin = 5;
+                        else if (sysCfg.sleepTimeoutMin == 5) sysCfg.sleepTimeoutMin = 10;
+                        else sysCfg.sleepTimeoutMin = 0;
+                        savePreferences();
+                        break;
+                    case UiAction::TOGGLE_SYS_SD_LOG:
+                        sysCfg.sdDebugLog = !sysCfg.sdDebugLog;
+                        sdMgr.setDebugLogEnabled(sysCfg.sdDebugLog);
+                        savePreferences();
+                        if (sysCfg.sdDebugLog) {
+                            sdMgr.logf("SYS", "SD debug logging enabled");
+                        }
+                        break;
+                    case UiAction::CYCLE_SYS_BRIGHTNESS:
+                        if (sysCfg.brightness <= 100) sysCfg.brightness = 160;
+                        else if (sysCfg.brightness <= 190) sysCfg.brightness = 230;
+                        else sysCfg.brightness = 80;
+                        ui.setBrightness(getEffectiveBrightness());
+                        savePreferences();
+                        break;
+
+                    // Wi-Fi Web-UI mode selection & direct touchscreen Wi-Fi join
+                    case UiAction::SET_WIFI_OFF:
+                        applyWifiSetting(AppConfig::WifiMode::OFF, nullptr, nullptr);
+                        break;
+                    case UiAction::SET_WIFI_HOTSPOT:
+                        applyWifiSetting(AppConfig::WifiMode::HOTSPOT, nullptr, nullptr);
+                        break;
+                    case UiAction::SET_WIFI_STATION:
+                        applyWifiSetting(AppConfig::WifiMode::STATION, nullptr, nullptr);
+                        break;
+
+                    case UiAction::OPEN_WIFI_SCAN:
+                    case UiAction::WIFI_SCAN_RESCAN:
+                        ui.showBanner(tr.wifiScanTitle, tr.wifiScanningSub, 0x38BDF8u);
+                        wifiScanCount = wifiWeb.scanNetworksForUi(wifiScanList, MAX_WIFI_SCAN);
+                        resetWirelessChargeBaseline();
+                        wifiScanPage = 0;
+                        currentScreen = UiScreen::WIFI_SCAN;
+                        break;
+
+                    case UiAction::WIFI_SCAN_PREV_PAGE:
+                        if (wifiScanPage > 0) wifiScanPage--;
+                        break;
+
+                    case UiAction::WIFI_SCAN_NEXT_PAGE: {
+                        int totalPages = (wifiScanCount > 0) ? ((wifiScanCount + 3) / 4) : 1;
+                        if (wifiScanPage + 1 < totalPages) wifiScanPage++;
+                        break;
+                    }
+
+                    case UiAction::WIFI_SCAN_SELECT_NET: {
+                        int idx = ui.getSelectedScanIndex();
+                        if (idx >= 0 && idx < wifiScanCount) {
+                            const WifiScanEntry& picked = wifiScanList[idx];
+                            snprintf(kbTargetSsid, sizeof(kbTargetSsid), "%s", picked.ssid);
+                            if (!picked.encrypted) {
+                                kbPassBuf[0] = '\0';
+                                currentScreen = UiScreen::WIFI_CFG;
+                                applyWifiSetting(AppConfig::WifiMode::STATION, kbTargetSsid, "");
+                            } else {
+                                // Auto-fill saved password for ANY previously connected network!
+                                const char* knownPw = findSavedPassword(kbTargetSsid);
+                                if (knownPw) {
+                                    snprintf(kbPassBuf, sizeof(kbPassBuf), "%s", knownPw);
+                                } else {
+                                    kbPassBuf[0] = '\0';
+                                }
+                                ui.resetKeyboardLayer();
+                                currentScreen = UiScreen::WIFI_KEYBOARD;
+                            }
+                        }
+                        break;
+                    }
+
+                    case UiAction::WIFI_KB_CHAR: {
+                        char c = ui.getTypedChar();
+                        if (c != '\0') {
+                            size_t len = strlen(kbPassBuf);
+                            if (len + 1 < sizeof(kbPassBuf)) {
+                                kbPassBuf[len] = c;
+                                kbPassBuf[len + 1] = '\0';
+                            }
+                        }
+                        break;
+                    }
+
+                    case UiAction::WIFI_KB_BACKSPACE: {
+                        size_t len = strlen(kbPassBuf);
+                        if (len > 0) {
+                            kbPassBuf[len - 1] = '\0';
+                        }
+                        break;
+                    }
+
+                    case UiAction::WIFI_KB_SUBMIT:
+                        currentScreen = UiScreen::WIFI_CFG;
+                        applyWifiSetting(AppConfig::WifiMode::STATION, kbTargetSsid, kbPassBuf);
+                        break;
+
+                    // SD card operations
+                    case UiAction::SD_REMOUNT:
+                        ui.showBanner(tr.banSdCheckTitle, tr.banSdCheckSub);
+                        if (sdMgr.mount()) {
+                            sdMgr.logf("SD", "Card mounted: %s", sdMgr.getCardTypeName());
+                            ui.showBanner(tr.banSdReadyTitle, sdMgr.getCardTypeName(), 0x22C55Eu);
+                        } else {
+                            ui.showBanner(tr.banSdFailTitle, sdMgr.getLastError(), 0xF59E0Bu);
+                        }
+                        delay(900);
+                        break;
+
+                    case UiAction::ASK_FORMAT_SD:
+                        currentScreen = UiScreen::CONFIRM_FORMAT;
+                        break;
+
+                    case UiAction::CONFIRM_FORMAT_SD: {
+                        ui.showBanner(tr.banFmtRunTitle, tr.banFmtRunSub, 0xF59E0Bu);
+                        char err[64] = "";
+                        if (sdMgr.formatFat32(err, sizeof(err))) {
+                            ui.showBanner(tr.banFmtOkTitle, tr.banFmtOkSub, 0x22C55Eu);
+                        } else {
+                            ui.showBanner(tr.banFmtFailTitle, err[0] ? err : "Error", 0xEF4444u);
+                        }
+                        delay(1500);
+                        currentScreen = UiScreen::SD_CARD;
+                        break;
+                    }
+
+                    // Blackbox operations
+                    case UiAction::BBL_START_DOWNLOAD:
+                        if (fcConnected && !bleConnected && sdMgr.isMounted() &&
+                            mspTelem.isFlashSupported() && mspTelem.getFlashUsedBytes() > 0) {
+                            blackboxDl.startDownload(usbHost, sdMgr, mspTelem.getFlashUsedBytes());
+                        }
+                        break;
+
+                    case UiAction::BBL_CANCEL:
+                        blackboxDl.cancel(&sdMgr);
+                        break;
+
+                    case UiAction::ASK_ERASE_FLASH:
+                        if (fcConnected && !bleConnected && mspTelem.isFlashSupported()) {
+                            currentScreen = UiScreen::CONFIRM_ERASE;
+                        }
+                        break;
+
+                    case UiAction::CONFIRM_ERASE_FLASH:
+                        currentScreen = UiScreen::BLACKBOX;
+                        if (fcConnected && !bleConnected) {
+                            blackboxDl.startErase(usbHost, sdMgr);
+                        }
+                        break;
+
+                    case UiAction::NONE:
+                    default:
+                        needsRedraw = false;
+                        break;
+                }
+
+                if (needsRedraw) {
+                    ui.render(buildUiState(millis()));
+                    lastUiRefreshMs = millis();
+                    uiDirty = false;
+                }
+            }
+        }
+    }
+
+    // 4. Display refresh (~7 FPS in SNOOZE, ~33 FPS awake eyes)
+    if (eyesModeActive) {
+        const uint32_t eyeIntervalMs = (sleepState == PowerSleepState::SNOOZE) ? 140UL : 30UL;
+        if (nowMs - lastUiRefreshMs >= eyeIntervalMs) {
+            lastUiRefreshMs = nowMs;
+            ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging,
+                          sleepState == PowerSleepState::SNOOZE);
+        }
+    } else {
+        const uint32_t uiIntervalMs = trafficBusy ? 250 : 120;
+        if (uiDirty || (nowMs - lastUiRefreshMs >= uiIntervalMs)) {
+            uiDirty = false;
+            lastUiRefreshMs = nowMs;
+            ui.render(buildUiState(nowMs));
+        }
+    }
+
+    if (sleepState == PowerSleepState::SNOOZE) {
+        vTaskDelay(pdMS_TO_TICKS(25));
+    } else if (!trafficBusy) {
+        vTaskDelay(1);
+    } else {
+        taskYIELD();
+    }
+}

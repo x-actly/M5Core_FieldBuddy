@@ -1,0 +1,764 @@
+#include "msp_telemetry.h"
+#include "usb_cdc_host.h"
+
+#include <Arduino.h>
+#include <stdio.h>
+#include <string.h>
+
+namespace {
+
+constexpr uint16_t MSP_FC_VARIANT        = 2;
+constexpr uint16_t MSP_FC_VERSION        = 3;
+constexpr uint16_t MSP_BOARD_INFO        = 4;
+constexpr uint16_t MSP_DATAFLASH_SUMMARY = 70;
+constexpr uint16_t MSP_VTX_CONFIG        = 88;
+constexpr uint16_t MSP_STATUS            = 101;
+constexpr uint16_t MSP_RAW_GPS           = 106;
+constexpr uint16_t MSP_ANALOG            = 110;
+constexpr uint16_t MSP_BATTERY_STATE     = 130;
+constexpr uint16_t MSP_STATUS_EX         = 150;
+constexpr uint16_t MSP_GPSSTATISTICS     = 166;
+constexpr uint16_t MSP2_BETAFLIGHT_BIND  = 0x3000;
+constexpr uint16_t MSP2_MCU_INFO         = 0x300C;
+
+constexpr uint32_t TELEM_STALE_MS = 8000;
+constexpr uint32_t VTX_STALE_MS   = 20000;
+constexpr uint32_t FLASH_STALE_MS = 15000;
+constexpr uint32_t GPS_STALE_MS   = 6000;
+constexpr uint32_t IDLE_POLL_MS   = 400;
+
+uint16_t readU16Le(const uint8_t* p) {
+    return static_cast<uint16_t>(p[0]) | (static_cast<uint16_t>(p[1]) << 8);
+}
+
+uint32_t readU32Le(const uint8_t* p) {
+    return static_cast<uint32_t>(p[0]) |
+           (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) |
+           (static_cast<uint32_t>(p[3]) << 24);
+}
+
+void copySafeAscii(char* dst, size_t dstSize, const uint8_t* src, size_t len) {
+    if (!dst || dstSize == 0) return;
+    size_t out = 0;
+    for (size_t i = 0; i < len && out + 1 < dstSize; ++i) {
+        uint8_t c = src[i];
+        if (c >= 0x20 && c <= 0x7E) {
+            dst[out++] = static_cast<char>(c);
+        }
+    }
+    dst[out] = '\0';
+}
+
+} // namespace
+
+void MspTelemetry::reset() {
+    _state = ParseState::IDLE;
+    _cmd = 0;
+    _len = 0;
+    _idx = 0;
+    _crc = 0;
+    _v2Error = false;
+    _rxBindResult = RxBindResult::NONE;
+
+    snprintf(_fcVariant, sizeof(_fcVariant), "BF");
+    _fcVersion[0] = '\0';
+    _hasFcVersion = false;
+    _fcTarget[0] = '\0';
+    _hasFcTarget = false;
+    _fcMcu[0] = '\0';
+    _hasFcMcu = false;
+    _infoRetries = 0;
+
+    _tempC = 0;
+    _hasTemp = false;
+    _lastTempMs = 0;
+
+    _cpuLoadPct = 0;
+    _hasCpu = false;
+    _lastCpuMs = 0;
+
+    _vbatV = 0.0f;
+    _cellCount = 0;
+    _hasVbat = false;
+    _lastVbatMs = 0;
+
+    snprintf(_vtxLabel, sizeof(_vtxLabel), "--");
+    _vtxPitMode = false;
+    _hasVtx = false;
+    _lastVtxMs = 0;
+
+    _flashSupported = false;
+    _flashReady = false;
+    _flashTotalBytes = 0;
+    _flashUsedBytes = 0;
+    _hasFlash = false;
+    _lastFlashMs = 0;
+
+    _gpsFixType = 0;
+    _gpsNumSat = 0;
+    _gpsMaxSat = 0;
+    _gpsAltM = 0;
+    _gpsHdopX100 = 0;
+    _gpsPackets = 0;
+    _hasGps = false;
+    _lastGpsMs = 0;
+    _hasGpsStats = false;
+    _lastGpsStatsMs = 0;
+
+    _lastPollMs = 0;
+    _pollStep = 0;
+}
+
+bool MspTelemetry::isTrackedCmd(uint16_t cmd) {
+    return cmd == MSP_FC_VARIANT ||
+           cmd == MSP_FC_VERSION ||
+           cmd == MSP_BOARD_INFO ||
+           cmd == MSP2_BETAFLIGHT_BIND ||
+           cmd == MSP2_MCU_INFO ||
+           cmd == MSP_STATUS ||
+           cmd == MSP_STATUS_EX ||
+           cmd == MSP_BATTERY_STATE ||
+           cmd == MSP_ANALOG ||
+           cmd == MSP_VTX_CONFIG ||
+           cmd == MSP_DATAFLASH_SUMMARY ||
+           cmd == MSP_RAW_GPS ||
+           cmd == MSP_GPSSTATISTICS;
+}
+
+const char* MspTelemetry::mcuIdToName(uint8_t id) {
+    switch (id) {
+        case 1:  return "STM32F103";
+        case 2:  return "STM32F303";
+        case 3:  return "STM32F405";
+        case 4:  return "STM32F411";
+        case 5:  return "STM32F446";
+        case 6:  return "STM32F722";
+        case 7:  return "STM32F745";
+        case 8:  return "STM32F746";
+        case 9:  return "STM32F765";
+        case 10: return "STM32H750";
+        case 11: return "STM32H743";
+        case 12: return "STM32H723";
+        case 13: return "STM32G474";
+        case 14: return "STM32H730";
+        case 15: return "AT32F435";
+        default: return "";
+    }
+}
+
+uint8_t MspTelemetry::crc8DvbS2(uint8_t crc, uint8_t a) {
+    crc ^= a;
+    for (int i = 0; i < 8; ++i) {
+        if (crc & 0x80) {
+            crc = static_cast<uint8_t>((crc << 1) ^ 0xD5);
+        } else {
+            crc = static_cast<uint8_t>(crc << 1);
+        }
+    }
+    return crc;
+}
+
+void MspTelemetry::sendMspV1(UsbCdcHost& usb, uint8_t cmd) {
+    const uint8_t req[6] = {'$', 'M', '<', 0, cmd, cmd};
+    usb.write(req, sizeof(req), 0);
+}
+
+void MspTelemetry::sendMspV2(UsbCdcHost& usb, uint16_t cmd) {
+    uint8_t frame[9];
+    frame[0] = '$';
+    frame[1] = 'X';
+    frame[2] = '<';
+    frame[3] = 0; // flag
+    frame[4] = static_cast<uint8_t>(cmd & 0xFF);
+    frame[5] = static_cast<uint8_t>(cmd >> 8);
+    frame[6] = 0; // len lo
+    frame[7] = 0; // len hi
+    uint8_t crc = 0;
+    for (int i = 3; i < 8; ++i) {
+        crc = crc8DvbS2(crc, frame[i]);
+    }
+    frame[8] = crc;
+    usb.write(frame, sizeof(frame), 0);
+}
+
+bool MspTelemetry::hasValidTemp(uint32_t nowMs) const {
+    return _hasTemp && (nowMs - _lastTempMs <= TELEM_STALE_MS);
+}
+
+bool MspTelemetry::hasValidCpu(uint32_t nowMs) const {
+    return _hasCpu && (nowMs - _lastCpuMs <= TELEM_STALE_MS);
+}
+
+bool MspTelemetry::hasValidVbat(uint32_t nowMs) const {
+    return _hasVbat && (nowMs - _lastVbatMs <= TELEM_STALE_MS);
+}
+
+bool MspTelemetry::hasValidVtx(uint32_t nowMs) const {
+    return _hasVtx && (nowMs - _lastVtxMs <= VTX_STALE_MS);
+}
+
+bool MspTelemetry::hasValidFlash(uint32_t nowMs) const {
+    return _hasFlash && (nowMs - _lastFlashMs <= FLASH_STALE_MS);
+}
+
+bool MspTelemetry::hasValidGps(uint32_t nowMs) const {
+    return _hasGps && (nowMs - _lastGpsMs <= GPS_STALE_MS);
+}
+
+bool MspTelemetry::hasGpsStats(uint32_t nowMs) const {
+    return _hasGpsStats && (nowMs - _lastGpsStatsMs <= GPS_STALE_MS);
+}
+
+void MspTelemetry::requestFlashSummary(UsbCdcHost& usb) {
+    if (!usb.isConnected()) {
+        return;
+    }
+    sendMspV1(usb, static_cast<uint8_t>(MSP_DATAFLASH_SUMMARY));
+}
+
+void MspTelemetry::sendRxBind(UsbCdcHost& usb) {
+    if (!usb.isConnected()) {
+        _rxBindResult = RxBindResult::NONE;
+        return;
+    }
+    _rxBindResult = RxBindResult::PENDING;
+    sendMspV2(usb, MSP2_BETAFLIGHT_BIND);
+}
+
+void MspTelemetry::updateFromStatusPayload(const uint8_t* payload, uint16_t len) {
+    if (payload && len > 0) {
+        parseStatus(payload, len);
+    }
+}
+
+void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso,
+                            bool requestGpsAlso, bool gpsFocus) {
+    if (!usb.isConnected()) {
+        return;
+    }
+
+    // Fast initial identity discovery right after FC plug-in (~150 ms per query)
+    if ((!_hasFcVersion || !_hasFcTarget || !_hasFcMcu) && _infoRetries < 12) {
+        if (nowMs - _lastPollMs < 160) {
+            return;
+        }
+        _lastPollMs = nowMs;
+        _infoRetries++;
+        if (!_hasFcVersion) {
+            sendMspV1(usb, static_cast<uint8_t>(MSP_FC_VERSION));
+        } else if (!_hasFcTarget) {
+            sendMspV1(usb, static_cast<uint8_t>(MSP_BOARD_INFO));
+        } else if (!_hasFcMcu) {
+            sendMspV2(usb, MSP2_MCU_INFO);
+        }
+        return;
+    }
+
+    if (nowMs - _lastPollMs < IDLE_POLL_MS) {
+        return;
+    }
+    _lastPollMs = nowMs;
+
+    if (gpsFocus) {
+        // Dedicated fast polling when actively viewing GPS Warm-Up screen
+        switch (_pollStep % 4) {
+            case 0:
+            case 2:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_GPS));
+                break;
+            case 1:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_GPSSTATISTICS));
+                break;
+            case 3:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+                break;
+        }
+        _pollStep++;
+        return;
+    }
+
+    // Gentle round-robin polling (~2.5 Hz total), interleaving GPS when warm-up runs in background
+    switch (_pollStep % 6) {
+        case 0:
+            sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+            break;
+        case 1:
+            sendMspV1(usb, static_cast<uint8_t>(MSP_BATTERY_STATE));
+            break;
+        case 2:
+            if (requestGpsAlso) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_GPS));
+            } else {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_VTX_CONFIG));
+            }
+            break;
+        case 3:
+            sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+            break;
+        case 4:
+            if (requestGpsAlso) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_GPSSTATISTICS));
+            } else {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_BATTERY_STATE));
+            }
+            break;
+        case 5:
+            if (requestFlashAlso || !_hasFlash) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_DATAFLASH_SUMMARY));
+            } else if (requestGpsAlso) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_GPS));
+            } else {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+            }
+            break;
+    }
+    _pollStep++;
+}
+
+void MspTelemetry::feedFromFc(const uint8_t* data, size_t len) {
+    if (!data || len == 0) {
+        return;
+    }
+    for (size_t i = 0; i < len; ++i) {
+        processByte(data[i]);
+    }
+}
+
+void MspTelemetry::processByte(uint8_t b) {
+    switch (_state) {
+        case ParseState::IDLE:
+            if (b == '$') {
+                _state = ParseState::GOT_DOLLAR;
+            }
+            break;
+
+        case ParseState::GOT_DOLLAR:
+            if (b == 'M') {
+                _state = ParseState::V1_DIR;
+            } else if (b == 'X') {
+                _state = ParseState::V2_DIR;
+            } else if (b != '$') {
+                _state = ParseState::IDLE;
+            }
+            break;
+
+        // ---------------- MSP v1 response: $M> len cmd payload xor ----------------
+        case ParseState::V1_DIR:
+            if (b == '>') {
+                _state = ParseState::V1_LEN;
+            } else {
+                _state = (b == '$') ? ParseState::GOT_DOLLAR : ParseState::IDLE;
+            }
+            break;
+
+        case ParseState::V1_LEN:
+            _len = b;
+            _crc = b;
+            _state = ParseState::V1_CMD;
+            break;
+
+        case ParseState::V1_CMD:
+            _cmd = b;
+            _crc ^= b;
+            _idx = 0;
+            if (_len == 0) {
+                _state = ParseState::V1_CRC;
+            } else if (_len <= sizeof(_payload) && isTrackedCmd(_cmd)) {
+                _state = ParseState::V1_PAYLOAD;
+            } else {
+                _state = ParseState::IDLE;
+            }
+            break;
+
+        case ParseState::V1_PAYLOAD:
+            _payload[_idx++] = b;
+            _crc ^= b;
+            if (_idx >= _len) {
+                _state = ParseState::V1_CRC;
+            }
+            break;
+
+        case ParseState::V1_CRC:
+            if (b == _crc) {
+                handleFrame(_cmd, _payload, _len);
+            }
+            _state = ParseState::IDLE;
+            break;
+
+        // -------- MSP v2 response: $X> (ACK) or $X! (ERR) flag cmdLo cmdHi lenLo lenHi payload crc8 --------
+        case ParseState::V2_DIR:
+            if (b == '>' || b == '!') {
+                _v2Error = (b == '!');
+                _state = ParseState::V2_FLAG;
+            } else {
+                _state = (b == '$') ? ParseState::GOT_DOLLAR : ParseState::IDLE;
+            }
+            break;
+
+        case ParseState::V2_FLAG:
+            _crc = crc8DvbS2(0, b);
+            _state = ParseState::V2_CMD_LO;
+            break;
+
+        case ParseState::V2_CMD_LO:
+            _cmd = b;
+            _crc = crc8DvbS2(_crc, b);
+            _state = ParseState::V2_CMD_HI;
+            break;
+
+        case ParseState::V2_CMD_HI:
+            _cmd |= static_cast<uint16_t>(b) << 8;
+            _crc = crc8DvbS2(_crc, b);
+            _state = ParseState::V2_LEN_LO;
+            break;
+
+        case ParseState::V2_LEN_LO:
+            _len = b;
+            _crc = crc8DvbS2(_crc, b);
+            _state = ParseState::V2_LEN_HI;
+            break;
+
+        case ParseState::V2_LEN_HI:
+            _len |= static_cast<uint16_t>(b) << 8;
+            _crc = crc8DvbS2(_crc, b);
+            _idx = 0;
+            if (_len == 0) {
+                _state = ParseState::V2_CRC;
+            } else if (_len <= sizeof(_payload) && isTrackedCmd(_cmd)) {
+                _state = ParseState::V2_PAYLOAD;
+            } else {
+                _state = ParseState::IDLE;
+            }
+            break;
+
+        case ParseState::V2_PAYLOAD:
+            _payload[_idx++] = b;
+            _crc = crc8DvbS2(_crc, b);
+            if (_idx >= _len) {
+                _state = ParseState::V2_CRC;
+            }
+            break;
+
+        case ParseState::V2_CRC:
+            if (b == _crc) {
+                if (_v2Error) {
+                    if (_cmd == MSP2_BETAFLIGHT_BIND) {
+                        _rxBindResult = RxBindResult::UNSUPPORTED;
+                    }
+                } else {
+                    handleFrame(_cmd, _payload, _len);
+                }
+            }
+            _v2Error = false;
+            _state = ParseState::IDLE;
+            break;
+    }
+}
+
+void MspTelemetry::handleFrame(uint16_t cmd, const uint8_t* payload, uint16_t len) {
+    switch (cmd) {
+        case MSP_FC_VARIANT:
+            parseFcVariant(payload, len);
+            break;
+        case MSP_FC_VERSION:
+            parseFcVersion(payload, len);
+            break;
+        case MSP_BOARD_INFO:
+            parseBoardInfo(payload, len);
+            break;
+        case MSP2_BETAFLIGHT_BIND:
+            _rxBindResult = RxBindResult::OK;
+            break;
+        case MSP2_MCU_INFO:
+            parseMcuInfo(payload, len);
+            break;
+        case MSP_STATUS:
+        case MSP_STATUS_EX:
+            parseStatus(payload, len);
+            break;
+        case MSP_BATTERY_STATE:
+            parseBatteryState(payload, len);
+            break;
+        case MSP_ANALOG:
+            parseAnalog(payload, len);
+            break;
+        case MSP_VTX_CONFIG:
+            parseVtxConfig(payload, len);
+            break;
+        case MSP_DATAFLASH_SUMMARY:
+            parseDataflashSummary(payload, len);
+            break;
+        case MSP_RAW_GPS:
+            parseRawGps(payload, len);
+            break;
+        case MSP_GPSSTATISTICS:
+            parseGpsStats(payload, len);
+            break;
+        default:
+            break;
+    }
+}
+
+void MspTelemetry::parseFcVariant(const uint8_t* payload, uint16_t len) {
+    if (len >= 4) {
+        copySafeAscii(_fcVariant, sizeof(_fcVariant), payload, 4);
+    }
+}
+
+void MspTelemetry::parseFcVersion(const uint8_t* payload, uint16_t len) {
+    if (len < 3) {
+        return;
+    }
+    const uint8_t maj = payload[0];
+    const uint8_t min = payload[1];
+    const uint8_t pat = payload[2];
+
+    if (maj >= 24 && maj <= 99) {
+        snprintf(_fcVersion, sizeof(_fcVersion), "BF 20%u.%u.%u", maj, min, pat);
+    } else {
+        snprintf(_fcVersion, sizeof(_fcVersion), "BF %u.%u.%u", maj, min, pat);
+    }
+    _hasFcVersion = true;
+}
+
+void MspTelemetry::parseBoardInfo(const uint8_t* payload, uint16_t len) {
+    if (len < 4) {
+        return;
+    }
+
+    // Fallback: 4-char board identifier (e.g. "BEFH")
+    char boardId[8] = {};
+    copySafeAscii(boardId, sizeof(boardId), payload, 4);
+
+    if (len >= 9) {
+        size_t pos = 8;
+        const uint8_t targetLen = payload[pos++];
+        if (targetLen > 0 && pos + targetLen <= len) {
+            copySafeAscii(_fcTarget, sizeof(_fcTarget), payload + pos, targetLen);
+            _hasFcTarget = (_fcTarget[0] != '\0');
+        }
+        pos += targetLen;
+
+        // Board name (length-prefixed)
+        if (pos < len) {
+            uint8_t boardNameLen = payload[pos++];
+            if (!_hasFcTarget && boardNameLen > 0 && pos + boardNameLen <= len) {
+                copySafeAscii(_fcTarget, sizeof(_fcTarget), payload + pos, boardNameLen);
+                _hasFcTarget = (_fcTarget[0] != '\0');
+            }
+            pos += boardNameLen;
+        }
+
+        // Manufacturer ID (length-prefixed)
+        if (pos < len) {
+            uint8_t mfrLen = payload[pos++];
+            pos += mfrLen;
+        }
+
+        // 32-byte signature followed by mcuTypeId
+        if (pos + 32 < len) {
+            pos += 32;
+            uint8_t mcuId = payload[pos];
+            if (!_hasFcMcu && mcuId != 254 && mcuId != 255) {
+                const char* mcuName = mcuIdToName(mcuId);
+                if (mcuName[0] != '\0') {
+                    snprintf(_fcMcu, sizeof(_fcMcu), "%s", mcuName);
+                    _hasFcMcu = true;
+                }
+            }
+        }
+    }
+
+    if (!_hasFcTarget && boardId[0] != '\0') {
+        snprintf(_fcTarget, sizeof(_fcTarget), "%s", boardId);
+        _hasFcTarget = true;
+    }
+}
+
+void MspTelemetry::parseMcuInfo(const uint8_t* payload, uint16_t len) {
+    // MSP2_MCU_INFO: [u8 mcuId, u8 nameLen, char name[nameLen]]
+    if (len < 2) {
+        return;
+    }
+    const uint8_t mcuId = payload[0];
+    const uint8_t strLen = payload[1];
+    if (strLen > 0 && static_cast<uint16_t>(2 + strLen) <= len) {
+        copySafeAscii(_fcMcu, sizeof(_fcMcu), payload + 2, strLen);
+        if (_fcMcu[0] != '\0') {
+            _hasFcMcu = true;
+            return;
+        }
+    }
+    const char* fallback = mcuIdToName(mcuId);
+    if (fallback[0] != '\0') {
+        snprintf(_fcMcu, sizeof(_fcMcu), "%s", fallback);
+        _hasFcMcu = true;
+    }
+}
+
+void MspTelemetry::parseStatus(const uint8_t* payload, uint16_t len) {
+    const uint32_t nowMs = millis();
+
+    if (len >= 13) {
+        uint16_t cpu = readU16Le(payload + 11);
+        if (cpu <= 100) {
+            _cpuLoadPct = cpu;
+            _hasCpu = true;
+            _lastCpuMs = nowMs;
+        }
+    }
+
+    if (len < 24) {
+        return;
+    }
+
+    const uint16_t extraBytes = payload[15];
+    const uint16_t tempOffset = static_cast<uint16_t>(22 + extraBytes);
+    if (static_cast<uint32_t>(tempOffset) + 2 > len) {
+        return;
+    }
+
+    const int16_t tempC = static_cast<int16_t>(readU16Le(payload + tempOffset));
+    if (tempC > -40 && tempC != 0 && tempC < 150) {
+        _tempC = tempC;
+        _hasTemp = true;
+        _lastTempMs = nowMs;
+    }
+}
+
+void MspTelemetry::parseBatteryState(const uint8_t* payload, uint16_t len) {
+    if (len < 4) {
+        return;
+    }
+
+    _cellCount = payload[0];
+    float volts = static_cast<float>(payload[3]) * 0.1f;
+    if (len >= 11) {
+        uint16_t vbatCv = readU16Le(payload + 9);
+        if (vbatCv > 0) {
+            volts = static_cast<float>(vbatCv) * 0.01f;
+        }
+    }
+
+    _vbatV = volts;
+    _hasVbat = true;
+    _lastVbatMs = millis();
+}
+
+void MspTelemetry::parseAnalog(const uint8_t* payload, uint16_t len) {
+    if (len < 1) {
+        return;
+    }
+
+    float volts = static_cast<float>(payload[0]) * 0.1f;
+    if (len >= 9) {
+        uint16_t vbatCv = readU16Le(payload + 7);
+        if (vbatCv > 0) {
+            volts = static_cast<float>(vbatCv) * 0.01f;
+        }
+    }
+
+    _vbatV = volts;
+    _hasVbat = true;
+    _lastVbatMs = millis();
+}
+
+void MspTelemetry::parseVtxConfig(const uint8_t* payload, uint16_t len) {
+    if (len < 7) {
+        return;
+    }
+
+    const uint8_t vtxType = payload[0];
+    const uint8_t band    = payload[1];
+    const uint8_t channel = payload[2];
+    const uint8_t power   = payload[3];
+    const uint8_t pitMode = payload[4];
+    const uint16_t freq   = readU16Le(payload + 5);
+
+    _vtxPitMode = (pitMode != 0);
+
+    static constexpr char BAND_CHARS[] = {'?', 'A', 'B', 'E', 'F', 'R', 'L'};
+    if (vtxType == 0 || vtxType == 0xFF) {
+        snprintf(_vtxLabel, sizeof(_vtxLabel), "N/A");
+    } else if (band >= 1 && band <= 6 && channel >= 1 && channel <= 8) {
+        if (_vtxPitMode) {
+            snprintf(_vtxLabel, sizeof(_vtxLabel), "%c%u PIT", BAND_CHARS[band], channel);
+        } else {
+            snprintf(_vtxLabel, sizeof(_vtxLabel), "%c%u P%u", BAND_CHARS[band], channel, power);
+        }
+    } else if (freq >= 5000 && freq <= 6100) {
+        if (_vtxPitMode) {
+            snprintf(_vtxLabel, sizeof(_vtxLabel), "%u PIT", freq);
+        } else {
+            snprintf(_vtxLabel, sizeof(_vtxLabel), "%u P%u", freq, power);
+        }
+    } else {
+        snprintf(_vtxLabel, sizeof(_vtxLabel), "VTX P%u", power);
+    }
+
+    _hasVtx = true;
+    _lastVtxMs = millis();
+}
+
+void MspTelemetry::parseDataflashSummary(const uint8_t* payload, uint16_t len) {
+    if (len < 13) {
+        return;
+    }
+
+    const uint8_t flags = payload[0];
+    _flashReady      = (flags & 0x01) != 0;
+    _flashSupported  = (flags & 0x02) != 0;
+    _flashTotalBytes = readU32Le(payload + 5);
+    _flashUsedBytes  = readU32Le(payload + 9);
+
+    _hasFlash = true;
+    _lastFlashMs = millis();
+}
+
+void MspTelemetry::parseRawGps(const uint8_t* payload, uint16_t len) {
+    if (len < 16) {
+        return;
+    }
+    _gpsFixType = payload[0]; // Betaflight STATE(GPS_FIX): 0 = no fix, 1+ = valid fix
+    _gpsNumSat  = payload[1];
+    if (_gpsNumSat > _gpsMaxSat) {
+        _gpsMaxSat = _gpsNumSat;
+    }
+
+    if (_gpsFixType >= 1 && _gpsNumSat >= 4) {
+        _gpsAltM = static_cast<int16_t>(readU16Le(payload + 10));
+    } else {
+        _gpsAltM = 0;
+    }
+
+    // Betaflight 4.5+/2026 appends pdop(16..17), hdop(18..19), vdop(20..21)
+    if (_gpsFixType >= 1 || _gpsNumSat > 0) {
+        if (len >= 20) {
+            uint16_t hdop = readU16Le(payload + 18);
+            if (hdop > 0 && hdop < 9999) _gpsHdopX100 = hdop;
+        } else if (len >= 18) {
+            uint16_t pdop = readU16Le(payload + 16);
+            if (pdop > 0 && pdop < 9999) _gpsHdopX100 = pdop;
+        }
+    } else {
+        _gpsHdopX100 = 0;
+    }
+
+    _hasGps = true;
+    _lastGpsMs = millis();
+}
+
+void MspTelemetry::parseGpsStats(const uint8_t* payload, uint16_t len) {
+    // MSP_GPSSTATISTICS: lastMsgDt(u16), errors(u32), timeouts(u32), packetCount(u32), hdop(u16)
+    if (len < 16) {
+        return;
+    }
+    _gpsPackets = readU32Le(payload + 10);
+    uint16_t hdop = readU16Le(payload + 14);
+    if (hdop > 0 && hdop < 9999) {
+        _gpsHdopX100 = hdop;
+    }
+    _hasGpsStats = true;
+    _lastGpsStatsMs = millis();
+}

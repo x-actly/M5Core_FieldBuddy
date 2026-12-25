@@ -1,0 +1,777 @@
+#include "wifi_bridge.h"
+#include "web_ui_html.h"
+
+#include <Arduino.h>
+#include <ESPmDNS.h>
+#include <SD.h>
+#include <Update.h>
+
+namespace {
+
+bool isSafeSdPath(const String& p) {
+    if (p.indexOf("..") >= 0 || p.indexOf('\\') >= 0) {
+        return false;
+    }
+    return p.startsWith("/blackbox/") || p.startsWith("/logs/");
+}
+
+String escapeJson(const char* s) {
+    String out;
+    if (!s) return out;
+    while (*s) {
+        char c = *s++;
+        if (c == '"' || c == '\\') {
+            out += '\\';
+        }
+        if (static_cast<uint8_t>(c) >= 0x20) {
+            out += c;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+void WifiBridge::init(UsbCdcHost* usbHost, BleBridge* bleBridge, MspTelemetry* telemetry,
+                      SdManager* sdMgr, BlackboxDownloader* blackboxDl,
+                      const WifiWebCallbacks& callbacks) {
+    _usb = usbHost;
+    _ble = bleBridge;
+    _telemetry = telemetry;
+    _sd = sdMgr;
+    _bbl = blackboxDl;
+    _cb = callbacks;
+    setupWebRoutes();
+}
+
+void WifiBridge::stopAll() {
+    if (_webRunning) {
+        _web.stop();
+        _webRunning = false;
+    }
+    if (_mdnsRunning) {
+        MDNS.end();
+        _mdnsRunning = false;
+    }
+    WiFi.softAPdisconnect(true);
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+    _staConnected = false;
+    _ip[0] = '\0';
+    _activeSsid[0] = '\0';
+}
+
+void WifiBridge::startHttpAndMdns() {
+    if (!_webRunning) {
+        _web.begin();
+        _webRunning = true;
+    }
+    if (!_mdnsRunning) {
+        if (MDNS.begin(AppConfig::WIFI_MDNS_HOST)) {
+            MDNS.addService("http", "tcp", 80);
+            _mdnsRunning = true;
+        }
+    }
+}
+
+bool WifiBridge::applyMode(AppConfig::WifiMode mode, const char* staSsid, const char* staPass) {
+    _pendingModeSwitch = false;
+    stopAll();
+    _mode = mode;
+
+    if (mode == AppConfig::WifiMode::OFF) {
+        if (_sd) {
+            _sd->logf("WIFI", "Wi-Fi deaktiviert");
+        }
+        return true;
+    }
+
+    WiFi.persistent(false);
+    WiFi.setSleep(true); // Modem sleep plays nicely with BLE coexistence
+
+    if (mode == AppConfig::WifiMode::HOTSPOT) {
+        WiFi.mode(WIFI_AP);
+        bool ok = WiFi.softAP(
+            AppConfig::WIFI_AP_SSID,
+            AppConfig::WIFI_AP_PASSWORD,
+            AppConfig::WIFI_AP_CHANNEL,
+            0,
+            2
+        );
+        if (!ok) {
+            _mode = AppConfig::WifiMode::OFF;
+            return false;
+        }
+
+        IPAddress ip = WiFi.softAPIP();
+        snprintf(_ip, sizeof(_ip), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+        snprintf(_activeSsid, sizeof(_activeSsid), "%s", AppConfig::WIFI_AP_SSID);
+        startHttpAndMdns();
+
+        if (_sd) {
+            _sd->logf("WIFI", "Hotspot aktiv: %s (%s)", _activeSsid, _ip);
+        }
+        return true;
+    }
+
+    // STATION mode: join user's existing Wi-Fi network
+    if (!staSsid || staSsid[0] == '\0') {
+        _mode = AppConfig::WifiMode::OFF;
+        return false;
+    }
+
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(staSsid, staPass ? staPass : "");
+    snprintf(_activeSsid, sizeof(_activeSsid), "%s", staSsid);
+    _staConnected = false;
+    _staConnectStartMs = millis();
+    _ip[0] = '\0';
+
+    if (_sd) {
+        _sd->logf("WIFI", "Verbinde mit WLAN: %s", _activeSsid);
+    }
+    return true;
+}
+
+int WifiBridge::scanNetworksForUi(WifiScanEntry* outList, int maxCount) {
+    if (!outList || maxCount <= 0) {
+        return 0;
+    }
+
+    const AppConfig::WifiMode prevMode = _mode;
+    if (prevMode == AppConfig::WifiMode::OFF) {
+        WiFi.persistent(false);
+        WiFi.mode(WIFI_STA);
+        WiFi.disconnect(false);
+        delay(60);
+    } else if (prevMode == AppConfig::WifiMode::HOTSPOT) {
+        WiFi.mode(WIFI_AP_STA);
+        delay(40);
+    }
+
+    int rawCount = WiFi.scanNetworks(false, false);
+    int count = 0;
+
+    for (int i = 0; i < rawCount; ++i) {
+        String ssid = WiFi.SSID(i);
+        if (ssid.length() == 0) {
+            continue;
+        }
+        int32_t rssi = WiFi.RSSI(i);
+        bool enc = (WiFi.encryptionType(i) != WIFI_AUTH_OPEN);
+
+        // Deduplicate by SSID (keep strongest signal)
+        int dupIdx = -1;
+        for (int j = 0; j < count; ++j) {
+            if (strcmp(outList[j].ssid, ssid.c_str()) == 0) {
+                dupIdx = j;
+                break;
+            }
+        }
+        if (dupIdx >= 0) {
+            if (rssi > outList[dupIdx].rssi) {
+                outList[dupIdx].rssi = rssi;
+                outList[dupIdx].encrypted = enc;
+            }
+            continue;
+        }
+
+        if (count < maxCount) {
+            snprintf(outList[count].ssid, sizeof(outList[count].ssid), "%s", ssid.c_str());
+            outList[count].rssi = rssi;
+            outList[count].encrypted = enc;
+            count++;
+        }
+    }
+
+    WiFi.scanDelete();
+
+    // Sort strongest signal first
+    for (int i = 0; i < count; ++i) {
+        for (int j = i + 1; j < count; ++j) {
+            if (outList[j].rssi > outList[i].rssi) {
+                WifiScanEntry tmp = outList[i];
+                outList[i] = outList[j];
+                outList[j] = tmp;
+            }
+        }
+    }
+
+    if (prevMode == AppConfig::WifiMode::OFF) {
+        WiFi.mode(WIFI_OFF);
+    } else if (prevMode == AppConfig::WifiMode::HOTSPOT) {
+        WiFi.mode(WIFI_AP);
+    }
+
+    if (_sd) {
+        _sd->logf("WIFI", "Touchscreen WLAN-Scan: %d Netzwerke gefunden", count);
+    }
+    return count;
+}
+
+void WifiBridge::setupWebRoutes() {
+    if (_routesRegistered) {
+        return;
+    }
+    _routesRegistered = true;
+
+    _web.on("/", HTTP_GET, [this]() { handleRoot(); });
+    _web.on("/api/status", HTTP_GET, [this]() { handleStatusApi(); });
+    _web.on("/api/otg", HTTP_POST, [this]() { handleToggleOtg(); });
+    _web.on("/api/settings/telemetry", HTTP_POST, [this]() { handleTelemSettings(); });
+    _web.on("/api/settings/system", HTTP_POST, [this]() { handleSysSettings(); });
+    _web.on("/api/blackbox/download", HTTP_POST, [this]() { handleBlackboxDownload(); });
+    _web.on("/api/blackbox/cancel", HTTP_POST, [this]() { handleBlackboxCancel(); });
+    _web.on("/api/blackbox/erase", HTTP_POST, [this]() { handleBlackboxErase(); });
+    _web.on("/api/gps/toggle", HTTP_POST, [this]() { handleGpsToggle(); });
+    _web.on("/api/rx/bind", HTTP_POST, [this]() { handleRxBind(); });
+    _web.on("/api/sd/files", HTTP_GET, [this]() { handleSdFilesApi(); });
+    _web.on("/api/sd/download", HTTP_GET, [this]() { handleSdDownload(); });
+    _web.on("/api/sd/clearlog", HTTP_POST, [this]() { handleSdClearLog(); });
+    _web.on("/api/sd/remount", HTTP_POST, [this]() { handleSdRemount(); });
+    _web.on("/api/sd/format", HTTP_POST, [this]() { handleSdFormat(); });
+    _web.on("/api/wifi/scan", HTTP_GET, [this]() { handleWifiScan(); });
+    _web.on("/api/wifi/config", HTTP_POST, [this]() { handleWifiConfig(); });
+    _web.on(
+        "/api/ota",
+        HTTP_POST,
+        [this]() { handleOtaComplete(); },
+        [this]() { handleOtaUpload(); }
+    );
+}
+
+void WifiBridge::handleRoot() {
+    _web.send_P(200, "text/html; charset=utf-8", WEB_UI_HTML);
+}
+
+void WifiBridge::handleStatusApi() {
+    char vidPid[16] = "0000:0000";
+    if (_usb && _usb->isConnected()) {
+        snprintf(vidPid, sizeof(vidPid), "%04X:%04X", _usb->getVid(), _usb->getPid());
+    }
+
+    int32_t bat = _cb.getBatteryPct ? _cb.getBatteryPct() : -1;
+    bool chg = _cb.isCharging ? _cb.isCharging() : false;
+    bool otg = _cb.getOtgPower ? _cb.getOtgPower() : false;
+
+    AppConfig::TelemetrySettings tCfg = _cb.getTelemSettings ? _cb.getTelemSettings() : AppConfig::TelemetrySettings{};
+    AppConfig::SystemSettings sCfg = _cb.getSysSettings ? _cb.getSysSettings() : AppConfig::SystemSettings{};
+
+    const uint32_t nowMs = millis();
+    const bool tempValid = _telemetry && _telemetry->hasValidTemp(nowMs);
+    const int16_t tempC  = tempValid ? _telemetry->getTempC() : 0;
+    const bool vbatValid = _telemetry && _telemetry->hasValidVbat(nowMs);
+    const float vbat     = vbatValid ? _telemetry->getVbatV() : 0.0f;
+    const uint8_t cells  = vbatValid ? _telemetry->getCellCount() : 0;
+    const bool cpuValid  = _telemetry && _telemetry->hasValidCpu(nowMs);
+    const uint16_t cpu   = cpuValid ? _telemetry->getCpuLoadPct() : 0;
+    const bool vtxValid  = _telemetry && _telemetry->hasValidVtx(nowMs);
+    const char* vtx      = vtxValid ? _telemetry->getVtxLabel() : "--";
+
+    const char* fcVer    = (_telemetry && _telemetry->hasFcVersion()) ? _telemetry->getFcVersion() : "";
+    const char* fcTarget = (_telemetry && _telemetry->hasFcTarget()) ? _telemetry->getFcTarget() : "";
+    const char* fcMcu    = (_telemetry && _telemetry->hasFcMcu()) ? _telemetry->getFcMcu() : "";
+
+    const bool flashSup  = _telemetry && _telemetry->isFlashSupported();
+    const uint32_t flTot = _telemetry ? _telemetry->getFlashTotalBytes() : 0;
+    const uint32_t flUsd = _telemetry ? _telemetry->getFlashUsedBytes() : 0;
+
+    const bool bblBusy   = _bbl && _bbl->isBusy();
+    const uint8_t bblSt  = _bbl ? static_cast<uint8_t>(_bbl->getState()) : 0;
+    const uint8_t bblPct = _bbl ? _bbl->getProgressPct() : 0;
+    const float bblKbps  = _bbl ? _bbl->getSpeedKbps() : 0.0f;
+    const char* bblMsg   = _bbl ? _bbl->getStatusMsg() : "Bereit";
+
+    const bool gpsAct    = _cb.isGpsWarmupActive ? _cb.isGpsWarmupActive() : false;
+    const uint8_t gpsFix = _telemetry ? _telemetry->getGpsFixType() : 0;
+    const uint8_t gpsSat = _telemetry ? _telemetry->getGpsNumSat() : 0;
+    const uint8_t gpsMax = _telemetry ? _telemetry->getGpsMaxSat() : 0;
+    const int16_t gpsAlt = _telemetry ? _telemetry->getGpsAltM() : 0;
+    const uint16_t gpsHd = _telemetry ? _telemetry->getGpsHdopX100() : 0;
+    const uint32_t gpsPk = _telemetry ? _telemetry->getGpsPacketCount() : 0;
+    const uint32_t gpsSc = _cb.getGpsElapsedSec ? _cb.getGpsElapsedSec() : 0;
+
+    const bool sdMounted = _sd && _sd->isMounted();
+    const unsigned long sdFreeMb = sdMounted ? static_cast<unsigned long>(_sd->getFreeBytes() / (1024ULL * 1024ULL)) : 0;
+    const unsigned int bblCount  = sdMounted ? _sd->getBlackboxFileCount() : 0;
+    const char* sdErr    = _sd ? _sd->getLastError() : "";
+
+    const bool bleConn   = _ble && _ble->isClientConnected();
+    const uint16_t bleM  = _ble ? _ble->getMtu() : 23;
+    const char* savedSsid = _cb.getSavedStaSsid ? _cb.getSavedStaSsid() : "";
+
+    char json[1280];
+    snprintf(
+        json,
+        sizeof(json),
+        "{\"fw\":\"%s\",\"wifiMode\":%u,\"wifiIp\":\"%s\",\"wifiSsid\":\"%s\",\"savedSsid\":\"%s\","
+        "\"bleConnected\":%s,\"bleMtu\":%u,"
+        "\"fcConnected\":%s,\"fcName\":\"%s\",\"fcVidPid\":\"%s\","
+        "\"fcVer\":\"%s\",\"fcTarget\":\"%s\",\"fcMcu\":\"%s\","
+        "\"fcTempValid\":%s,\"fcTempC\":%d,\"vbatValid\":%s,\"vbat\":%.2f,\"cells\":%u,"
+        "\"cpuValid\":%s,\"cpu\":%u,\"vtxValid\":%s,\"vtx\":\"%s\","
+        "\"rxBytes\":%lu,\"txBytes\":%lu,\"battery\":%ld,\"charging\":%s,\"otgPower\":%s,"
+        "\"sdMounted\":%s,\"sdFreeMb\":%lu,\"bblCount\":%u,\"sdError\":\"%s\","
+        "\"flashSupported\":%s,\"flashTotal\":%lu,\"flashUsed\":%lu,"
+        "\"bblBusy\":%s,\"bblState\":%u,\"bblPct\":%u,\"bblKbps\":%.1f,\"bblMsg\":\"%s\","
+        "\"gpsActive\":%s,\"gpsFix\":%u,\"gpsSats\":%u,\"gpsMaxSat\":%u,\"gpsAlt\":%d,\"gpsHdop\":%u,\"gpsPkt\":%lu,\"gpsSec\":%lu,"
+        "\"telem\":{\"showFcTemp\":%s,\"showVbat\":%s,\"showCpuLoad\":%s,\"showVtxInfo\":%s,\"showTraffic\":%s},"
+        "\"sys\":{\"lang\":%u,\"idle\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s}}",
+        AppConfig::FW_VERSION,
+        static_cast<unsigned>(_mode),
+        _ip,
+        escapeJson(_activeSsid).c_str(),
+        escapeJson(savedSsid).c_str(),
+        bleConn ? "true" : "false",
+        static_cast<unsigned>(bleM),
+        (_usb && _usb->isConnected()) ? "true" : "false",
+        (_usb ? _usb->getDeviceName() : "No FC"),
+        vidPid,
+        fcVer,
+        fcTarget,
+        fcMcu,
+        tempValid ? "true" : "false",
+        static_cast<int>(tempC),
+        vbatValid ? "true" : "false",
+        vbat,
+        static_cast<unsigned>(cells),
+        cpuValid ? "true" : "false",
+        static_cast<unsigned>(cpu),
+        vtxValid ? "true" : "false",
+        vtx,
+        static_cast<unsigned long>(_usb ? _usb->getRxBytes() : 0),
+        static_cast<unsigned long>(_usb ? _usb->getTxBytes() : 0),
+        static_cast<long>(bat),
+        chg ? "true" : "false",
+        otg ? "true" : "false",
+        sdMounted ? "true" : "false",
+        sdFreeMb,
+        bblCount,
+        escapeJson(sdErr).c_str(),
+        flashSup ? "true" : "false",
+        static_cast<unsigned long>(flTot),
+        static_cast<unsigned long>(flUsd),
+        bblBusy ? "true" : "false",
+        static_cast<unsigned>(bblSt),
+        static_cast<unsigned>(bblPct),
+        bblKbps,
+        escapeJson(bblMsg).c_str(),
+        gpsAct ? "true" : "false",
+        static_cast<unsigned>(gpsFix),
+        static_cast<unsigned>(gpsSat),
+        static_cast<unsigned>(gpsMax),
+        static_cast<int>(gpsAlt),
+        static_cast<unsigned>(gpsHd),
+        static_cast<unsigned long>(gpsPk),
+        static_cast<unsigned long>(gpsSc),
+        tCfg.showFcTemp ? "true" : "false",
+        tCfg.showVbat ? "true" : "false",
+        tCfg.showCpuLoad ? "true" : "false",
+        tCfg.showVtxInfo ? "true" : "false",
+        tCfg.showTraffic ? "true" : "false",
+        static_cast<unsigned>(sCfg.language),
+        static_cast<unsigned>(sCfg.eyesIdleSec),
+        static_cast<unsigned>(sCfg.sleepTimeoutMin),
+        static_cast<unsigned>(sCfg.brightness),
+        sCfg.sdDebugLog ? "true" : "false"
+    );
+
+    _web.send(200, "application/json", json);
+}
+
+void WifiBridge::handleToggleOtg() {
+    bool ok = true;
+    if (_cb.setOtgPower) {
+        bool enable = true;
+        if (_web.hasArg("on")) {
+            enable = (_web.arg("on") == "1" || _web.arg("on") == "true");
+        } else if (_cb.getOtgPower) {
+            enable = !_cb.getOtgPower();
+        }
+        ok = _cb.setOtgPower(enable);
+    }
+    if (ok) {
+        _web.send(200, "text/plain", "OK");
+    } else {
+        _web.send(409, "text/plain", "Externes 5V aktiv - OTG 5V bleibt sicherheitshalber AUS");
+    }
+}
+
+void WifiBridge::handleTelemSettings() {
+    if (_cb.getTelemSettings && _cb.setTelemSettings) {
+        auto cfg = _cb.getTelemSettings();
+        if (_web.hasArg("temp")) cfg.showFcTemp  = (_web.arg("temp") == "1");
+        if (_web.hasArg("vbat")) cfg.showVbat    = (_web.arg("vbat") == "1");
+        if (_web.hasArg("cpu"))  cfg.showCpuLoad = (_web.arg("cpu") == "1");
+        if (_web.hasArg("vtx"))  cfg.showVtxInfo = (_web.arg("vtx") == "1");
+        if (_web.hasArg("traf")) cfg.showTraffic = (_web.arg("traf") == "1");
+        _cb.setTelemSettings(cfg);
+    }
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleSysSettings() {
+    if (_cb.getSysSettings && _cb.setSysSettings) {
+        auto cfg = _cb.getSysSettings();
+        if (_web.hasArg("lang")) {
+            int l = _web.arg("lang").toInt();
+            if (l >= 0 && l <= 3) cfg.language = static_cast<AppConfig::Language>(l);
+        }
+        if (_web.hasArg("idle")) {
+            int i = _web.arg("idle").toInt();
+            if (i == 0 || i == 10 || i == 30 || i == 60) cfg.eyesIdleSec = static_cast<uint16_t>(i);
+        }
+        if (_web.hasArg("sleep")) {
+            int sm = _web.arg("sleep").toInt();
+            if (sm == 0 || sm == 3 || sm == 5 || sm == 10) cfg.sleepTimeoutMin = static_cast<uint8_t>(sm);
+        }
+        if (_web.hasArg("bright")) {
+            int b = _web.arg("bright").toInt();
+            if (b >= 40 && b <= 255) cfg.brightness = static_cast<uint8_t>(b);
+        }
+        if (_web.hasArg("sdlog")) {
+            cfg.sdDebugLog = (_web.arg("sdlog") == "1");
+        }
+        _cb.setSysSettings(cfg);
+    }
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleBlackboxDownload() {
+    bool ok = _cb.startBlackboxDownload ? _cb.startBlackboxDownload() : false;
+    _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Nicht bereit");
+}
+
+void WifiBridge::handleBlackboxCancel() {
+    if (_cb.cancelBlackbox) _cb.cancelBlackbox();
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleBlackboxErase() {
+    bool ok = _cb.startBlackboxErase ? _cb.startBlackboxErase() : false;
+    _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Nicht bereit");
+}
+
+void WifiBridge::handleGpsToggle() {
+    if (_cb.toggleGpsWarmup) _cb.toggleGpsWarmup();
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleRxBind() {
+    char msg[96] = "Nicht verfuegbar";
+    int code = 500;
+    if (_cb.triggerRxBind) {
+        code = _cb.triggerRxBind(msg, sizeof(msg));
+    }
+    _web.send(code, "text/plain; charset=utf-8", msg);
+}
+
+void WifiBridge::handleSdFilesApi() {
+    if (!_sd || !_sd->isMounted()) {
+        String err = _sd ? escapeJson(_sd->getLastError()) : "Keine SD";
+        _web.send(200, "application/json",
+                  "{\"mounted\":false,\"freeMb\":0,\"totalMb\":0,\"error\":\"" + err + "\",\"files\":[]}");
+        return;
+    }
+
+    _sd->flushLogs();
+    _sd->refreshStats();
+
+    String out;
+    out.reserve(2048);
+    unsigned long freeMb  = static_cast<unsigned long>(_sd->getFreeBytes() / (1024ULL * 1024ULL));
+    unsigned long totalMb = static_cast<unsigned long>(_sd->getTotalBytes() / (1024ULL * 1024ULL));
+    out += "{\"mounted\":true,\"freeMb\":";
+    out += String(freeMb);
+    out += ",\"totalMb\":";
+    out += String(totalMb);
+    out += ",\"files\":[";
+
+    bool first = true;
+    auto appendDir = [&](const char* dirPath) {
+        File dir = SD.open(dirPath);
+        if (!dir || !dir.isDirectory()) {
+            if (dir) dir.close();
+            return;
+        }
+        int count = 0;
+        File entry = dir.openNextFile();
+        while (entry && count < 60) {
+            if (!entry.isDirectory()) {
+                const char* rawName = entry.name();
+                const char* base = strrchr(rawName, '/');
+                base = base ? (base + 1) : rawName;
+
+                String fullPath = String(dirPath) + "/" + String(base);
+                if (!first) out += ",";
+                first = false;
+                out += "{\"name\":\"";
+                out += escapeJson(base);
+                out += "\",\"path\":\"";
+                out += escapeJson(fullPath.c_str());
+                out += "\",\"size\":";
+                out += String(static_cast<unsigned long>(entry.size()));
+                out += "}";
+                count++;
+            }
+            entry.close();
+            entry = dir.openNextFile();
+        }
+        dir.close();
+    };
+
+    appendDir(AppConfig::SD_LOGS_DIR);
+    appendDir(AppConfig::SD_BLACKBOX_DIR);
+
+    out += "]}";
+    _web.send(200, "application/json", out);
+}
+
+void WifiBridge::handleSdDownload() {
+    if (!_sd || !_sd->isMounted()) {
+        _web.send(404, "text/plain", "SD nicht gemountet");
+        return;
+    }
+
+    String path = _web.arg("path");
+    if (!isSafeSdPath(path)) {
+        _web.send(400, "text/plain", "Ungueltiger Dateipfad");
+        return;
+    }
+
+    if (path.startsWith("/logs/")) {
+        _sd->flushLogs();
+    }
+
+    File f = SD.open(path.c_str(), FILE_READ);
+    if (!f || f.isDirectory()) {
+        if (f) f.close();
+        _web.send(404, "text/plain", "Datei nicht gefunden");
+        return;
+    }
+
+    int slash = path.lastIndexOf('/');
+    String fname = (slash >= 0) ? path.substring(slash + 1) : path;
+    _web.sendHeader("Content-Disposition", "attachment; filename=\"" + fname + "\"");
+
+    const char* contentType = path.endsWith(".log") ? "text/plain; charset=utf-8" : "application/octet-stream";
+    _web.streamFile(f, contentType);
+    f.close();
+}
+
+void WifiBridge::handleSdClearLog() {
+    if (_sd && _sd->isMounted()) {
+        _sd->clearDebugLog();
+    }
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleSdRemount() {
+    bool ok = _sd ? _sd->mount() : false;
+    if (_cb.requestUiRefresh) _cb.requestUiRefresh();
+    _web.send(200, "text/plain", ok ? "SD bereit" : (_sd ? _sd->getLastError() : "Fehler"));
+}
+
+void WifiBridge::handleSdFormat() {
+    if (!_sd) {
+        _web.send(500, "text/plain", "SD Manager fehlt");
+        return;
+    }
+    if (_bbl && _bbl->isBusy()) {
+        _web.send(409, "text/plain", "Blackbox Vorgang laeuft");
+        return;
+    }
+    if (_cb.showBanner) {
+        _cb.showBanner("Formatiere FAT32...", "Web-UI Auftrag laeuft...", 0xF59E0Bu);
+    }
+    char err[64] = "";
+    bool ok = _sd->formatFat32(err, sizeof(err));
+    if (_cb.requestUiRefresh) _cb.requestUiRefresh();
+    if (ok) {
+        _web.send(200, "text/plain", "SD erfolgreich als FAT32 formatiert!");
+    } else {
+        _web.send(500, "text/plain", err[0] ? err : "Format fehlgeschlagen");
+    }
+}
+
+void WifiBridge::handleWifiScan() {
+    // Enable AP+STA temporarily if currently in pure AP mode so scanNetworks works cleanly
+    if (_mode == AppConfig::WifiMode::HOTSPOT) {
+        WiFi.mode(WIFI_AP_STA);
+        delay(40);
+    }
+
+    int n = WiFi.scanNetworks(false, false);
+    String out = "[";
+    int added = 0;
+    for (int i = 0; i < n && added < 15; ++i) {
+        String ssid = WiFi.SSID(i);
+        if (ssid.length() == 0) continue;
+        if (added > 0) out += ",";
+        out += "{\"ssid\":\"";
+        out += escapeJson(ssid.c_str());
+        out += "\",\"rssi\":";
+        out += String(WiFi.RSSI(i));
+        out += "}";
+        added++;
+    }
+    out += "]";
+    WiFi.scanDelete();
+
+    if (_mode == AppConfig::WifiMode::HOTSPOT) {
+        WiFi.mode(WIFI_AP);
+    }
+
+    _web.send(200, "application/json", out);
+}
+
+void WifiBridge::handleWifiConfig() {
+    int modeInt = _web.arg("mode").toInt();
+    if (modeInt < 0 || modeInt > 2) {
+        _web.send(400, "text/plain", "Ungueltiger Modus");
+        return;
+    }
+
+    String ssid = _web.arg("ssid");
+    String pass = _web.arg("pass");
+
+    _pendingMode = static_cast<AppConfig::WifiMode>(modeInt);
+    snprintf(_pendingSsid, sizeof(_pendingSsid), "%s", ssid.c_str());
+    snprintf(_pendingPass, sizeof(_pendingPass), "%s", pass.c_str());
+    _pendingModeSwitch = true;
+    _pendingSwitchAtMs = millis() + 350;
+
+    _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleOtaUpload() {
+    HTTPUpload& upload = _web.upload();
+
+    if (upload.status == UPLOAD_FILE_START) {
+        _otaInProgress = true;
+        _otaOk = false;
+        _otaWritten = 0;
+        _otaError[0] = '\0';
+        _lastOtaBannerMs = 0;
+
+        if (_cb.showBanner) {
+            _cb.showBanner("Web-OTA Update", "Empfange Firmware...", 0x38BDF8u);
+        }
+        if (_sd) {
+            _sd->logf("OTA", "Upload gestartet: %s", upload.filename.c_str());
+        }
+
+        String fname = upload.filename;
+        fname.toLowerCase();
+        if (fname.indexOf("merged") >= 0) {
+            snprintf(_otaError, sizeof(_otaError),
+                     "Falscher Dateityp: bitte fieldbuddy-cores3-ota.bin nutzen!");
+            return;
+        }
+
+        if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+            snprintf(_otaError, sizeof(_otaError), "Update.begin fehlgeschlagen: %s", Update.errorString());
+        }
+    } else if (upload.status == UPLOAD_FILE_WRITE) {
+        if (_otaError[0] == '\0') {
+            if (_otaWritten == 0 && upload.currentSize > 0 && upload.buf[0] != 0xE9) {
+                snprintf(_otaError, sizeof(_otaError),
+                         "Ungueltige Datei (bitte fieldbuddy-cores3-ota.bin nutzen)");
+                Update.abort();
+                return;
+            }
+
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+                snprintf(_otaError, sizeof(_otaError), "Flash-Schreibfehler: %s", Update.errorString());
+            } else {
+                _otaWritten += upload.currentSize;
+                uint32_t now = millis();
+                if (_cb.showBanner && (now - _lastOtaBannerMs >= 250)) {
+                    _lastOtaBannerMs = now;
+                    char sub[32];
+                    snprintf(sub, sizeof(sub), "%.1f KB geschrieben", static_cast<float>(_otaWritten) / 1024.0f);
+                    _cb.showBanner("Web-OTA Update", sub, 0x38BDF8u);
+                }
+            }
+        }
+    } else if (upload.status == UPLOAD_FILE_END) {
+        if (_otaError[0] == '\0') {
+            if (Update.end(true)) {
+                _otaOk = true;
+            } else {
+                snprintf(_otaError, sizeof(_otaError), "Update.end fehlgeschlagen: %s", Update.errorString());
+            }
+        }
+        _otaInProgress = false;
+    } else if (upload.status == UPLOAD_FILE_ABORTED) {
+        Update.abort();
+        snprintf(_otaError, sizeof(_otaError), "Upload abgebrochen");
+        _otaInProgress = false;
+        _otaOk = false;
+    }
+}
+
+void WifiBridge::handleOtaComplete() {
+    if (_otaOk) {
+        if (_sd) {
+            _sd->logf("OTA", "Update erfolgreich (%u B), Neustart...", static_cast<unsigned>(_otaWritten));
+            _sd->flushLogs();
+        }
+        _web.sendHeader("Connection", "close");
+        _web.send(200, "text/plain", "OK");
+        if (_cb.showBanner) {
+            _cb.showBanner("OTA erfolgreich!", "Starte CoreS3 neu...", 0x22C55Eu);
+        }
+        delay(600);
+        ESP.restart();
+    } else {
+        _web.sendHeader("Connection", "close");
+        _web.send(400, "text/plain", _otaError[0] ? _otaError : "OTA fehlgeschlagen");
+    }
+}
+
+void WifiBridge::poll() {
+    // Handle deferred Wi-Fi mode switch requested via HTTP so browser receives 200 OK first
+    if (_pendingModeSwitch && static_cast<int32_t>(millis() - _pendingSwitchAtMs) >= 0) {
+        _pendingModeSwitch = false;
+        if (_cb.applyWifiConfig) {
+            _cb.applyWifiConfig(_pendingMode, _pendingSsid, _pendingPass);
+        }
+        return;
+    }
+
+    if (_mode == AppConfig::WifiMode::OFF) {
+        return;
+    }
+
+    // Track STATION DHCP connection state
+    if (_mode == AppConfig::WifiMode::STATION) {
+        const bool connectedNow = (WiFi.status() == WL_CONNECTED);
+        if (connectedNow && !_staConnected) {
+            _staConnected = true;
+            IPAddress ip = WiFi.localIP();
+            snprintf(_ip, sizeof(_ip), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+            startHttpAndMdns();
+            if (_sd) {
+                _sd->logf("WIFI", "WLAN verbunden: %s (%s)", _activeSsid, _ip);
+            }
+            if (_cb.requestUiRefresh) {
+                _cb.requestUiRefresh();
+            }
+        } else if (!connectedNow && _staConnected) {
+            _staConnected = false;
+            _ip[0] = '\0';
+            if (_sd) {
+                _sd->logf("WIFI", "WLAN getrennt (%s), verbinde neu...", _activeSsid);
+            }
+            if (_cb.requestUiRefresh) {
+                _cb.requestUiRefresh();
+            }
+        }
+    }
+
+    if (_webRunning) {
+        _web.handleClient();
+    }
+}

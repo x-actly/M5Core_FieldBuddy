@@ -1,0 +1,130 @@
+#pragma once
+
+#include "blackbox_dl.h"
+#include "ble_bridge.h"
+#include "config.h"
+#include "msp_telemetry.h"
+#include "sd_manager.h"
+#include "usb_cdc_host.h"
+
+#include <WebServer.h>
+#include <WiFi.h>
+#include <functional>
+#include <stdint.h>
+
+struct WifiScanEntry {
+    char ssid[33] = "";
+    int32_t rssi = -100;
+    bool encrypted = true;
+};
+
+struct WifiWebCallbacks {
+    std::function<int32_t()> getBatteryPct;
+    std::function<bool()> isCharging;
+    std::function<bool()> getOtgPower;
+    std::function<bool(bool)> setOtgPower;
+
+    std::function<AppConfig::TelemetrySettings()> getTelemSettings;
+    std::function<void(const AppConfig::TelemetrySettings&)> setTelemSettings;
+
+    std::function<AppConfig::SystemSettings()> getSysSettings;
+    std::function<void(const AppConfig::SystemSettings&)> setSysSettings;
+
+    std::function<bool()> startBlackboxDownload;
+    std::function<void()> cancelBlackbox;
+    std::function<bool()> startBlackboxErase;
+
+    std::function<void()> toggleGpsWarmup;
+    std::function<bool()> isGpsWarmupActive;
+    std::function<uint32_t()> getGpsElapsedSec;
+
+    std::function<int(char*, size_t)> triggerRxBind;
+
+    std::function<void(AppConfig::WifiMode, const char*, const char*)> applyWifiConfig;
+    std::function<const char*()> getSavedStaSsid;
+
+    std::function<void(const char*, const char*, uint32_t)> showBanner;
+    std::function<void()> requestUiRefresh;
+};
+
+class WifiBridge {
+public:
+    WifiBridge() = default;
+
+    void init(UsbCdcHost* usbHost, BleBridge* bleBridge, MspTelemetry* telemetry,
+              SdManager* sdMgr, BlackboxDownloader* blackboxDl,
+              const WifiWebCallbacks& callbacks);
+
+    // Dynamically switch Wi-Fi mode without rebooting (OFF / HOTSPOT / STATION)
+    bool applyMode(AppConfig::WifiMode mode, const char* staSsid = nullptr, const char* staPass = nullptr);
+
+    // Scan nearby Wi-Fi networks for the CoreS3 touchscreen UI (deduplicated & sorted by RSSI)
+    int scanNetworksForUi(WifiScanEntry* outList, int maxCount);
+
+    // Pump HTTP Web-UI server and STA connection state (call from main loop)
+    void poll();
+
+    AppConfig::WifiMode getMode() const { return _mode; }
+    bool isActive() const { return _mode != AppConfig::WifiMode::OFF; }
+    bool isConnected() const { return _webRunning; }
+    bool isConnecting() const { return _mode == AppConfig::WifiMode::STATION && !_staConnected; }
+    bool isOtaInProgress() const { return _otaInProgress; }
+    uint8_t getStationCount() const { return (_mode == AppConfig::WifiMode::HOTSPOT) ? WiFi.softAPgetStationNum() : 0; }
+    const char* getIp() const { return _ip; }
+    const char* getActiveSsid() const { return _activeSsid; }
+
+private:
+    void startHttpAndMdns();
+    void stopAll();
+    void setupWebRoutes();
+
+    void handleRoot();
+    void handleStatusApi();
+    void handleToggleOtg();
+    void handleTelemSettings();
+    void handleSysSettings();
+    void handleBlackboxDownload();
+    void handleBlackboxCancel();
+    void handleBlackboxErase();
+    void handleGpsToggle();
+    void handleRxBind();
+    void handleSdFilesApi();
+    void handleSdDownload();
+    void handleSdClearLog();
+    void handleSdRemount();
+    void handleSdFormat();
+    void handleWifiScan();
+    void handleWifiConfig();
+    void handleOtaComplete();
+    void handleOtaUpload();
+
+    UsbCdcHost* _usb = nullptr;
+    BleBridge* _ble = nullptr;
+    MspTelemetry* _telemetry = nullptr;
+    SdManager* _sd = nullptr;
+    BlackboxDownloader* _bbl = nullptr;
+    WifiWebCallbacks _cb;
+
+    WebServer _web{80};
+    bool _routesRegistered = false;
+    bool _webRunning = false;
+    bool _mdnsRunning = false;
+
+    AppConfig::WifiMode _mode = AppConfig::WifiMode::OFF;
+    bool _staConnected = false;
+    uint32_t _staConnectStartMs = 0;
+
+    bool _otaInProgress = false;
+    bool _otaOk = false;
+    size_t _otaWritten = 0;
+    uint32_t _lastOtaBannerMs = 0;
+    char _otaError[64] = "";
+
+    char _ip[20] = "";
+    char _activeSsid[36] = "";
+    char _pendingSsid[36] = "";
+    char _pendingPass[68] = "";
+    bool _pendingModeSwitch = false;
+    AppConfig::WifiMode _pendingMode = AppConfig::WifiMode::OFF;
+    uint32_t _pendingSwitchAtMs = 0;
+};
