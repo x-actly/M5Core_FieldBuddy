@@ -1099,13 +1099,16 @@ void loop() {
 
     if (fcConnected && !bleConnected && !blackboxDl.isBusy()) {
         const bool onGpsScreen = (currentScreen == UiScreen::GPS_WARMUP);
-        const bool pollGps = gpsWarmupActive || onGpsScreen;
+        const bool webGpsView = wifiWeb.isGpsViewActive(nowMs);
+        const bool pollGps = gpsWarmupActive || onGpsScreen || webGpsView;
+        const bool gpsFocus = onGpsScreen || webGpsView;
         const bool bindFocus = (elrsBindState == ElrsBindState::BINDING);
         mspTelem.pollIdle(usbHost, nowMs,
                           currentScreen == UiScreen::BLACKBOX || wifiWeb.isConnected(),
                           pollGps,
-                          onGpsScreen,
-                          bindFocus);
+                          gpsFocus,
+                          bindFocus,
+                          webGpsView || gpsWarmupActive);
     }
 
     updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);

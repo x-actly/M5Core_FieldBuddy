@@ -336,6 +336,51 @@ input:focus,select:focus{outline:none;border-color:var(--cy)}
 .gps-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px}
 .gps-big{font-size:2.6rem;font-weight:900;line-height:1;letter-spacing:-.02em}
 .gps-big small{font-size:.95rem;font-weight:700;color:var(--mu);margin-left:6px}
+.sat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.sat-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;
+  font-size:.72rem;font-weight:700;background:var(--bg);border:1px solid var(--bd);color:var(--tx);
+}
+.sat-chip b{color:var(--cy)}
+.sat-tbl-wrap{overflow-x:auto;margin-top:8px}
+.sat-tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+.sat-tbl th{
+  text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--mu);padding:7px 8px;border-bottom:1px solid var(--bd);font-weight:700;
+}
+.sat-tbl td{padding:7px 8px;border-bottom:1px solid rgba(30,45,66,.55);vertical-align:middle}
+.sat-tbl tr:last-child td{border-bottom:none}
+.sat-tbl tr.sat-used{background:rgba(34,197,94,.055)}
+.gnss-pill{
+  display:inline-block;min-width:54px;text-align:center;padding:2px 7px;border-radius:6px;
+  font-size:.7rem;font-weight:800;letter-spacing:.03em;border:1px solid var(--bd);
+}
+.g-gps{background:#092538;color:#38BDF8;border-color:#0369A1}
+.g-gal{background:#1F1238;color:#C084FC;border-color:#7E22CE}
+.g-glo{background:#2E1C07;color:#FBBF24;border-color:#B45309}
+.g-bds{background:#082D19;color:#4ADE80;border-color:#15803D}
+.g-qzss{background:#0E1E3B;color:#60A5FA;border-color:#1D4ED8}
+.g-sbas{background:#151E2B;color:#94A3B8;border-color:#334155}
+.sat-id{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--tx)}
+.snr-cell{display:flex;align-items:center;gap:8px;min-width:120px}
+.snr-track{flex:1;height:10px;background:#05080D;border:1px solid var(--bd);border-radius:99px;overflow:hidden}
+.snr-bar{height:100%;border-radius:99px;transition:width .25s ease}
+.snr-val{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;font-weight:700;min-width:48px;text-align:right;color:var(--tx)}
+.sat-st{
+  display:inline-block;padding:2px 7px;border-radius:99px;font-size:.7rem;font-weight:700;white-space:nowrap;
+  border:1px solid var(--bd);background:var(--bg);color:var(--mu);
+}
+.sat-st.used{background:var(--gn-dk);border-color:var(--gn);color:var(--gn)}
+.sat-st.lock{background:#0B2B38;border-color:var(--cy);color:var(--ice)}
+.sat-st.acq{background:var(--am-dk);border-color:var(--am);color:var(--am)}
+.sat-st.bad{background:var(--rd-dk);border-color:var(--rd);color:var(--rd)}
+.sat-empty{padding:16px 8px;text-align:center;color:var(--mu);font-size:.84rem;line-height:1.5}
+@media (max-width:600px){
+  .sat-tbl th,.sat-tbl td{padding:6px 5px;font-size:.76rem}
+  .gnss-pill{min-width:42px;padding:2px 5px;font-size:.66rem}
+  .snr-cell{min-width:95px;gap:5px}
+  .snr-val{min-width:36px;font-size:.72rem}
+}
 
 /* Desktop Footer Status Bar */
 .statusbar{
@@ -588,8 +633,8 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
       <section id="view-gps" class="view">
         <div class="page-head">
           <div>
-            <h1>GPS Warm-Up</h1>
-            <p>Satelliten vor dem Flug am Boden vorwärmen (läuft auch im Hintergrund weiter)</p>
+            <h1>GPS Warm-Up &amp; Satelliten</h1>
+            <p>Satelliten vor dem Flug vorwärmen &amp; Signalstärken (C/N0) wie in Betaflight prüfen</p>
           </div>
           <span id="gpsFixBadge" class="chip">Pausiert</span>
         </div>
@@ -608,6 +653,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
               <div class="pbar-lbl"><span>Lock-Fortschritt (Ziel: 12 Sats)</span><span id="gpsPctLbl">0 / 12</span></div>
               <div class="pbar-bg"><div id="gpsBar" class="pbar-fill cy"></div></div>
             </div>
+            <div id="gpsConstStrip" class="sat-chips"></div>
             <div class="actions">
               <button id="btnGpsToggle" class="btn gn" onclick="gpsToggle()">Warm-Up starten</button>
               <button id="btnGpsOtg" class="btn" onclick="toggleOtg()">5V OTG umschalten</button>
@@ -615,13 +661,40 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
           </div>
 
           <div class="card">
-            <div class="card-h">GPS Telemetrie</div>
+            <div class="card-h">GPS Telemetrie &amp; Position</div>
             <div class="kv"><span class="k">Fix Status</span><span id="gpsFixTxt" class="v">-</span></div>
+            <div class="kv"><span class="k">Position (Lat / Lon)</span><span id="gpsPos" class="v" style="font-family:ui-monospace,Consolas,monospace;font-size:.8rem">--</span></div>
             <div class="kv"><span class="k">HDOP Genauigkeit</span><span id="gpsHdop" class="v">--</span></div>
             <div class="kv"><span class="k">Höhe (ab 3D Fix)</span><span id="gpsAlt" class="v">--</span></div>
-            <div class="kv"><span class="k">GPS Pakete</span><span id="gpsPkt" class="v">0</span></div>
+            <div class="kv"><span class="k">Speed / Kurs</span><span id="gpsSpd" class="v">--</span></div>
+            <div class="kv"><span class="k">Pakete / Fehler / TO</span><span id="gpsPkt" class="v">0</span></div>
             <div class="kv"><span class="k">Warm-Up Laufzeit</span><span id="gpsTime" class="v">00:00</span></div>
             <div class="kv"><span class="k">FC Temperatur</span><span id="gpsFcTemp" class="v">-- &deg;C</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <span>Satelliten-Signalstärke (GNSS / C/N0)</span>
+            <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span id="gpsAvgSnr" class="chip" style="font-size:.72rem">&Oslash; -- dBHz</span>
+              <span id="gpsSatCountBadge" class="chip cy" style="font-size:.72rem">0 sichtbar</span>
+            </span>
+          </div>
+          <div class="sat-tbl-wrap">
+            <table class="sat-tbl">
+              <thead>
+                <tr>
+                  <th>GNSS</th>
+                  <th>Sat ID</th>
+                  <th>Signalstärke (dBHz)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="gpsSatBody">
+                <tr><td colspan="4" class="sat-empty">Öffne diesen Tab bei verbundenem FC, um die Satelliten-Liste live zu laden.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -900,7 +973,10 @@ function showToast(msg, type){
   toastTimer = setTimeout(() => { t.className = 'toast'; }, 3200);
 }
 
+let activeTab = 'bridge';
+
 function goTab(tab){
+  activeTab = tab;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   const target = $('view-' + tab);
   if(target) target.classList.add('active');
@@ -914,6 +990,7 @@ function goTab(tab){
   });
 
   if(tab === 'sd' || tab === 'blackbox') loadSdFiles();
+  if(tab === 'gps') refreshGpsSats();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
@@ -1440,6 +1517,128 @@ async function refresh(){
       $('staSsid').value = s.savedSsid;
       ssidInit = true;
     }
+    if(activeTab === 'gps') refreshGpsSats();
+  }catch(e){}
+}
+
+const GNSS_INFO = {
+  0: { name:'GPS',     cls:'g-gps'  },
+  1: { name:'SBAS',    cls:'g-sbas' },
+  2: { name:'Galileo', cls:'g-gal'  },
+  3: { name:'BeiDou',  cls:'g-bds'  },
+  4: { name:'IMES',    cls:'g-sbas' },
+  5: { name:'QZSS',    cls:'g-qzss' },
+  6: { name:'GLONASS', cls:'g-glo'  }
+};
+
+function resolveGnss(g, svid){
+  if(GNSS_INFO[g]) return GNSS_INFO[g];
+  if(svid >= 1 && svid <= 32)   return GNSS_INFO[0];
+  if(svid >= 65 && svid <= 96)  return GNSS_INFO[6];
+  if(svid >= 120 && svid <= 158) return GNSS_INFO[1];
+  if(svid >= 193 && svid <= 197) return GNSS_INFO[5];
+  if(svid >= 211 && svid <= 246) return GNSS_INFO[2];
+  return { name:'CH ' + g, cls:'g-sbas' };
+}
+
+function decodeSatQuality(q){
+  const ind = q & 0x07;
+  const used = (q & 0x08) !== 0;
+  const health = (q >> 4) & 0x03;
+  if(health === 2) return { txt:'Unhealthy', cls:'bad', used };
+  if(used)         return { txt:'Im Fix',    cls:'used', used:true };
+  if(ind >= 4)     return { txt:'Lock',      cls:'lock', used:false };
+  if(ind >= 2)     return { txt:'Erfasst',   cls:'acq',  used:false };
+  if(ind === 1)    return { txt:'Suche',     cls:'',     used:false };
+  return { txt:'Kein Sig.', cls:'', used:false };
+}
+
+function snrColor(cno){
+  if(cno >= 35) return 'linear-gradient(90deg,#16A34A,#4ADE80)';
+  if(cno >= 25) return 'linear-gradient(90deg,#0284C7,#38BDF8)';
+  if(cno >= 15) return 'linear-gradient(90deg,#D97706,#FBBF24)';
+  return '#475569';
+}
+
+async function refreshGpsSats(){
+  try{
+    const r = await fetch('/api/gps/sats');
+    const d = await r.json();
+
+    // Extended telemetry fields
+    const hasFix = d.fc && d.valid && d.fix >= 1 && d.sats >= 4;
+    $('gpsPos').textContent = hasFix ? (d.lat.toFixed(6) + '°, ' + d.lon.toFixed(6) + '°') : '--';
+    $('gpsSpd').textContent = hasFix ? (d.speed.toFixed(1) + ' m/s · ' + Math.round(d.course) + '°') : '--';
+    $('gpsPkt').textContent = d.pkt + ' · Err ' + d.err + ' · TO ' + d.to;
+
+    const hdEl = $('gpsHdop');
+    if(d.fc && d.hdop > 0){
+      const hv = d.hdop / 100;
+      hdEl.textContent = hv.toFixed(2);
+      hdEl.className = 'v ' + (hv <= 1.5 ? 'c-ok' : (hv <= 2.5 ? 'c-cy' : 'c-am'));
+    }else{
+      hdEl.textContent = '--';
+      hdEl.className = 'v';
+    }
+
+    const body = $('gpsSatBody');
+    const strip = $('gpsConstStrip');
+    const cntBadge = $('gpsSatCountBadge');
+    const avgBadge = $('gpsAvgSnr');
+
+    if(!d.fc){
+      strip.innerHTML = '';
+      cntBadge.textContent = 'Kein FC';
+      cntBadge.className = 'chip warn';
+      avgBadge.textContent = 'Ø -- dBHz';
+      body.innerHTML = '<tr><td colspan="4" class="sat-empty">Kein Flight Controller per USB-C verbunden.</td></tr>';
+      return;
+    }
+
+    const list = Array.isArray(d.list) ? d.list.slice() : [];
+    if(!d.svValid || list.length === 0){
+      strip.innerHTML = '';
+      cntBadge.textContent = '0 sichtbar';
+      cntBadge.className = 'chip';
+      avgBadge.textContent = 'Ø -- dBHz';
+      body.innerHTML = '<tr><td colspan="4" class="sat-empty">Warte auf Einzel-Satelliten-Daten (<code>MSP_GPSSVINFO</code>)...<br>Tipp: Im Freien oder am Fenster testen &ndash; ohne LiPo ggf. <strong>5V OTG</strong> einschalten.</td></tr>';
+      return;
+    }
+
+    // Sort: used in fix first, then highest C/N0 signal strength, then sat ID
+    list.sort((a, b) => {
+      const ua = (a.q & 0x08) ? 1 : 0;
+      const ub = (b.q & 0x08) ? 1 : 0;
+      if(ub !== ua) return ub - ua;
+      if(b.c !== a.c) return b.c - a.c;
+      return a.id - b.id;
+    });
+
+    const byConst = {};
+    let usedCount = 0, snrSum = 0, snrCnt = 0;
+    const rowsHtml = list.map(sat => {
+      const gnss = resolveGnss(sat.g, sat.id);
+      const q = decodeSatQuality(sat.q);
+      byConst[gnss.name] = (byConst[gnss.name] || 0) + 1;
+      if(q.used) usedCount++;
+      if(sat.c > 0){ snrSum += sat.c; snrCnt++; }
+      const pct = Math.min(100, Math.round((sat.c / 55) * 100));
+      return '<tr class="' + (q.used ? 'sat-used' : '') + '">' +
+        '<td><span class="gnss-pill ' + gnss.cls + '">' + esc(gnss.name) + '</span></td>' +
+        '<td class="sat-id">#' + String(sat.id).padStart(2, '0') + '</td>' +
+        '<td><div class="snr-cell"><div class="snr-track"><div class="snr-bar" style="width:' + pct + '%;background:' + snrColor(sat.c) + '"></div></div><span class="snr-val">' + sat.c + ' dB</span></div></td>' +
+        '<td><span class="sat-st ' + q.cls + '">' + q.txt + '</span></td>' +
+      '</tr>';
+    }).join('');
+
+    body.innerHTML = rowsHtml;
+    cntBadge.textContent = list.length + ' sichtbar · ' + usedCount + ' im Fix';
+    cntBadge.className = 'chip ' + (usedCount >= 6 ? 'ok' : 'cy');
+    avgBadge.textContent = 'Ø ' + (snrCnt > 0 ? Math.round(snrSum / snrCnt) : 0) + ' dBHz';
+
+    strip.innerHTML = Object.keys(byConst).map(k =>
+      '<span class="sat-chip">' + esc(k) + ' <b>' + byConst[k] + '</b></span>'
+    ).join('');
   }catch(e){}
 }
 

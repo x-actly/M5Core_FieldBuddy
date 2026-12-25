@@ -7,7 +7,7 @@
 A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compatible with Betaflight / MSP).
 
 [![Live Web-Flasher & Interactive Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.12.2-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.13.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
@@ -34,7 +34,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 | **Bridge (Home Screen)** | Plug in your quad via USB-C and immediately see Betaflight version, board target, MCU chip, and live stats (FC temperature, LiPo voltage, CPU load, traffic). Connect your phone via Bluetooth to **`FieldBuddy`** — no cables hanging off your phone. |
 | **One-Tap ELRS Bind** | Hit **`ELRS BIND`** right on the home screen to put SPI-ELRS or serial CRSF/ELRS receivers straight into bind mode (via official `MSP2_BETAFLIGHT_BIND`, no CLI or FC reboot needed) — with **live bind confirmation** once the radio link comes up. |
 | **5V OTG Power** | No LiPo plugged into the quad yet? Toggle **`5V OTG OUT`** to power the flight controller directly from the CoreS3 battery. Always boots **OFF** and blocks itself if external 5V is detected. |
-| **GPS Warm-Up** | Lock satellites before your flight pack or VTX heats up. Tracks live and peak satellite counts (`Max`), HDOP, packets, altitude (only once a real 3D fix is locked), timer, and FC temperature — and keeps running in the background when you return to Bridge. |
+| **GPS Warm-Up** | Lock satellites before your flight pack or VTX heats up. Tracks live and peak satellite counts (`Max`), HDOP, packets, altitude (only once a real 3D fix is locked), timer, and FC temperature — and keeps running in the background when you return to Bridge. In the **Web UI**, view a full **Betaflight-style satellite breakdown** (`MSP_GPSSVINFO`) with GNSS constellation badges (`GPS`, `Galileo`, `GLONASS`, `BeiDou`), per-satellite C/N0 signal bars (dBHz), lock/used status, coordinates, speed, and packet error stats. |
 | **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/BF_XXXX.BBL` without ever overwriting earlier flights, while keeping live FC temperature on screen. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
 | **Desktop & Mobile Web UI** | Switch Wi-Fi live without rebooting: **OFF** (max battery), **Hotspot** (`FieldBuddy` / `fieldbuddy` → `http://192.168.4.1`), or **Join Wi-Fi** (scan & enter password right on the CoreS3 touchscreen → `http://fieldbuddy.local`). Mirrors every touchscreen control plus file downloads and wireless **Web-OTA** firmware updates. |
 | **MicroSD & Debug Logs** | Automatic SPI clock fallback, on-device **FAT32 formatting** (with confirmation prompt), and optional `/logs/bridge.log` for troubleshooting. |
@@ -63,7 +63,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 Once FieldBuddy is installed, you don't even need a USB cable for future updates:
 1. On the CoreS3, open **Menu → System → Wi-Fi Web-UI** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
-3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.12.2.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.13.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
 
 ---
 

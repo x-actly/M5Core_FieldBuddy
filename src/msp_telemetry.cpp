@@ -17,6 +17,7 @@ constexpr uint16_t MSP_RAW_GPS           = 106;
 constexpr uint16_t MSP_ANALOG            = 110;
 constexpr uint16_t MSP_BATTERY_STATE     = 130;
 constexpr uint16_t MSP_STATUS_EX         = 150;
+constexpr uint16_t MSP_GPSSVINFO         = 164;
 constexpr uint16_t MSP_GPSSTATISTICS     = 166;
 constexpr uint16_t MSP2_BETAFLIGHT_BIND  = 0x3000;
 constexpr uint16_t MSP2_MCU_INFO         = 0x300C;
@@ -103,13 +104,24 @@ void MspTelemetry::reset() {
     _gpsFixType = 0;
     _gpsNumSat = 0;
     _gpsMaxSat = 0;
+    _gpsLatE7 = 0;
+    _gpsLonE7 = 0;
     _gpsAltM = 0;
+    _gpsSpeedCmS = 0;
+    _gpsCourseDeg10 = 0;
     _gpsHdopX100 = 0;
+    _gpsLastMsgDtMs = 0;
+    _gpsErrors = 0;
+    _gpsTimeouts = 0;
     _gpsPackets = 0;
     _hasGps = false;
     _lastGpsMs = 0;
     _hasGpsStats = false;
     _lastGpsStatsMs = 0;
+
+    _gpsSatCount = 0;
+    _hasGpsSvInfo = false;
+    _lastGpsSvMs = 0;
 
     _lastPollMs = 0;
     _pollStep = 0;
@@ -128,6 +140,7 @@ bool MspTelemetry::isTrackedCmd(uint16_t cmd) {
            cmd == MSP_VTX_CONFIG ||
            cmd == MSP_DATAFLASH_SUMMARY ||
            cmd == MSP_RAW_GPS ||
+           cmd == MSP_GPSSVINFO ||
            cmd == MSP_GPSSTATISTICS;
 }
 
@@ -219,6 +232,10 @@ bool MspTelemetry::hasGpsStats(uint32_t nowMs) const {
     return _hasGpsStats && (nowMs - _lastGpsStatsMs <= GPS_STALE_MS);
 }
 
+bool MspTelemetry::hasValidGpsSvInfo(uint32_t nowMs) const {
+    return _hasGpsSvInfo && (nowMs - _lastGpsSvMs <= GPS_STALE_MS);
+}
+
 void MspTelemetry::requestFlashSummary(UsbCdcHost& usb) {
     if (!usb.isConnected()) {
         return;
@@ -242,7 +259,8 @@ void MspTelemetry::updateFromStatusPayload(const uint8_t* payload, uint16_t len)
 }
 
 void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso,
-                            bool requestGpsAlso, bool gpsFocus, bool bindFocus) {
+                            bool requestGpsAlso, bool gpsFocus, bool bindFocus,
+                            bool requestSvInfo) {
     if (!usb.isConnected()) {
         return;
     }
@@ -264,7 +282,7 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
         return;
     }
 
-    const uint32_t pollInterval = bindFocus ? 250UL : IDLE_POLL_MS;
+    const uint32_t pollInterval = bindFocus ? 250UL : (requestSvInfo ? 340UL : IDLE_POLL_MS);
     if (nowMs - _lastPollMs < pollInterval) {
         return;
     }
@@ -282,16 +300,19 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
     }
 
     if (gpsFocus) {
-        // Dedicated fast polling when actively viewing GPS Warm-Up screen
-        switch (_pollStep % 4) {
+        // Dedicated fast polling when viewing GPS Warm-Up screen or Web-UI GPS satellite table
+        switch (_pollStep % 5) {
             case 0:
-            case 2:
+            case 3:
                 sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_GPS));
                 break;
             case 1:
+                sendMspV1(usb, static_cast<uint8_t>(requestSvInfo ? MSP_GPSSVINFO : MSP_GPSSTATISTICS));
+                break;
+            case 2:
                 sendMspV1(usb, static_cast<uint8_t>(MSP_GPSSTATISTICS));
                 break;
-            case 3:
+            case 4:
                 sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
                 break;
         }
@@ -512,6 +533,9 @@ void MspTelemetry::handleFrame(uint16_t cmd, const uint8_t* payload, uint16_t le
             break;
         case MSP_RAW_GPS:
             parseRawGps(payload, len);
+            break;
+        case MSP_GPSSVINFO:
+            parseGpsSvInfo(payload, len);
             break;
         case MSP_GPSSTATISTICS:
             parseGpsStats(payload, len);
@@ -747,6 +771,10 @@ void MspTelemetry::parseDataflashSummary(const uint8_t* payload, uint16_t len) {
 }
 
 void MspTelemetry::parseRawGps(const uint8_t* payload, uint16_t len) {
+    // MSP_RAW_GPS (106):
+    // [0] fixType, [1] numSat, [2..5] lat(i32*1e7), [6..9] lon(i32*1e7),
+    // [10..11] alt(i16 m), [12..13] speed(u16 cm/s), [14..15] groundCourse(u16 0.1 deg),
+    // optional [16..17] pdop, [18..19] hdop, [20..21] vdop
     if (len < 16) {
         return;
     }
@@ -757,9 +785,17 @@ void MspTelemetry::parseRawGps(const uint8_t* payload, uint16_t len) {
     }
 
     if (_gpsFixType >= 1 && _gpsNumSat >= 4) {
-        _gpsAltM = static_cast<int16_t>(readU16Le(payload + 10));
+        _gpsLatE7       = static_cast<int32_t>(readU32Le(payload + 2));
+        _gpsLonE7       = static_cast<int32_t>(readU32Le(payload + 6));
+        _gpsAltM        = static_cast<int16_t>(readU16Le(payload + 10));
+        _gpsSpeedCmS    = readU16Le(payload + 12);
+        _gpsCourseDeg10 = readU16Le(payload + 14);
     } else {
-        _gpsAltM = 0;
+        _gpsLatE7       = 0;
+        _gpsLonE7       = 0;
+        _gpsAltM        = 0;
+        _gpsSpeedCmS    = 0;
+        _gpsCourseDeg10 = 0;
     }
 
     // Betaflight 4.5+/2026 appends pdop(16..17), hdop(18..19), vdop(20..21)
@@ -779,13 +815,49 @@ void MspTelemetry::parseRawGps(const uint8_t* payload, uint16_t len) {
     _lastGpsMs = millis();
 }
 
+void MspTelemetry::parseGpsSvInfo(const uint8_t* payload, uint16_t len) {
+    // MSP_GPSSVINFO (164): [u8 numCh, numCh * (u8 chn, u8 svid, u8 quality, u8 cno)]
+    if (len < 1) {
+        return;
+    }
+    const uint8_t reported = payload[0];
+    const uint16_t maxByLen = static_cast<uint16_t>((len - 1) / 4);
+    uint8_t count = (reported < maxByLen) ? reported : static_cast<uint8_t>(maxByLen);
+    if (count > MAX_GPS_SATS) {
+        count = MAX_GPS_SATS;
+    }
+
+    uint8_t outIdx = 0;
+    for (uint8_t i = 0; i < count; ++i) {
+        const uint8_t* rec = payload + 1 + (i * 4);
+        const uint8_t chn     = rec[0];
+        const uint8_t svid    = rec[1];
+        const uint8_t quality = rec[2];
+        const uint8_t cno     = rec[3];
+        if (svid == 0 && cno == 0 && quality == 0) {
+            continue;
+        }
+        _gpsSats[outIdx].chn     = chn;
+        _gpsSats[outIdx].svid    = svid;
+        _gpsSats[outIdx].quality = quality;
+        _gpsSats[outIdx].cno     = cno;
+        outIdx++;
+    }
+    _gpsSatCount = outIdx;
+    _hasGpsSvInfo = true;
+    _lastGpsSvMs = millis();
+}
+
 void MspTelemetry::parseGpsStats(const uint8_t* payload, uint16_t len) {
-    // MSP_GPSSTATISTICS: lastMsgDt(u16), errors(u32), timeouts(u32), packetCount(u32), hdop(u16)
+    // MSP_GPSSTATISTICS (166): lastMsgDt(u16), errors(u32), timeouts(u32), packetCount(u32), hdop(u16)
     if (len < 16) {
         return;
     }
-    _gpsPackets = readU32Le(payload + 10);
-    uint16_t hdop = readU16Le(payload + 14);
+    _gpsLastMsgDtMs = readU16Le(payload + 0);
+    _gpsErrors      = readU32Le(payload + 2);
+    _gpsTimeouts    = readU32Le(payload + 6);
+    _gpsPackets     = readU32Le(payload + 10);
+    uint16_t hdop   = readU16Le(payload + 14);
     if (hdop > 0 && hdop < 9999) {
         _gpsHdopX100 = hdop;
     }

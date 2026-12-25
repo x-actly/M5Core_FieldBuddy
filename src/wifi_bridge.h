@@ -76,6 +76,9 @@ public:
     bool isConnected() const { return _webRunning; }
     bool isConnecting() const { return _mode == AppConfig::WifiMode::STATION && !_staConnected; }
     bool isOtaInProgress() const { return _otaInProgress; }
+    bool isGpsViewActive(uint32_t nowMs) const {
+        return _gpsViewUntilMs != 0 && static_cast<int32_t>(_gpsViewUntilMs - nowMs) > 0;
+    }
     uint8_t getStationCount() const { return (_mode == AppConfig::WifiMode::HOTSPOT) ? WiFi.softAPgetStationNum() : 0; }
     const char* getIp() const { return _ip; }
     const char* getActiveSsid() const { return _activeSsid; }
@@ -94,6 +97,7 @@ private:
     void handleBlackboxCancel();
     void handleBlackboxErase();
     void handleGpsToggle();
+    void handleGpsSatsApi();
     void handleRxBind();
     void handleSdFilesApi();
     void handleSdDownload();
@@ -116,6 +120,7 @@ private:
     bool _routesRegistered = false;
     bool _webRunning = false;
     bool _mdnsRunning = false;
+    uint32_t _gpsViewUntilMs = 0;
 
     AppConfig::WifiMode _mode = AppConfig::WifiMode::OFF;
     bool _staConnected = false;

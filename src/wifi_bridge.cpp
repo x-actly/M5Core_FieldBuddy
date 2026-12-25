@@ -239,6 +239,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/blackbox/cancel", HTTP_POST, [this]() { handleBlackboxCancel(); });
     _web.on("/api/blackbox/erase", HTTP_POST, [this]() { handleBlackboxErase(); });
     _web.on("/api/gps/toggle", HTTP_POST, [this]() { handleGpsToggle(); });
+    _web.on("/api/gps/sats", HTTP_GET, [this]() { handleGpsSatsApi(); });
     _web.on("/api/rx/bind", HTTP_POST, [this]() { handleRxBind(); });
     _web.on("/api/sd/files", HTTP_GET, [this]() { handleSdFilesApi(); });
     _web.on("/api/sd/download", HTTP_GET, [this]() { handleSdDownload(); });
@@ -478,6 +479,86 @@ void WifiBridge::handleBlackboxErase() {
 void WifiBridge::handleGpsToggle() {
     if (_cb.toggleGpsWarmup) _cb.toggleGpsWarmup();
     _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleGpsSatsApi() {
+    const uint32_t nowMs = millis();
+    _gpsViewUntilMs = nowMs + 6000UL;
+
+    const bool fcConn   = _usb && _usb->isConnected();
+    const bool gpsValid = fcConn && _telemetry && _telemetry->hasValidGps(nowMs);
+    const bool stValid  = fcConn && _telemetry && _telemetry->hasGpsStats(nowMs);
+    const bool svValid  = fcConn && _telemetry && _telemetry->hasValidGpsSvInfo(nowMs);
+
+    const uint8_t fix     = gpsValid ? _telemetry->getGpsFixType() : 0;
+    const uint8_t sats    = gpsValid ? _telemetry->getGpsNumSat() : 0;
+    const uint8_t maxSat  = (_telemetry && fcConn) ? _telemetry->getGpsMaxSat() : 0;
+    const double lat      = (gpsValid && fix >= 1 && sats >= 4)
+                                ? (static_cast<double>(_telemetry->getGpsLatE7()) / 10000000.0)
+                                : 0.0;
+    const double lon      = (gpsValid && fix >= 1 && sats >= 4)
+                                ? (static_cast<double>(_telemetry->getGpsLonE7()) / 10000000.0)
+                                : 0.0;
+    const int16_t alt     = gpsValid ? _telemetry->getGpsAltM() : 0;
+    const float speedMs   = (gpsValid && fix >= 1 && sats >= 4)
+                                ? (static_cast<float>(_telemetry->getGpsSpeedCmS()) * 0.01f)
+                                : 0.0f;
+    const float courseDeg = (gpsValid && fix >= 1 && sats >= 4)
+                                ? (static_cast<float>(_telemetry->getGpsCourseDeg10()) * 0.1f)
+                                : 0.0f;
+    const uint16_t hdop   = (gpsValid || stValid) ? _telemetry->getGpsHdopX100() : 0;
+    const uint32_t pkt    = stValid ? _telemetry->getGpsPacketCount() : 0;
+    const uint32_t err    = stValid ? _telemetry->getGpsErrors() : 0;
+    const uint32_t to     = stValid ? _telemetry->getGpsTimeouts() : 0;
+    const uint16_t dt     = stValid ? _telemetry->getGpsLastMsgDtMs() : 0;
+
+    String out;
+    out.reserve(1280);
+
+    char hdr[320];
+    snprintf(
+        hdr,
+        sizeof(hdr),
+        "{\"fc\":%s,\"valid\":%s,\"fix\":%u,\"sats\":%u,\"maxSat\":%u,"
+        "\"lat\":%.7f,\"lon\":%.7f,\"alt\":%d,\"speed\":%.1f,\"course\":%.1f,"
+        "\"hdop\":%u,\"pkt\":%lu,\"err\":%lu,\"to\":%lu,\"dt\":%u,"
+        "\"svValid\":%s,\"list\":[",
+        fcConn ? "true" : "false",
+        gpsValid ? "true" : "false",
+        static_cast<unsigned>(fix),
+        static_cast<unsigned>(sats),
+        static_cast<unsigned>(maxSat),
+        lat,
+        lon,
+        static_cast<int>(alt),
+        speedMs,
+        courseDeg,
+        static_cast<unsigned>(hdop),
+        static_cast<unsigned long>(pkt),
+        static_cast<unsigned long>(err),
+        static_cast<unsigned long>(to),
+        static_cast<unsigned>(dt),
+        svValid ? "true" : "false"
+    );
+    out += hdr;
+
+    if (svValid) {
+        const uint8_t cnt = _telemetry->getGpsSatCount();
+        const GpsSatInfo* list = _telemetry->getGpsSats();
+        char item[48];
+        for (uint8_t i = 0; i < cnt; ++i) {
+            if (i > 0) out += ',';
+            snprintf(item, sizeof(item), "{\"g\":%u,\"id\":%u,\"q\":%u,\"c\":%u}",
+                     static_cast<unsigned>(list[i].chn),
+                     static_cast<unsigned>(list[i].svid),
+                     static_cast<unsigned>(list[i].quality),
+                     static_cast<unsigned>(list[i].cno));
+            out += item;
+        }
+    }
+    out += "]}";
+
+    _web.send(200, "application/json", out);
 }
 
 void WifiBridge::handleRxBind() {

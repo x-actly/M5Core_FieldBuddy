@@ -12,8 +12,17 @@ enum class RxBindResult : uint8_t {
     UNSUPPORTED,
 };
 
+struct GpsSatInfo {
+    uint8_t chn;     // GNSS ID (0=GPS,1=SBAS,2=Galileo,3=BeiDou,4=IMES,5=QZSS,6=GLONASS) or channel
+    uint8_t svid;    // Satellite ID (PRN)
+    uint8_t quality; // Betaflight quality bitfield (bits0..2=ind, bit3=svUsed, bits4..5=health)
+    uint8_t cno;     // Carrier-to-noise ratio (dBHz)
+};
+
 class MspTelemetry {
 public:
+    static constexpr uint8_t MAX_GPS_SATS = 32;
+
     MspTelemetry() = default;
 
     void reset();
@@ -23,7 +32,8 @@ public:
 
     // Gently poll telemetry ONLY when FC is connected and no Betaflight client / Blackbox DL is active
     void pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso = false,
-                  bool requestGpsAlso = false, bool gpsFocus = false, bool bindFocus = false);
+                  bool requestGpsAlso = false, bool gpsFocus = false, bool bindFocus = false,
+                  bool requestSvInfo = false);
 
     // Send an immediate MSP_DATAFLASH_SUMMARY (70) request
     void requestFlashSummary(UsbCdcHost& usb);
@@ -75,16 +85,27 @@ public:
     uint32_t getFlashTotalBytes() const { return _flashTotalBytes; }
     uint32_t getFlashUsedBytes() const { return _flashUsedBytes; }
 
-    // GPS Warm-Up telemetry (from MSP_RAW_GPS & MSP_GPSSTATISTICS)
+    // GPS Warm-Up telemetry (from MSP_RAW_GPS, MSP_GPSSVINFO & MSP_GPSSTATISTICS)
     bool hasValidGps(uint32_t nowMs) const;
     uint8_t getGpsFixType() const { return _gpsFixType; }   // 0=no fix, 1+=valid fix
     uint8_t getGpsNumSat() const { return _gpsNumSat; }
     uint8_t getGpsMaxSat() const { return _gpsMaxSat; }
     void resetGpsMaxSat() { _gpsMaxSat = _gpsNumSat; }
+    int32_t getGpsLatE7() const { return _gpsLatE7; }
+    int32_t getGpsLonE7() const { return _gpsLonE7; }
     int16_t getGpsAltM() const { return _gpsAltM; }
+    uint16_t getGpsSpeedCmS() const { return _gpsSpeedCmS; }
+    uint16_t getGpsCourseDeg10() const { return _gpsCourseDeg10; }
     uint16_t getGpsHdopX100() const { return _gpsHdopX100; } // e.g. 125 = 1.25
+    uint16_t getGpsLastMsgDtMs() const { return _gpsLastMsgDtMs; }
+    uint32_t getGpsErrors() const { return _gpsErrors; }
+    uint32_t getGpsTimeouts() const { return _gpsTimeouts; }
     uint32_t getGpsPacketCount() const { return _gpsPackets; }
     bool hasGpsStats(uint32_t nowMs) const;
+
+    bool hasValidGpsSvInfo(uint32_t nowMs) const;
+    uint8_t getGpsSatCount() const { return _gpsSatCount; }
+    const GpsSatInfo* getGpsSats() const { return _gpsSats; }
 
 private:
     enum class ParseState : uint8_t {
@@ -123,6 +144,7 @@ private:
     void parseVtxConfig(const uint8_t* payload, uint16_t len);
     void parseDataflashSummary(const uint8_t* payload, uint16_t len);
     void parseRawGps(const uint8_t* payload, uint16_t len);
+    void parseGpsSvInfo(const uint8_t* payload, uint16_t len);
     void parseGpsStats(const uint8_t* payload, uint16_t len);
 
     ParseState _state = ParseState::IDLE;
@@ -131,7 +153,7 @@ private:
     uint16_t _idx = 0;
     uint8_t _crc = 0;
     bool _v2Error = false;
-    uint8_t _payload[128] = {};
+    uint8_t _payload[256] = {};
     RxBindResult _rxBindResult = RxBindResult::NONE;
 
     // FC identity
@@ -179,13 +201,25 @@ private:
     uint8_t _gpsFixType = 0;
     uint8_t _gpsNumSat = 0;
     uint8_t _gpsMaxSat = 0;
+    int32_t _gpsLatE7 = 0;
+    int32_t _gpsLonE7 = 0;
     int16_t _gpsAltM = 0;
+    uint16_t _gpsSpeedCmS = 0;
+    uint16_t _gpsCourseDeg10 = 0;
     uint16_t _gpsHdopX100 = 0;
+    uint16_t _gpsLastMsgDtMs = 0;
+    uint32_t _gpsErrors = 0;
+    uint32_t _gpsTimeouts = 0;
     uint32_t _gpsPackets = 0;
     bool _hasGps = false;
     uint32_t _lastGpsMs = 0;
     bool _hasGpsStats = false;
     uint32_t _lastGpsStatsMs = 0;
+
+    GpsSatInfo _gpsSats[MAX_GPS_SATS] = {};
+    uint8_t _gpsSatCount = 0;
+    bool _hasGpsSvInfo = false;
+    uint32_t _lastGpsSvMs = 0;
 
     uint32_t _lastPollMs = 0;
     uint8_t _pollStep = 0;
