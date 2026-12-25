@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.12.0";
+constexpr const char* FW_VERSION = "2.12.1";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {
@@ -40,7 +40,7 @@ struct TelemetrySettings {
 struct SystemSettings {
     Language language        = Language::DE;
     WifiMode wifiMode        = WifiMode::OFF;
-    uint16_t eyesIdleSec     = 10;   // 0 (OFF), 10, 30, 60 seconds
+    uint16_t eyesIdleSec     = 30;   // 0 (OFF), 10, 30, 60 seconds
     uint8_t  sleepTimeoutMin = 3;    // 0 (OFF), 3, 5, 10 minutes (Snooze power-saving mode)
     bool     sdDebugLog      = true;
     uint8_t  brightness      = 160;  // 80, 160, 230

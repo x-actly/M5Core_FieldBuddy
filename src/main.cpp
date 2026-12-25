@@ -424,10 +424,10 @@ void loadPreferences() {
     const uint32_t lastSeedCrc = prefs.getULong("f_crc", 0);
     const bool hadSavedLang = prefs.isKey("s_lang");
 
-    sysCfg.eyesIdleSec = prefs.getUShort("s_idle", 10);
+    sysCfg.eyesIdleSec = prefs.getUShort("s_idle", 30);
     if (sysCfg.eyesIdleSec != 0 && sysCfg.eyesIdleSec != 10 &&
         sysCfg.eyesIdleSec != 30 && sysCfg.eyesIdleSec != 60) {
-        sysCfg.eyesIdleSec = 10;
+        sysCfg.eyesIdleSec = 30;
     }
 
     sysCfg.sleepTimeoutMin = prefs.getUChar("s_sleep", 3);
@@ -1123,7 +1123,7 @@ void loop() {
     // Idle Robot Eyes + Power-Saving Snooze Mode
     // - FC, BLE client, Blackbox transfer, or active GPS Warm-Up block BOTH idle eyes and snooze.
     // - Active Wi-Fi (Hotspot or Station) blocks snooze (keeps Web-UI responsive),
-    //   but enters the idle eyes face after 60 s with glowing color-coded eye outlines + Wi-Fi arcs.
+    //   and uses the user's configured eyesIdleSec timeout with animated color-coded Wi-Fi arcs above the eyes.
     const bool wifiActive = (wifiWeb.getMode() != AppConfig::WifiMode::OFF);
     const bool idleBlocked = fcConnected || bleConnected || bblBusy || gpsWarmupActive;
     const bool sleepBlocked = idleBlocked || wifiActive;
@@ -1151,10 +1151,8 @@ void loop() {
             }
         }
 
-        // Normal Awake Idle Eyes (60 s when Wi-Fi is active, otherwise user eyesIdleSec setting)
-        const uint32_t eyesAfterMs = wifiActive
-                                         ? 60000UL
-                                         : (static_cast<uint32_t>(sysCfg.eyesIdleSec) * 1000UL);
+        // Normal Awake Idle Eyes (always respects user eyesIdleSec setting, incl. when Wi-Fi is active)
+        const uint32_t eyesAfterMs = static_cast<uint32_t>(sysCfg.eyesIdleSec) * 1000UL;
         if (sleepState == PowerSleepState::AWAKE &&
             sysCfg.eyesIdleSec > 0 &&
             !eyesModeActive &&
