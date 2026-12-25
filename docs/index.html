@@ -945,7 +945,7 @@
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota.bin" download>
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.12.2.bin" download="fieldbuddy-cores3-ota-v2.12.2.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1434,9 +1434,21 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.12.1";
+    let loadedFwVersion = "2.12.2";
+    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.12.2.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.12.2.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
+
+    function updateOtaDownloadLink() {
+      const link = document.getElementById("tOtaLink");
+      if (!link) return;
+      const t = I18N[currentLang] || I18N.de;
+      const filename = loadedOtaPath.split("/").pop() || (`fieldbuddy-cores3-ota-v${loadedFwVersion}.bin`);
+      link.href = loadedOtaPath;
+      link.setAttribute("download", filename);
+      link.textContent = `${t.otaLink} (v${loadedFwVersion})`;
+    }
 
     const LANG_IDS = { de: 0, en: 1, es: 2, zh: 3 };
     const FLASH_SEED_OFFSET = 0xC90000;
@@ -1539,7 +1551,7 @@
       sector[15] = (crc >>> 24) & 0xFF;
 
       activeSeedBlobUrl = URL.createObjectURL(new Blob([sector], { type: "application/octet-stream" }));
-      const mergedAbsUrl = new URL("./firmware/fieldbuddy-cores3-merged.bin", window.location.href).href;
+      const mergedAbsUrl = new URL(loadedMergedPath, window.location.href).href;
 
       const manifestObj = {
         name: "FieldBuddy – FPV Field Station",
@@ -2170,7 +2182,7 @@
       document.getElementById("cfgApWarn").textContent = t.apWarn;
       document.getElementById("tPrecfgPrivacy").textContent = t.precfgPrivacy;
       document.getElementById("tFlashBtn").textContent = t.flashBtn;
-      document.getElementById("tOtaLink").textContent = t.otaLink;
+      updateOtaDownloadLink();
       document.getElementById("tUnsupported").textContent = t.unsupported;
       document.getElementById("tNotAllowed").textContent = t.notAllowed;
       document.getElementById("tTipBox").innerHTML = t.tipBox;
@@ -2214,6 +2226,10 @@
           if (m.version) {
             loadedFwVersion = m.version;
             document.getElementById("fwVersion").textContent = "v" + m.version;
+            const part0 = m.builds && m.builds[0] && m.builds[0].parts && m.builds[0].parts[0] && m.builds[0].parts[0].path;
+            loadedMergedPath = part0 ? ("./" + part0.replace(/^\.?\//, "")) : `./firmware/fieldbuddy-cores3-merged-v${m.version}.bin`;
+            loadedOtaPath = m.ota ? ("./" + m.ota.replace(/^\.?\//, "")) : `./firmware/fieldbuddy-cores3-ota-v${m.version}.bin`;
+            updateOtaDownloadLink();
             buildDynamicFlashManifest();
           }
         }

@@ -322,7 +322,7 @@ void WifiBridge::handleStatusApi() {
     snprintf(
         json,
         sizeof(json),
-        "{\"fw\":\"%s\",\"wifiMode\":%u,\"wifiIp\":\"%s\",\"wifiSsid\":\"%s\",\"savedSsid\":\"%s\","
+        "{\"fw\":\"%s\",\"wifiMode\":%u,\"wifiConnected\":%s,\"wifiIp\":\"%s\",\"wifiSsid\":\"%s\",\"savedSsid\":\"%s\","
         "\"bleConnected\":%s,\"bleMtu\":%u,"
         "\"fcConnected\":%s,\"fcName\":\"%s\",\"fcVidPid\":\"%s\","
         "\"fcVer\":\"%s\",\"fcTarget\":\"%s\",\"fcMcu\":\"%s\","
@@ -338,6 +338,7 @@ void WifiBridge::handleStatusApi() {
         "\"sys\":{\"lang\":%u,\"idle\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s}}",
         AppConfig::FW_VERSION,
         static_cast<unsigned>(_mode),
+        isConnected() ? "true" : "false",
         _ip,
         escapeJson(_activeSsid).c_str(),
         escapeJson(savedSsid).c_str(),

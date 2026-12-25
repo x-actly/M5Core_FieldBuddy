@@ -1,5 +1,6 @@
 Import("env")
 
+import glob
 import json
 import os
 import re
@@ -43,11 +44,29 @@ def build_webflasher_artifacts(source, target, env):
     docs_dir = os.path.join(project_dir, "docs")
     os.makedirs(out_dir, exist_ok=True)
 
-    ota_bin = os.path.join(out_dir, "fieldbuddy-cores3-ota.bin")
-    merged_bin = os.path.join(out_dir, "fieldbuddy-cores3-merged.bin")
+    version = read_fw_version(project_dir)
+    ota_name = f"fieldbuddy-cores3-ota-v{version}.bin"
+    merged_name = f"fieldbuddy-cores3-merged-v{version}.bin"
+
+    # Remove old unversioned or previous-version binaries so docs/firmware stays clean
+    for pattern in (
+        "fieldbuddy-cores3-ota.bin",
+        "fieldbuddy-cores3-ota-v*.bin",
+        "fieldbuddy-cores3-merged.bin",
+        "fieldbuddy-cores3-merged-v*.bin",
+    ):
+        for old_path in glob.glob(os.path.join(out_dir, pattern)):
+            if os.path.basename(old_path) not in (ota_name, merged_name):
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass
+
+    ota_bin = os.path.join(out_dir, ota_name)
+    merged_bin = os.path.join(out_dir, merged_name)
     manifest_path = os.path.join(docs_dir, "manifest.json")
 
-    # 1. Copy standalone app image for wireless Web-OTA updates (http://192.168.4.1)
+    # 1. Copy standalone app image for wireless Web-OTA updates (http://fieldbuddy.local)
     shutil.copy2(firmware_bin, ota_bin)
 
     # 2. Collect exact flash offsets from PlatformIO / espressif32 board config
@@ -98,7 +117,6 @@ def build_webflasher_artifacts(source, target, env):
         )
 
     # 3. Write 4KB language seed blobs & per-language ESP Web Tools manifests
-    version = read_fw_version(project_dir)
     for code, lang_id, label in LANGUAGES:
         seed_bin = os.path.join(out_dir, f"lang_{code}.bin")
         write_lang_seed_blob(seed_bin, lang_id)
@@ -106,13 +124,14 @@ def build_webflasher_artifacts(source, target, env):
         lang_manifest = {
             "name": f"FieldBuddy – FPV Field Station ({label})",
             "version": version,
+            "ota": f"firmware/{ota_name}",
             "new_install_prompt_erase": False,
             "builds": [
                 {
                     "chipFamily": "ESP32-S3",
                     "parts": [
                         {
-                            "path": "firmware/fieldbuddy-cores3-merged.bin",
+                            "path": f"firmware/{merged_name}",
                             "offset": 0,
                         },
                         {
