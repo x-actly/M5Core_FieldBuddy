@@ -492,3 +492,366 @@ void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
 
     canvas.pushSprite(0, 0);
 }
+
+namespace {
+
+const EyePalette* paletteForTier(int tierIdx) {
+    switch (tierIdx) {
+        case 1: return &PAL_GREEN;  // CHARGING_GRN
+        case 2: return &PAL_YELLOW; // GRUMPY_YEL
+        case 3: return &PAL_RED;    // ANGRY_RED
+        case 4: return &PAL_SCARED; // SCARED_RED
+        case 0:
+        default: return &PAL_CYAN;  // NORMAL
+    }
+}
+
+void drawClosedArc(M5Canvas& canvas, int cx, int cy, const EyePalette* pal, bool happyUp) {
+    const int rOuter = 38;
+    const int rCut   = 37;
+    const int cutOff = happyUp ? -12 : 12; // -12 = happy (^), +12 = sleepy (︶)
+
+    canvas.fillCircle(cx, cy, rOuter + 2, pal->glowOut);
+    canvas.fillCircle(cx, cy, rOuter, pal->glowMid);
+    canvas.fillCircle(cx, cy, rOuter - 2, pal->core);
+
+    canvas.fillCircle(cx, cy - cutOff, rCut, EYE_BG);
+    if (happyUp) {
+        canvas.fillRect(cx - rOuter - 4, cy + 6, (rOuter + 4) * 2, rOuter + 6, EYE_BG);
+    } else {
+        canvas.fillRect(cx - rOuter - 4, cy - rOuter - 6, (rOuter + 4) * 2, rOuter - 4, EYE_BG);
+    }
+}
+
+void drawTopDroopLid(M5Canvas& canvas, int cx, int cy, int w, int h, float droopFrac) {
+    if (droopFrac <= 0.01f) return;
+    if (droopFrac > 0.92f) droopFrac = 0.92f;
+    const int x = cx - w / 2;
+    const int y = cy - h / 2;
+    const int cutH = static_cast<int>(roundf(static_cast<float>(h) * droopFrac));
+    canvas.fillRect(x - 6, y - 6, w + 12, cutH + 6, EYE_BG);
+}
+
+void drawCriticalPct(M5Canvas& canvas, int32_t batteryPct, uint32_t nowMs) {
+    if (batteryPct < 0) return;
+    int32_t pct = (batteryPct > 5) ? 5 : batteryPct;
+    char batBuf[12];
+    snprintf(batBuf, sizeof(batBuf), "%ld%%", static_cast<long>(pct));
+    const uint32_t txtCol = (((nowMs / 350) % 2) == 0) ? 0xFF453Au : 0x7A1814u;
+    canvas.setTextDatum(top_right);
+    canvas.setFont(&fonts::Font2);
+    canvas.setTextColor(txtCol);
+    canvas.drawString(batBuf, 314, 6);
+}
+
+float clamp01(float v) {
+    return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+}
+
+float smoothstep01(float t) {
+    t = clamp01(t);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+} // namespace
+
+void RobotEyes::playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                             uint8_t targetBrightness) {
+    const BatteryTier tier = classifyBattery(batteryPct, isCharging);
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const uint32_t totalMs = (tier == BatteryTier::SCARED_RED) ? 1350UL : 1450UL;
+    const uint32_t startMs = millis();
+
+    const int leftBaseCx  = SCREEN_CX - (EYE_SPACING / 2);
+    const int rightBaseCx = SCREEN_CX + (EYE_SPACING / 2);
+
+    while (true) {
+        const uint32_t nowMs = millis();
+        const uint32_t el = nowMs - startMs;
+        if (el >= totalMs) break;
+
+        // Smooth backlight ramp-up over first 280 ms
+        if (el < 280UL) {
+            const float f = smoothstep01(static_cast<float>(el) / 280.0f);
+            M5.Display.setBrightness(static_cast<uint8_t>(roundf(f * static_cast<float>(targetBrightness))));
+        } else {
+            M5.Display.setBrightness(targetBrightness);
+        }
+
+        canvas.fillSprite(EYE_BG);
+
+        // Open eyes smoothly from a sleek horizontal light slit
+        float leftOpen = 1.0f;
+        float rightOpen = 1.0f;
+        int gx = 0;
+        int gy = 0;
+        Mood leftMood = (tier == BatteryTier::CHARGING_GRN) ? Mood::HAPPY : Mood::NORMAL;
+        Mood rightMood = leftMood;
+        bool rightHappyWink = false;
+
+        if (el < 320UL) {
+            const float f = smoothstep01(static_cast<float>(el) / 320.0f);
+            leftOpen = 0.06f + 0.94f * f;
+            rightOpen = leftOpen;
+        } else if (tier == BatteryTier::SCARED_RED) {
+            // <= 5%: nervous shiver & anxious glance instead of a cocky wink
+            gx = static_cast<int>(roundf(sinf(static_cast<float>(el) * 0.055f) * 3.0f));
+            gy = 8 + static_cast<int>(roundf(cosf(static_cast<float>(el) * 0.045f) * 1.5f));
+            if (el >= 640UL && el < 860UL) {
+                const float bt = static_cast<float>(el - 640UL) / 220.0f;
+                const float dip = sinf(bt * 3.14159f);
+                leftOpen = 1.0f - 0.85f * dip;
+                rightOpen = leftOpen;
+            }
+        } else {
+            // Slight playful glance then right-eye wink!
+            if (el >= 360UL && el < 1120UL) {
+                const float gPhase = smoothstep01(static_cast<float>(el - 360UL) / 220.0f);
+                const float gOut = (el > 920UL) ? (1.0f - smoothstep01(static_cast<float>(el - 920UL) / 200.0f)) : 1.0f;
+                gx = static_cast<int>(roundf(10.0f * gPhase * gOut));
+                gy = static_cast<int>(roundf(-6.0f * gPhase * gOut));
+            }
+            if (el >= 560UL && el < 1040UL) {
+                const uint32_t wEl = el - 560UL;
+                if (wEl < 110UL) {
+                    rightOpen = 1.0f - 0.90f * smoothstep01(static_cast<float>(wEl) / 110.0f);
+                } else if (wEl < 340UL) {
+                    rightOpen = 0.10f;
+                    rightHappyWink = (tier == BatteryTier::NORMAL || tier == BatteryTier::CHARGING_GRN);
+                    if (tier == BatteryTier::NORMAL) leftMood = Mood::HAPPY;
+                } else {
+                    rightOpen = 0.10f + 0.90f * smoothstep01(static_cast<float>(wEl - 340UL) / 140.0f);
+                }
+            }
+        }
+
+        const int eyeCy = SCREEN_CY - 4 + gy;
+        const int leftH = static_cast<int>(roundf(BASE_EYE_H * leftOpen));
+        const int rightH = static_cast<int>(roundf(BASE_EYE_H * rightOpen));
+
+        drawEye(canvas, leftBaseCx + gx, eyeCy, BASE_EYE_W, leftH, leftMood, tier, false);
+        if (rightHappyWink) {
+            drawClosedArc(canvas, rightBaseCx + gx, eyeCy + 10, pal, true);
+        } else {
+            drawEye(canvas, rightBaseCx + gx, eyeCy, BASE_EYE_W, rightH, rightMood, tier, true);
+        }
+
+        // Subtle FieldBuddy signature at bottom during boot wink
+        if (el >= 220UL) {
+            const uint32_t sigCol = (el < 420UL) ? pal->glowOut : pal->glowMid;
+            canvas.setTextDatum(bottom_center);
+            canvas.setFont(&fonts::Font2);
+            canvas.setTextColor(sigCol);
+            canvas.drawString("FieldBuddy", SCREEN_CX, 232);
+        }
+
+        if (tier == BatteryTier::SCARED_RED) {
+            drawCriticalPct(canvas, batteryPct, nowMs);
+        }
+
+        canvas.pushSprite(0, 0);
+        delay(22);
+    }
+
+    M5.Display.setBrightness(targetBrightness);
+}
+
+void RobotEyes::playSnoozeWake(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                               uint8_t fromBrightness, uint8_t toBrightness) {
+    const BatteryTier tier = classifyBattery(batteryPct, isCharging);
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const uint32_t totalMs = 820UL;
+    const uint32_t startMs = millis();
+
+    const int leftCx  = SCREEN_CX - (EYE_SPACING / 2);
+    const int rightCx = SCREEN_CX + (EYE_SPACING / 2);
+
+    while (true) {
+        const uint32_t nowMs = millis();
+        const uint32_t el = nowMs - startMs;
+        if (el >= totalMs) break;
+
+        // Allow instant skip if user taps a second time while waking
+        if (el > 180UL) {
+            M5.update();
+            if (M5.Touch.getDetail().wasClicked()) {
+                break;
+            }
+        }
+
+        // Gentle brightness wake-up ramp
+        const float bFrac = smoothstep01(static_cast<float>(el) / 480.0f);
+        const int br = static_cast<int>(roundf(
+            static_cast<float>(fromBrightness) +
+            bFrac * static_cast<float>(static_cast<int>(toBrightness) - static_cast<int>(fromBrightness))));
+        M5.Display.setBrightness(static_cast<uint8_t>(br < 0 ? 0 : (br > 255 ? 255 : br)));
+
+        canvas.fillSprite(EYE_BG);
+
+        if (el < 200UL) {
+            // Still peacefully closed crescents, slightly rising as Buddy stirs
+            const int lift = static_cast<int>(roundf(smoothstep01(static_cast<float>(el) / 200.0f) * -6.0f));
+            drawClosedArc(canvas, leftCx, SCREEN_CY + 10 + lift, pal, false);
+            drawClosedArc(canvas, rightCx, SCREEN_CY + 10 + lift, pal, false);
+        } else {
+            // Sleepy half-open -> sluggish groggy blink -> fully awake!
+            float open = 1.0f;
+            float droop = 0.0f;
+            int gy = 0;
+            int gx = 0;
+
+            if (el < 410UL) {
+                const float f = smoothstep01(static_cast<float>(el - 200UL) / 210.0f);
+                open = 0.14f + 0.56f * f;
+                droop = 0.42f * (1.0f - 0.35f * f);
+                gy = 6 - static_cast<int>(roundf(4.0f * f));
+            } else if (el < 570UL) {
+                // Slow sleepy blink
+                const float bt = static_cast<float>(el - 410UL) / 160.0f;
+                const float dip = sinf(bt * 3.14159f);
+                open = 0.70f - 0.60f * dip;
+                droop = 0.25f * (1.0f - bt);
+                gy = 2;
+            } else {
+                // Wide awake & clear!
+                const float f = smoothstep01(static_cast<float>(el - 570UL) / 250.0f);
+                open = 0.72f + 0.28f * f;
+                droop = (tier == BatteryTier::GRUMPY_YEL || tier == BatteryTier::ANGRY_RED)
+                            ? (0.14f * (1.0f - f))
+                            : 0.0f;
+                gy = static_cast<int>(roundf(-3.0f * sinf(f * 3.14159f)));
+            }
+
+            if (tier == BatteryTier::SCARED_RED) {
+                gx = static_cast<int>(roundf(sinf(static_cast<float>(el) * 0.06f) * 2.5f));
+            }
+
+            const int h = static_cast<int>(roundf(BASE_EYE_H * open));
+            const Mood m = (tier == BatteryTier::CHARGING_GRN && el > 560UL) ? Mood::HAPPY : Mood::NORMAL;
+            drawEye(canvas, leftCx + gx, SCREEN_CY + gy, BASE_EYE_W, h, m, tier, false);
+            drawEye(canvas, rightCx + gx, SCREEN_CY + gy, BASE_EYE_W, h, m, tier, true);
+            if (droop > 0.02f && h > 28) {
+                drawTopDroopLid(canvas, leftCx + gx, SCREEN_CY + gy, BASE_EYE_W, h, droop);
+                drawTopDroopLid(canvas, rightCx + gx, SCREEN_CY + gy, BASE_EYE_W, h, droop);
+            }
+        }
+
+        if (tier == BatteryTier::SCARED_RED) {
+            drawCriticalPct(canvas, batteryPct, nowMs);
+        }
+
+        canvas.pushSprite(0, 0);
+        delay(22);
+    }
+
+    M5.Display.setBrightness(toBrightness);
+}
+
+void RobotEyes::playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                             uint8_t startBrightness) {
+    const BatteryTier tier = classifyBattery(batteryPct, isCharging);
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const bool exhausted = (tier == BatteryTier::ANGRY_RED || tier == BatteryTier::SCARED_RED);
+    const bool veryTired = (tier == BatteryTier::GRUMPY_YEL);
+    const uint32_t totalMs = exhausted ? 1850UL : (veryTired ? 1650UL : 1380UL);
+    const uint32_t startMs = millis();
+
+    const int leftCx  = SCREEN_CX - (EYE_SPACING / 2);
+    const int rightCx = SCREEN_CX + (EYE_SPACING / 2);
+
+    while (true) {
+        const uint32_t nowMs = millis();
+        const uint32_t el = nowMs - startMs;
+        if (el >= totalMs) break;
+
+        canvas.fillSprite(EYE_BG);
+
+        if (!exhausted && !veryTired) {
+            // Normal / Charging: cheerful goodbye smile/wink -> soft close -> peaceful snooze + dim out
+            if (el < 420UL) {
+                const float f = smoothstep01(static_cast<float>(el) / 420.0f);
+                const int gy = static_cast<int>(roundf(-4.0f * sinf(f * 3.14159f)));
+                drawEye(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, BASE_EYE_H, Mood::HAPPY, tier, false);
+                drawEye(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, BASE_EYE_H, Mood::HAPPY, tier, true);
+            } else if (el < 840UL) {
+                const float f = smoothstep01(static_cast<float>(el - 420UL) / 420.0f);
+                const int h = static_cast<int>(roundf(BASE_EYE_H * (1.0f - 0.88f * f)));
+                const int gy = static_cast<int>(roundf(10.0f * f));
+                drawEye(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, false);
+                drawEye(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, true);
+                drawTopDroopLid(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, 0.35f * f);
+                drawTopDroopLid(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, 0.35f * f);
+            } else {
+                const float f = smoothstep01(static_cast<float>(el - 840UL) / (totalMs - 840UL));
+                drawClosedArc(canvas, leftCx, SCREEN_CY + 12, pal, false);
+                drawClosedArc(canvas, rightCx, SCREEN_CY + 12, pal, false);
+                // One quiet drifting "z" as Buddy nods off
+                const int zx = rightCx + 34 + static_cast<int>(f * 18.0f);
+                const int zy = SCREEN_CY - 12 - static_cast<int>(f * 34.0f);
+                canvas.setTextDatum(middle_center);
+                canvas.setFont(&fonts::Font4);
+                canvas.setTextColor((f < 0.65f) ? pal->glowMid : pal->glowOut);
+                canvas.drawString("z", zx, zy);
+                const uint8_t br = static_cast<uint8_t>(roundf(static_cast<float>(startBrightness) * (1.0f - f)));
+                M5.Display.setBrightness(br);
+            }
+        } else if (veryTired) {
+            // 10..20% Yellow: heavy eyelids struggling to stay open -> slow droop -> deep tired fade-out
+            if (el < 640UL) {
+                const float t = static_cast<float>(el) / 640.0f;
+                // Heavy droop, brief tired micro-lift in the middle, then heavier droop
+                const float droop = 0.22f + 0.42f * t - 0.14f * sinf(t * 3.14159f * 2.0f) * (1.0f - t);
+                const int gy = static_cast<int>(roundf(12.0f * t));
+                const int h = static_cast<int>(roundf(BASE_EYE_H * (0.88f - 0.25f * t)));
+                drawEye(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, false);
+                drawEye(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, true);
+                drawTopDroopLid(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, droop);
+                drawTopDroopLid(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, droop);
+            } else if (el < 1050UL) {
+                const float f = smoothstep01(static_cast<float>(el - 640UL) / 410.0f);
+                const int h = static_cast<int>(roundf(BASE_EYE_H * (0.62f * (1.0f - 0.84f * f))));
+                const int gy = 12 + static_cast<int>(roundf(6.0f * f));
+                drawEye(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, false);
+                drawEye(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, Mood::NORMAL, tier, true);
+                drawTopDroopLid(canvas, leftCx, SCREEN_CY + gy, BASE_EYE_W, h, 0.55f + 0.30f * f);
+                drawTopDroopLid(canvas, rightCx, SCREEN_CY + gy, BASE_EYE_W, h, 0.55f + 0.30f * f);
+            } else {
+                const float f = smoothstep01(static_cast<float>(el - 1050UL) / (totalMs - 1050UL));
+                drawClosedArc(canvas, leftCx, SCREEN_CY + 18, pal, false);
+                drawClosedArc(canvas, rightCx, SCREEN_CY + 18, pal, false);
+                const uint8_t br = static_cast<uint8_t>(roundf(static_cast<float>(startBrightness) * (1.0f - f)));
+                M5.Display.setBrightness(br);
+            }
+        } else {
+            // < 10% / <= 5% Red: totally drained & exhausted slow slump to dark
+            if (el < 850UL) {
+                const float t = smoothstep01(static_cast<float>(el) / 850.0f);
+                const int shX = (tier == BatteryTier::SCARED_RED && t < 0.65f)
+                                    ? static_cast<int>(roundf(sinf(static_cast<float>(el) * 0.045f) * 2.0f * (1.0f - t)))
+                                    : 0;
+                const int gy = 6 + static_cast<int>(roundf(16.0f * t));
+                const int h = static_cast<int>(roundf(BASE_EYE_H * (0.76f - 0.58f * t)));
+                drawEye(canvas, leftCx + shX, SCREEN_CY + gy, BASE_EYE_W - 6, h, Mood::NORMAL, tier, false);
+                drawEye(canvas, rightCx + shX, SCREEN_CY + gy, BASE_EYE_W - 6, h, Mood::NORMAL, tier, true);
+                drawTopDroopLid(canvas, leftCx + shX, SCREEN_CY + gy, BASE_EYE_W - 6, h, 0.38f + 0.48f * t);
+                drawTopDroopLid(canvas, rightCx + shX, SCREEN_CY + gy, BASE_EYE_W - 6, h, 0.38f + 0.48f * t);
+                if (tier == BatteryTier::SCARED_RED) {
+                    drawCriticalPct(canvas, batteryPct, nowMs);
+                }
+            } else {
+                const float f = smoothstep01(static_cast<float>(el - 850UL) / (totalMs - 850UL));
+                drawClosedArc(canvas, leftCx, SCREEN_CY + 22, pal, false);
+                drawClosedArc(canvas, rightCx, SCREEN_CY + 22, pal, false);
+                const uint8_t br = static_cast<uint8_t>(roundf(static_cast<float>(startBrightness) * (1.0f - f)));
+                M5.Display.setBrightness(br);
+            }
+        }
+
+        canvas.pushSprite(0, 0);
+        delay(24);
+    }
+
+    canvas.fillSprite(EYE_BG);
+    canvas.pushSprite(0, 0);
+    M5.Display.setBrightness(0);
+}

@@ -47,6 +47,7 @@ struct WifiWebCallbacks {
 
     std::function<void(const char*, const char*, uint32_t)> showBanner;
     std::function<void()> requestUiRefresh;
+    std::function<bool()> requestShutdown;
 };
 
 class WifiBridge {
@@ -93,6 +94,7 @@ private:
     void handleToggleOtg();
     void handleTelemSettings();
     void handleSysSettings();
+    void handlePowerOff();
     void handleBlackboxDownload();
     void handleBlackboxCancel();
     void handleBlackboxErase();

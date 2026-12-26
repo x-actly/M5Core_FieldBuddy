@@ -66,6 +66,8 @@ uint32_t lastUiRefreshMs = 0;
 uint32_t lastTouchPollMs = 0;
 uint32_t lastActivityMs = 0;
 uint32_t lastBatPollMs = 0;
+uint32_t lastKeyPollMs = 0;
+uint32_t shutdownRequestedAtMs = 0;
 bool gpsWarmupActive = false;
 uint32_t gpsWarmupStartMs = 0;
 uint32_t gpsWarmupFrozenSec = 0;
@@ -601,6 +603,40 @@ void enterSnoozeMode(uint32_t nowMs) {
     lastUiRefreshMs = nowMs;
 }
 
+void performCleanShutdown() {
+    if (blackboxDl.isBusy() || wifiWeb.isOtaInProgress()) {
+        shutdownRequestedAtMs = 0;
+        return;
+    }
+
+    if (sleepState != PowerSleepState::AWAKE) {
+        setCpuFrequencyMhz(240);
+        sleepState = PowerSleepState::AWAKE;
+    }
+
+    pollPowerState();
+    const uint8_t startBr = getEffectiveBrightness();
+
+    if (otgPowerEnabled) {
+        applyOtgPower(false);
+    }
+
+    sdMgr.logf("PWR", "Clean shutdown (Bat=%ld%%, Chg=%d)",
+               static_cast<long>(cachedBatteryPct), cachedIsCharging ? 1 : 0);
+    sdMgr.flushLogs();
+
+    if (wifiWeb.isActive()) {
+        wifiWeb.applyMode(AppConfig::WifiMode::OFF, nullptr, nullptr);
+    }
+
+    ui.playShutdown(cachedBatteryPct, cachedIsCharging, startBr);
+    delay(60);
+    M5.Power.powerOff();
+    delay(300);
+    // Fallback if USB power prevents full AXP2101 rail cut: enter deep sleep until button/reset
+    esp_deep_sleep_start();
+}
+
 void exitSleepMode(uint32_t nowMs, bool restoreUiScreen) {
     const PowerSleepState prev = sleepState;
     if (prev == PowerSleepState::AWAKE && !eyesModeActive) {
@@ -611,7 +647,12 @@ void exitSleepMode(uint32_t nowMs, bool restoreUiScreen) {
         setCpuFrequencyMhz(240);
         bleBridge.setLowPowerMode(false);
         sleepState = PowerSleepState::AWAKE;
-        ui.setBrightness(getEffectiveBrightness());
+        pollPowerState();
+
+        // Sleepy groggy wake-up animation when waking from deep idle (Snooze)!
+        ui.playSnoozeWake(cachedBatteryPct, cachedIsCharging,
+                          SNOOZE_BRIGHTNESS, getEffectiveBrightness());
+        touchIgnoreUntilMs = millis() + 260UL;
 
         if (wifiPausedForSleep) {
             wifiPausedForSleep = false;
@@ -623,12 +664,13 @@ void exitSleepMode(uint32_t nowMs, bool restoreUiScreen) {
         sdMgr.logf("PWR", "Aufgewacht (240MHz, Aktiv)");
     }
 
+    const uint32_t doneMs = millis();
     if (restoreUiScreen && eyesModeActive) {
         eyesModeActive = false;
         currentScreen = screenBeforeEyes;
-        lastActivityMs = nowMs;
-        ui.render(buildUiState(nowMs));
-        lastUiRefreshMs = nowMs;
+        lastActivityMs = doneMs;
+        ui.render(buildUiState(doneMs));
+        lastUiRefreshMs = doneMs;
         uiDirty = false;
     }
 }
@@ -928,6 +970,8 @@ void setup() {
     cfg.internal_spk = false;
     cfg.output_power = false;
     M5.begin(cfg);
+    // Clear any latched power-on key IRQ from booting so we don't immediately shut down
+    (void)M5.Power.getKeyState();
 
     loadPreferences();
     cachedBatteryPct = M5.Power.getBatteryLevel();
@@ -935,11 +979,9 @@ void setup() {
                        (M5.Power.getVBUSVoltage() > 4300);
     lowBatDimActive = (!cachedIsCharging && cachedBatteryPct >= 0 && cachedBatteryPct <= 5);
 
-    const auto& tr = getUiStrings(sysCfg.language);
-    ui.begin(getEffectiveBrightness());
-    char bootTitle[32];
-    snprintf(bootTitle, sizeof(bootTitle), "FieldBuddy v%s", AppConfig::FW_VERSION);
-    ui.showBanner(bootTitle, tr.banBootSub);
+    ui.begin(0);
+    // Expressive battery-aware boot wink animation right on power-on!
+    ui.playBootWink(cachedBatteryPct, cachedIsCharging, getEffectiveBrightness());
 
     sdMgr.begin(sysCfg.sdDebugLog);
     sdMgr.logf("SYS", "Boot v%s | Lang=%s | WiFi=%u | Bat=%ld%% | SD=%s",
@@ -1030,6 +1072,13 @@ void setup() {
         ui.showBanner(title, subtitle, col);
     };
     webCb.requestUiRefresh = []() { uiDirty = true; };
+    webCb.requestShutdown = []() {
+        if (!blackboxDl.isBusy() && !wifiWeb.isOtaInProgress()) {
+            shutdownRequestedAtMs = millis() + 260UL;
+            return true;
+        }
+        return false;
+    };
 
     wifiWeb.init(&usbHost, &bleBridge, &mspTelem, &sdMgr, &blackboxDl, webCb);
     wifiWeb.setHotspotCredentials(savedApSsid, savedApPass);
@@ -1121,6 +1170,19 @@ void loop() {
     if (nowMs - lastBatPollMs >= batPollMs) {
         lastBatPollMs = nowMs;
         pollPowerState();
+    }
+
+    // Check delayed Web-UI shutdown request or side Power key (~1.5 s hold on AXP2101 PEK)
+    if (shutdownRequestedAtMs != 0 && static_cast<int32_t>(nowMs - shutdownRequestedAtMs) >= 0) {
+        shutdownRequestedAtMs = 0;
+        performCleanShutdown();
+    }
+    if (!bblBusy && !wifiWeb.isOtaInProgress() && (nowMs - lastKeyPollMs >= 250UL)) {
+        lastKeyPollMs = nowMs;
+        const uint8_t key = M5.Power.getKeyState();
+        if (key == 1 || key == 3) {
+            performCleanShutdown();
+        }
     }
 
     // Idle Robot Eyes + Power-Saving Snooze Mode

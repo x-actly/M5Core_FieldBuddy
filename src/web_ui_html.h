@@ -842,6 +842,10 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
                 </select>
               </div>
             </div>
+            <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);justify-content:space-between;align-items:center">
+              <span style="font-size:.76rem;color:var(--mu)">Oder seitlichen Power-Knopf ~1,5 s halten</span>
+              <button class="btn rd" onclick="powerOffDevice()">FieldBuddy ausschalten</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1683,6 +1687,14 @@ async function saveSys(){
   await fetch('/api/settings/system?' + p.toString(), {method:'POST'});
   showToast('Einstellungen gespeichert', 'ok');
   refresh();
+}
+
+async function powerOffDevice(){
+  if(!confirm('FieldBuddy jetzt sauber ausschalten?')) return;
+  try{
+    const r = await fetch('/api/system/poweroff', {method:'POST'});
+    showToast(await r.text(), r.ok ? 'ok' : 'err');
+  }catch(e){ showToast('FieldBuddy fährt herunter...', 'ok'); }
 }
 
 async function bblDownload(){

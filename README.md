@@ -7,7 +7,7 @@
 A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compatible with Betaflight / MSP).
 
 [![Live Web-Flasher & Interactive Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.13.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.14.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
@@ -38,7 +38,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 | **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/BF_XXXX.BBL` without ever overwriting earlier flights, while keeping live FC temperature on screen. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
 | **Desktop & Mobile Web UI** | Switch Wi-Fi live without rebooting: **OFF** (max battery), **Hotspot** (`FieldBuddy` / `fieldbuddy` → `http://192.168.4.1`), or **Join Wi-Fi** (scan & enter password right on the CoreS3 touchscreen → `http://fieldbuddy.local`). Mirrors every touchscreen control plus file downloads and wireless **Web-OTA** firmware updates. |
 | **MicroSD & Debug Logs** | Automatic SPI clock fallback, on-device **FAT32 formatting** (with confirmation prompt), and optional `/logs/bridge.log` for troubleshooting. |
-| **Idle Mode & 3-Min Snooze** | On the bench, FieldBuddy switches to expressive animated eyes (default **30 s**, configurable `10s / 30s / 60s / OFF`) that reflect its state (ice-blue when ready, happy green while charging via USB or wireless base, thoughtful in the Web UI when an FC is connected, yellow/red warnings on low battery, and pulsing `%` + auto-dim at ≤ 5%). When **Wi-Fi is active**, it switches to idle eyes using your configured timer with animated color-coded Wi-Fi arcs above the eyes (**purple** = Hotspot, **green** = joined Wi-Fi, **amber** = connecting) while staying awake so the Web UI remains fast. Active **GPS Warm-Up** keeps the display awake. After **3 minutes** with no FC, Bluetooth, GPS Warm-Up, or Wi-Fi active, it enters a dim **80 MHz snooze mode** with low-power BLE and wakes instantly on touch, USB plug-in, or BLE connect. |
+| **Idle Mode & 3-Min Snooze** | On the bench, FieldBuddy switches to expressive animated eyes (default **30 s**, configurable `10s / 30s / 60s / OFF`) that reflect its state (ice-blue when ready, happy green while charging via USB or wireless base, thoughtful in the Web UI when an FC is connected, yellow/red warnings on low battery, and pulsing `%` + auto-dim at ≤ 5%). Greets you on power-on with a **battery-aware wink**, wakes **sleepily** from 3-min snooze, and shuts down cleanly via **~1.5 s power-button hold** or the Web UI with a battery-adapted goodbye (cheerful nod-off when charged, heavy-eyed & exhausted when low on battery). When **Wi-Fi is active**, it switches to idle eyes using your configured timer with animated color-coded Wi-Fi arcs above the eyes (**purple** = Hotspot, **green** = joined Wi-Fi, **amber** = connecting) while staying awake so the Web UI remains fast. Active **GPS Warm-Up** keeps the display awake. |
 
 ---
 
@@ -63,7 +63,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 Once FieldBuddy is installed, you don't even need a USB cable for future updates:
 1. On the CoreS3, open **Menu → System → Wi-Fi Web-UI** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
-3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.13.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.14.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
 
 ---
 

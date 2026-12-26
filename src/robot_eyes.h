@@ -19,6 +19,14 @@ public:
                 bool isCharging = false, bool sleeping = false,
                 WifiIndicator wifiInd = WifiIndicator::OFF);
 
+    // Expressive lifecycle animations (all adapt to battery level & charging state)
+    void playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                      uint8_t targetBrightness);
+    void playSnoozeWake(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                        uint8_t fromBrightness, uint8_t toBrightness);
+    void playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                      uint8_t startBrightness);
+
 private:
     enum class Mood : uint8_t {
         NORMAL = 0,

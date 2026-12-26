@@ -208,6 +208,10 @@ public:
     void renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging = false,
                     bool sleeping = false,
                     RobotEyes::WifiIndicator wifiInd = RobotEyes::WifiIndicator::OFF);
+    void playBootWink(int32_t batteryPct, bool isCharging, uint8_t targetBrightness);
+    void playSnoozeWake(int32_t batteryPct, bool isCharging,
+                        uint8_t fromBrightness, uint8_t toBrightness);
+    void playShutdown(int32_t batteryPct, bool isCharging, uint8_t startBrightness);
     void showBanner(const char* title, const char* subtitle, uint32_t accentColor = 0x38BDF8u);
 
     // Process touch input for the currently active screen (call after M5.update())

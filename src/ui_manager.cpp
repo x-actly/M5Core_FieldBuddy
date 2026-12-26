@@ -1363,6 +1363,28 @@ void UiManager::renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging,
     _eyes.render(_canvas, nowMs, batteryPct, isCharging, sleeping, wifiInd);
 }
 
+void UiManager::playBootWink(int32_t batteryPct, bool isCharging, uint8_t targetBrightness) {
+    if (!_ready) {
+        return;
+    }
+    _eyes.playBootWink(_canvas, batteryPct, isCharging, targetBrightness);
+}
+
+void UiManager::playSnoozeWake(int32_t batteryPct, bool isCharging,
+                               uint8_t fromBrightness, uint8_t toBrightness) {
+    if (!_ready) {
+        return;
+    }
+    _eyes.playSnoozeWake(_canvas, batteryPct, isCharging, fromBrightness, toBrightness);
+}
+
+void UiManager::playShutdown(int32_t batteryPct, bool isCharging, uint8_t startBrightness) {
+    if (!_ready) {
+        return;
+    }
+    _eyes.playShutdown(_canvas, batteryPct, isCharging, startBrightness);
+}
+
 void UiManager::showBanner(const char* title, const char* subtitle, uint32_t accentColor) {
     if (!_ready) {
         return;

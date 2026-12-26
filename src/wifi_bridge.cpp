@@ -235,6 +235,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/otg", HTTP_POST, [this]() { handleToggleOtg(); });
     _web.on("/api/settings/telemetry", HTTP_POST, [this]() { handleTelemSettings(); });
     _web.on("/api/settings/system", HTTP_POST, [this]() { handleSysSettings(); });
+    _web.on("/api/system/poweroff", HTTP_POST, [this]() { handlePowerOff(); });
     _web.on("/api/blackbox/download", HTTP_POST, [this]() { handleBlackboxDownload(); });
     _web.on("/api/blackbox/cancel", HTTP_POST, [this]() { handleBlackboxCancel(); });
     _web.on("/api/blackbox/erase", HTTP_POST, [this]() { handleBlackboxErase(); });
@@ -459,6 +460,15 @@ void WifiBridge::handleSysSettings() {
         _cb.setSysSettings(cfg);
     }
     _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handlePowerOff() {
+    bool ok = _cb.requestShutdown ? _cb.requestShutdown() : false;
+    if (ok) {
+        _web.send(200, "text/plain; charset=utf-8", "FieldBuddy fährt herunter...");
+    } else {
+        _web.send(409, "text/plain; charset=utf-8", "Ausschalten während aktivem Transfer nicht möglich");
+    }
 }
 
 void WifiBridge::handleBlackboxDownload() {
