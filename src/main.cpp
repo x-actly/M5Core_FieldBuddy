@@ -66,7 +66,6 @@ uint32_t lastUiRefreshMs = 0;
 uint32_t lastTouchPollMs = 0;
 uint32_t lastActivityMs = 0;
 uint32_t lastBatPollMs = 0;
-uint32_t lastKeyPollMs = 0;
 uint32_t shutdownRequestedAtMs = 0;
 bool gpsWarmupActive = false;
 uint32_t gpsWarmupStartMs = 0;
@@ -970,8 +969,14 @@ void setup() {
     cfg.internal_spk = false;
     cfg.output_power = false;
     M5.begin(cfg);
-    // Clear any latched power-on key IRQ from booting so we don't immediately shut down
-    (void)M5.Power.getKeyState();
+    // Configure AXP2101 side Power key:
+    // - Reg 0x27 = 0x04: Long-Press IRQ after 1.0 s (bits 1:0=00), Hardware hard-off after 6 s (bits 3:2=01)
+    // - Reg 0x41 |= 0x0C: Ensure PEK short & long press IRQ flags are enabled
+    // - Reg 0x49 = 0x0C + M5.update(): Clear any latched power-on press from booting
+    M5.Power.Axp2101.writeRegister8(0x27, 0x04);
+    M5.Power.Axp2101.bitOn(0x41, 0x0C);
+    M5.Power.Axp2101.writeRegister8(0x49, 0x0C);
+    M5.update();
 
     loadPreferences();
     cachedBatteryPct = M5.Power.getBatteryLevel();
@@ -1172,17 +1177,10 @@ void loop() {
         pollPowerState();
     }
 
-    // Check delayed Web-UI shutdown request or side Power key (~1.5 s hold on AXP2101 PEK)
+    // Check delayed Web-UI shutdown request
     if (shutdownRequestedAtMs != 0 && static_cast<int32_t>(nowMs - shutdownRequestedAtMs) >= 0) {
         shutdownRequestedAtMs = 0;
         performCleanShutdown();
-    }
-    if (!bblBusy && !wifiWeb.isOtaInProgress() && (nowMs - lastKeyPollMs >= 250UL)) {
-        lastKeyPollMs = nowMs;
-        const uint8_t key = M5.Power.getKeyState();
-        if (key == 1 || key == 3) {
-            performCleanShutdown();
-        }
     }
 
     // Idle Robot Eyes + Power-Saving Snooze Mode
@@ -1238,6 +1236,11 @@ void loop() {
     if (nowMs - lastTouchPollMs >= touchPollMs) {
         lastTouchPollMs = nowMs;
         M5.update();
+
+        // Side Power button (~1 s hold): M5.update() polls AXP2101 PEK into M5.BtnPWR
+        if (!bblBusy && !wifiWeb.isOtaInProgress() && M5.BtnPWR.wasHold()) {
+            performCleanShutdown();
+        }
 
         if (eyesModeActive || sleepState != PowerSleepState::AWAKE) {
             if (ui.wasScreenTapped()) {
