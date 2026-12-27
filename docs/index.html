@@ -852,7 +852,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.20.0</span>
+            <span class="ver-chip" id="fwVersion">v2.20.1</span>
           </div>
         </div>
       </a>
@@ -910,7 +910,7 @@
           <div class="device-frame">
             <div class="device-screen" id="simScreen"></div>
             <div class="device-chin">
-              <span class="mood-pill" id="simScreenLabel"><span class="mood-dot"></span><span id="simScreenName">Bridge</span></span>
+              <span class="mood-pill" id="simScreenLabel"><span class="mood-dot"></span><span id="simScreenName">Hauptmenü</span></span>
               <span class="mood-hint" id="tSimInteract">Interaktives Display</span>
             </div>
           </div>
@@ -948,7 +948,7 @@
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.20.0.bin" download="fieldbuddy-cores3-ota-v2.20.0.bin">
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.20.1.bin" download="fieldbuddy-cores3-ota-v2.20.1.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1071,20 +1071,20 @@
         },
         steps: [
           {
-            tab: "1. Start & Bridge",
-            screenName: "Bridge",
-            title: "Drohne anstecken – kabellos in Betaflight",
-            body: "Das ist der Startbildschirm. Sobald du deinen Quad per USB-C ansteckst, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Vom Smartphone aus verbindest du dich per Bluetooth einfach mit „FieldBuddy“ – ganz ohne Kabelsalat am Handy.",
-            tipTitle: "Direkt ausprobieren (links im Display)",
-            tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „GPS“ fürs Vorwärmen oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
-          },
-          {
-            tab: "2. Hauptmenü",
+            tab: "1. Hauptmenü",
             screenName: "Hauptmenü",
-            title: "Alles sauber sortiert an einem Ort",
-            body: "Ein Tipp auf „MENÜ“ oben links öffnet die Übersicht. Von hier aus springst du in die Blackbox-Sicherung, das Flugwetter, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen. Das GPS-Vorwärmen erreichst du weiterhin direkt unten in der Bridge.",
+            title: "Alles sauber sortiert – direkt beim Start",
+            body: "FieldBuddy startet direkt im Hauptmenü. Von hier aus springst du mit einem Tipp in die Bridge, die Blackbox-Sicherung, das Flugwetter, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen.",
             tipTitle: "Tipp für unterwegs",
             tip: "Klicke links einfach direkt auf eine der Kacheln im Display, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
+          },
+          {
+            tab: "2. Bridge",
+            screenName: "Bridge",
+            title: "Drohne anstecken – kabellos in Betaflight",
+            body: "Sobald du deinen Quad per USB-C ansteckst und die Bridge öffnest, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Vom Smartphone aus verbindest du dich per Bluetooth einfach mit „FieldBuddy“ – ganz ohne Kabelsalat am Handy.",
+            tipTitle: "Direkt ausprobieren (links im Display)",
+            tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „GPS“ fürs Vorwärmen oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
           },
           {
             tab: "3. GPS Warm-Up",
@@ -1186,20 +1186,20 @@
         },
         steps: [
           {
-            tab: "1. Bridge",
-            screenName: "Bridge",
-            title: "Plug in your quad – open Betaflight wirelessly",
-            body: "This is the home screen. Plug your quad in via USB-C and FieldBuddy shows Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. On your phone, simply connect over Bluetooth to “FieldBuddy” – no dangling OTG cables.",
-            tipTitle: "Try clicking the screen on the left",
-            tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “GPS” to warm up satellites, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
-          },
-          {
-            tab: "2. Main Menu",
+            tab: "1. Main Menu",
             screenName: "Main Menu",
-            title: "Everything neatly organized",
-            body: "Tap “MENU” in the top left to jump straight into Blackbox backup, flight weather, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings. GPS warm-up stays one tap away at the bottom of the Bridge screen.",
+            title: "Everything neatly organized right at startup",
+            body: "FieldBuddy boots straight into the Main Menu. From here you are one tap away from Bridge, Blackbox backup, flight weather, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings.",
             tipTitle: "Interactive preview",
             tip: "Click any of the six tiles on the simulated CoreS3 screen to jump straight to that feature – just like on the real hardware."
+          },
+          {
+            tab: "2. Bridge",
+            screenName: "Bridge",
+            title: "Plug in your quad – open Betaflight wirelessly",
+            body: "Plug your quad in via USB-C and open Bridge to see Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. On your phone, simply connect over Bluetooth to “FieldBuddy” – no dangling OTG cables.",
+            tipTitle: "Try clicking the screen on the left",
+            tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “GPS” to warm up satellites, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
           },
           {
             tab: "3. GPS Warm-Up",
@@ -1301,20 +1301,20 @@
         },
         steps: [
           {
-            tab: "1. Bridge",
-            screenName: "Bridge",
-            title: "Conecta el dron y abre Betaflight sin cables",
-            body: "Esta es la pantalla principal. Al enchufar el dron por USB-C verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Desde el móvil te conectas por Bluetooth a «FieldBuddy».",
-            tipTitle: "Pruébalo en la pantalla de la izquierda",
-            tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «GPS» para calentar satélites y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
-          },
-          {
-            tab: "2. Menú",
+            tab: "1. Menú",
             screenName: "Menú Principal",
-            title: "Todo ordenado en un vistazo",
-            body: "Toca «MENÚ» arriba a la izquierda para acceder a Blackbox, el clima de vuelo, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema. El calentamiento GPS sigue a un toque abajo en Bridge.",
+            title: "Todo ordenado nada más encender",
+            body: "FieldBuddy arranca directamente en el Menú Principal. Desde aquí accedes con un toque a Bridge, Blackbox, el clima de vuelo, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema.",
             tipTitle: "Haz clic en las tarjetas",
             tip: "Toca cualquier tarjeta en la pantalla simulada de la izquierda para saltar directamente a esa sección."
+          },
+          {
+            tab: "2. Bridge",
+            screenName: "Bridge",
+            title: "Conecta el dron y abre Betaflight sin cables",
+            body: "Al enchufar el dron por USB-C y abrir Bridge verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Desde el móvil te conectas por Bluetooth a «FieldBuddy».",
+            tipTitle: "Pruébalo en la pantalla de la izquierda",
+            tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «GPS» para calentar satélites y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
           },
           {
             tab: "3. GPS Warm-Up",
@@ -1416,20 +1416,20 @@
         },
         steps: [
           {
-            tab: "1. 无线桥接",
-            screenName: "无线桥接",
-            title: "插上飞机，手机蓝牙直连 Betaflight",
-            body: "这就是主界面。用 USB-C 连上飞控后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。打开手机 Betaflight App 搜索并连接蓝牙 “FieldBuddy”，彻底告别拖着线调参。",
-            tipTitle: "直接点击左侧屏幕试试",
-            tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“GPS”预热搜星，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
-          },
-          {
-            tab: "2. 主菜单",
+            tab: "1. 主菜单",
             screenName: "主菜单",
-            title: "常用工具一目了然",
-            body: "点击左上角“菜单”即可进入黑匣子导出、飞行天气、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。GPS 预热依然可以在主界面底部一键进入。",
+            title: "开机直达主菜单，常用工具一目了然",
+            body: "FieldBuddy 开机后直接进入主菜单。一键即可进入无线桥接、黑匣子导出、飞行天气、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。",
             tipTitle: "点击屏幕磁贴",
             tip: "你可以直接点击左侧模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
+          },
+          {
+            tab: "2. 无线桥接",
+            screenName: "无线桥接",
+            title: "插上飞机，手机蓝牙直连 Betaflight",
+            body: "用 USB-C 连上飞控并进入无线桥接后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。打开手机 Betaflight App 搜索并连接蓝牙 “FieldBuddy”，彻底告别拖着线调参。",
+            tipTitle: "直接点击左侧屏幕试试",
+            tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“GPS”预热搜星，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
           },
           {
             tab: "3. GPS 预热",
@@ -1477,9 +1477,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.20.0";
-    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.20.0.bin";
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.20.0.bin";
+    let loadedFwVersion = "2.20.1";
+    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.20.1.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.20.1.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -1966,7 +1966,7 @@
       const s = I18N[currentLang].sim;
       const btnCls = isMenuBtn ? "sim-nav-btn" : "sim-nav-btn back";
       const btnLbl = isMenuBtn ? s.menu : s.back;
-      const target = isMenuBtn ? 1 : backStep;
+      const target = isMenuBtn ? 0 : backStep;
       const wfBadge = simState.wifiMode > 0 ? `<span class="sim-wf">${simState.wifiMode === 1 ? "AP" : "WF"}</span>` : "";
       return `
         <div class="sim-hdr">
@@ -1988,6 +1988,25 @@
       const s = t.sim;
 
       if (currentStep === 0) {
+        // Main Menu 3x2 (Startup screen! Weather tile replaces GPS - GPS stays on Bridge)
+        const wxNow = SIM_WX[simState.wxIdx];
+        const wxTileCls = wxNow.rating === "good" ? "gn" : (wxNow.rating === "caution" ? "am" : "rd");
+        const wxTileSub = wxNow.rating === "good" ? "OK" : (wxNow.rating === "caution" ? "!" : "!!");
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.mainMenu, false, 1)}
+            <div class="sim-body">
+              <div class="sim-menu">
+                <button class="sim-tile cy" type="button" onclick="setStep(1)"><span class="mt">BRIDGE</span><span class="ms">Live Status</span></button>
+                <button class="sim-tile gn" type="button" onclick="setStep(4)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
+                <button class="sim-tile ${wxTileCls}" type="button" onclick="setStep(3)"><span class="mt">${s.wxTitle}</span><span class="ms">${wxNow.temp.split(".")[0]}°C ${wxTileSub}</span></button>
+                <button class="sim-tile am" type="button" onclick="setStep(4)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
+                <button class="sim-tile pu" type="button" onclick="setStep(5)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
+                <button class="sim-tile sl" type="button" onclick="setStep(6)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
+              </div>
+            </div>
+          </div>`;
+      } else if (currentStep === 1) {
         // Bridge Dashboard
         const bindCls = simState.elrsBinding ? "gn" : "pu";
         const bindMain = simState.elrsBinding ? "BINDING" : "BIND";
@@ -2000,7 +2019,7 @@
 
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader("FIELDBUDDY", true, 1)}
+            ${simHeader("FIELDBUDDY", true, 0)}
             <div class="sim-body">
               <div class="sim-cards2">
                 <div class="sim-card gn">
@@ -2016,7 +2035,7 @@
                   <div class="sim-sub-txt">${simState.wifiMode > 0 ? "Web: fieldbuddy.local" : "Nordic UART (MSP)"}</div>
                 </div>
               </div>
-              <div class="sim-strip" onclick="setStep(1)">
+              <div class="sim-strip" onclick="setStep(0)">
                 <div class="sim-cell"><div class="lbl">TEMP</div><div class="val" style="color:#22C55E">41C</div></div>
                 <div class="sim-cell"><div class="lbl">VBAT</div><div class="val" style="color:#22C55E">15.8V</div></div>
                 <div class="sim-cell"><div class="lbl">CPU</div><div class="val" style="color:#38BDF8">14%</div></div>
@@ -2042,32 +2061,13 @@
                 </div>
               </div>` : ""}
           </div>`;
-      } else if (currentStep === 1) {
-        // Main Menu 3x2 (Weather tile replaces GPS - GPS stays on Bridge)
-        const wxNow = SIM_WX[simState.wxIdx];
-        const wxTileCls = wxNow.rating === "good" ? "gn" : (wxNow.rating === "caution" ? "am" : "rd");
-        const wxTileSub = wxNow.rating === "good" ? "OK" : (wxNow.rating === "caution" ? "!" : "!!");
-        box.innerHTML = `
-          <div class="sim-root">
-            ${simHeader(s.mainMenu, false, 0)}
-            <div class="sim-body">
-              <div class="sim-menu">
-                <button class="sim-tile cy" type="button" onclick="setStep(0)"><span class="mt">BRIDGE</span><span class="ms">Live Status</span></button>
-                <button class="sim-tile gn" type="button" onclick="setStep(4)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
-                <button class="sim-tile ${wxTileCls}" type="button" onclick="setStep(3)"><span class="mt">${s.wxTitle}</span><span class="ms">${wxNow.temp.split(".")[0]}°C ${wxTileSub}</span></button>
-                <button class="sim-tile am" type="button" onclick="setStep(4)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
-                <button class="sim-tile pu" type="button" onclick="setStep(5)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
-                <button class="sim-tile sl" type="button" onclick="setStep(6)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
-              </div>
-            </div>
-          </div>`;
       } else if (currentStep === 2) {
         // GPS Warm-Up
         const active = simState.gpsActive;
         const sats = active ? 9 : 0;
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader(s.gpsTitle, false, 0)}
+            ${simHeader(s.gpsTitle, false, 1)}
             <div class="sim-body">
               <div class="sim-card ${active ? "gn" : ""}" style="flex:1;justify-content:space-between;">
                 <div class="sim-split" style="flex:1;">
@@ -2102,7 +2102,7 @@
         const rainCol = w.rain >= 50 ? "#38BDF8" : "#94A3B8";
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader(s.wxTitle, false, 1)}
+            ${simHeader(s.wxTitle, false, 0)}
             <div class="sim-body">
               <div class="sim-cards2">
                 <div class="sim-card cy" style="justify-content:space-between;">
@@ -2138,7 +2138,7 @@
         const done = simState.bblDone;
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader(s.bblTitle, false, 1)}
+            ${simHeader(s.bblTitle, false, 0)}
             <div class="sim-body">
               <div class="sim-card ${dl ? "cy" : ""}" style="flex:1;justify-content:space-between;">
                 <div class="sim-split">
@@ -2176,7 +2176,7 @@
         const statusCol = wm === 2 ? "#22C55E" : (wm === 1 ? "#A78BFA" : "#94A3B8");
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader(s.wifiTitle, false, 1)}
+            ${simHeader(s.wifiTitle, false, 0)}
             <div class="sim-body">
               <div class="sim-card ${cardCls}" style="flex:1;justify-content:center;gap:4px;">
                 <div style="font-size:12px;font-weight:800;color:${statusCol}">${statusTxt}</div>
@@ -2206,7 +2206,7 @@
       setTimeout(() => {
         simState.wxLoading = false;
         simState.wxIdx = (simState.wxIdx + 1) % SIM_WX.length;
-        if (currentStep === 3 || currentStep === 1) renderSim();
+        if (currentStep === 3 || currentStep === 0) renderSim();
       }, 900);
     }
     function simTriggerBind() {
@@ -2236,7 +2236,7 @@
     setInterval(() => {
       if (simState.gpsActive) {
         simState.gpsSec++;
-        if (currentStep === 0 || currentStep === 2) renderSim();
+        if (currentStep === 1 || currentStep === 2) renderSim();
       }
     }, 1000);
 

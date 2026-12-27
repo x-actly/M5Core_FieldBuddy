@@ -48,8 +48,8 @@ int wifiScanPage = 0;
 char kbTargetSsid[36] = "";
 char kbPassBuf[68] = "";
 
-UiScreen currentScreen = UiScreen::DASHBOARD;
-UiScreen screenBeforeEyes = UiScreen::DASHBOARD;
+UiScreen currentScreen = UiScreen::MENU;
+UiScreen screenBeforeEyes = UiScreen::MENU;
 UiScreen gpsReturnScreen = UiScreen::MENU;
 UiScreen telemReturnScreen = UiScreen::MENU;
 bool otgPowerEnabled = false;

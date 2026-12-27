@@ -476,7 +476,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
   /* Fixed App Bottom Tab Bar */
   .bnav{
-    display:grid;grid-template-columns:repeat(5,1fr);
+    display:grid;grid-template-columns:repeat(6,1fr);
     position:fixed;left:0;right:0;bottom:0;z-index:50;
     height:calc(var(--bnav-h) + env(safe-area-inset-bottom,0px));
     padding-bottom:env(safe-area-inset-bottom,0px);
@@ -484,8 +484,8 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
   }
   .bnav-btn{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    background:none;border:0;color:var(--mu);font-size:.66rem;font-weight:700;
-    cursor:pointer;position:relative;padding:6px 2px;
+    background:none;border:0;color:var(--mu);font-size:.62rem;font-weight:700;
+    cursor:pointer;position:relative;padding:6px 1px;
   }
   .bnav-btn svg{width:20px;height:20px}
   .bnav-btn.active{color:var(--cy)}
@@ -675,11 +675,6 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
       <!-- ============== TAB 2: GPS WARM-UP ============== -->
       <section id="view-gps" class="view">
-        <div class="subtabs">
-          <button class="subtab active" onclick="goTab('gps')">GPS Warm-Up</button>
-          <button class="subtab" onclick="goTab('weather')">Flugwetter</button>
-        </div>
-
         <div class="page-head">
           <div>
             <h1>GPS Warm-Up &amp; Satelliten</h1>
@@ -750,11 +745,6 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
       <!-- ============== TAB 2B: FLUGWETTER ============== -->
       <section id="view-weather" class="view">
-        <div class="subtabs">
-          <button class="subtab" onclick="goTab('gps')">GPS Warm-Up</button>
-          <button class="subtab active" onclick="goTab('weather')">Flugwetter</button>
-        </div>
-
         <div class="page-head">
           <div>
             <h1>Flugwetter (Open-Meteo)</h1>
@@ -1197,6 +1187,10 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       <span>GPS</span>
     </button>
+    <button class="bnav-btn" data-mtab="weather" onclick="goTab('weather')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+      <span>Wetter</span>
+    </button>
     <button class="bnav-btn" data-mtab="blackbox" onclick="goTab('blackbox')">
       <span id="mdotBbl" class="bnav-dot"></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M4 15l4-5 4 3 4-6 4 4"/></svg>
@@ -1204,7 +1198,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
     </button>
     <button class="bnav-btn" data-mtab="sd" onclick="goTab('sd')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M9 6v4M12 6v4M15 6v4"/></svg>
-      <span>SD-Karte</span>
+      <span>SD</span>
     </button>
     <button class="bnav-btn" data-mtab="setup" onclick="goTab('settings')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
@@ -1267,7 +1261,7 @@ function goTab(tab){
   document.querySelectorAll('.nav-item').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
-  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : (tab === 'weather' ? 'gps' : tab);
+  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : tab;
   document.querySelectorAll('.bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.mtab === mKey);
   });
