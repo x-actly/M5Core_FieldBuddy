@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.14.1";
+constexpr const char* FW_VERSION = "2.20.0";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {
@@ -36,11 +36,35 @@ struct TelemetrySettings {
     bool showTraffic = true;
 };
 
+// Idle robot eye visual style (persisted in NVS)
+enum class EyeStyle : uint8_t {
+    SMOOTH     = 0, // Classic smooth glowing robot eyes
+    LED_MATRIX = 1, // Retro 32x24 square LED-matrix pixel tiles
+    CRT_SCAN   = 2, // Analog FPV / CRT scanlines + subtle sync glitch
+    NEON_HOLO  = 3, // Hollow glowing cyber-visor neon outlines
+    FPV_HUD    = 4, // Camera lens optics + FPV OSD corner brackets
+    PUPILS     = 5, // Expressive pupils with iris highlight & sparkles (WALL-E style)
+    DOT_MATRIX = 6, // 32x24 round dot-matrix LED points
+};
+constexpr uint8_t EYE_STYLE_COUNT = 7;
+
 // User-configurable system settings (persisted in NVS)
 struct SystemSettings {
     Language language        = Language::DE;
     WifiMode wifiMode        = WifiMode::OFF;
     uint16_t eyesIdleSec     = 30;   // 0 (OFF), 10, 30, 60 seconds
+    EyeStyle eyeStyle        = EyeStyle::SMOOTH;
+    uint8_t  eyeColor        = 0;    // 0=Ice, 1=Green, 2=Purple, 3=Amber, 4=Pink, 5=White
+    uint8_t  eyeSpeed        = 1;    // 0=Calm, 1=Normal, 2=Lively
+    uint8_t  emoteDurSec     = 6;    // 6, 15, 30, or 0 (permanent until Auto/touch)
+    uint8_t  idleBatMode     = 0;    // 0=Only <=5%, 1=Always, 2=Off
+    bool     showWifiIcon    = true; // Show animated Wi-Fi arcs above idle eyes
+    bool     weatherEyes     = true; // Show subtle weather effects in idle eyes
+    bool     batMoodEnabled  = true; // Adapt eye color & expression to charging/low battery
+    bool     bootAnimEnabled = true; // Play boot wink & shutdown animations
+    bool     flipDisplay     = false;// Rotate display + touch 180 degrees
+    bool     otgAutoOff      = false;// Turn off 5V OTG automatically on FC disconnect
+    uint8_t  gpsTargetSats   = 12;   // 8, 10, 12, or 16 target satellites for GPS Warm-Up
     uint8_t  sleepTimeoutMin = 3;    // 0 (OFF), 3, 5, 10 minutes (Snooze power-saving mode)
     bool     sdDebugLog      = true;
     uint8_t  brightness      = 160;  // 80, 160, 230

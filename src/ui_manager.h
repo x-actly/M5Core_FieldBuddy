@@ -4,6 +4,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "robot_eyes.h"
+#include "weather_manager.h"
 #include "wifi_bridge.h"
 
 #include <M5Unified.h>
@@ -14,9 +15,11 @@ enum class UiScreen : uint8_t {
     MENU,
     BLACKBOX,
     GPS_WARMUP,
+    WEATHER,
     SD_CARD,
     TELEMETRY_CFG,
     SYSTEM_CFG,
+    DISPLAY_IDLE_CFG,
     WIFI_CFG,
     WIFI_SCAN,
     WIFI_KEYBOARD,
@@ -31,14 +34,19 @@ enum class UiAction : uint8_t {
     OPEN_DASHBOARD,
     OPEN_BLACKBOX,
     OPEN_GPS_WARMUP,
+    OPEN_WEATHER,
     OPEN_SD_CARD,
     OPEN_TELEMETRY_CFG,
     OPEN_SYSTEM_CFG,
+    OPEN_DISPLAY_IDLE_CFG,
     OPEN_WIFI_CFG,
     GO_BACK,
 
     // GPS Warm-Up actions
     GPS_TOGGLE_WARMUP,
+
+    // Weather actions
+    WEATHER_REFRESH,
 
     // Dashboard controls
     TRIGGER_ELRS_BIND,
@@ -64,12 +72,15 @@ enum class UiAction : uint8_t {
     TOGGLE_TELEM_VTX,
     TOGGLE_TELEM_TRAFFIC,
 
-    // System toggles
+    // System & Display/Idle toggles
     CYCLE_SYS_LANGUAGE,
     CYCLE_SYS_IDLE_TIME,
+    TOGGLE_SYS_EYE_STYLE,
+    CYCLE_SYS_EYE_COLOR,
     CYCLE_SYS_SLEEP_TIME,
     TOGGLE_SYS_SD_LOG,
     CYCLE_SYS_BRIGHTNESS,
+    TOGGLE_SYS_FLIP,
 
     // SD Card actions
     SD_REMOUNT,
@@ -195,16 +206,31 @@ struct UiState {
     // Persisted user settings
     AppConfig::TelemetrySettings telemCfg;
     AppConfig::SystemSettings sysCfg;
+
+    // Weather state (Open-Meteo)
+    WeatherData weather;
+    bool weatherHasLoc = false;
+    const char* weatherLocName = "";
 };
 
 class UiManager {
 public:
     UiManager() = default;
 
-    bool begin(uint8_t brightness = 160);
+    bool begin(uint8_t brightness = 160, bool flipped = false);
     void setBrightness(uint8_t brightness);
+    void setRotationFlipped(bool flipped);
     void render(const UiState& state);
     void resetEyes(uint32_t nowMs);
+    void setEyeStyle(AppConfig::EyeStyle style) { _eyes.setStyle(style); }
+    void setWeatherEffect(WeatherEffect fx) { _eyes.setWeatherEffect(fx); }
+    void applyEyeSettings(const AppConfig::SystemSettings& cfg) { _eyes.applySettings(cfg); }
+    void triggerEmote(RobotEyes::Emote emote, uint32_t nowMs, uint32_t durationMs = 6000UL) {
+        _eyes.triggerEmote(emote, nowMs, durationMs);
+    }
+    void clearEmote() { _eyes.clearEmote(); }
+    RobotEyes::Emote getActiveEmote(uint32_t nowMs) const { return _eyes.getActiveEmote(nowMs); }
+    bool isEmoteActive(uint32_t nowMs) const { return _eyes.isEmoteActive(nowMs); }
     void renderEyes(uint32_t nowMs, int32_t batteryPct, bool isCharging = false,
                     bool sleeping = false,
                     RobotEyes::WifiIndicator wifiInd = RobotEyes::WifiIndicator::OFF);
@@ -235,9 +261,12 @@ private:
     void drawMainMenu(const UiState& s);
     void drawBlackboxScreen(const UiState& s);
     void drawGpsWarmupScreen(const UiState& s);
+    void drawWeatherScreen(const UiState& s);
+    void drawWeatherIcon(int cx, int cy, uint8_t wmoCode, bool isDay);
     void drawSdCardScreen(const UiState& s);
     void drawTelemetryConfigScreen(const UiState& s);
     void drawSystemConfigScreen(const UiState& s);
+    void drawDisplayIdleConfigScreen(const UiState& s);
     void drawWifiConfigScreen(const UiState& s);
     void drawWifiScanScreen(const UiState& s);
     void drawWifiKeyboardScreen(const UiState& s);

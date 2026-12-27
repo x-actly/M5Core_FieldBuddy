@@ -12,9 +12,11 @@ struct UiStrings {
     const char* hdrMenu;
     const char* hdrBlackbox;
     const char* hdrGps;
+    const char* hdrWeather;
     const char* hdrSdCard;
     const char* hdrTelemetry;
     const char* hdrSystem;
+    const char* hdrDisplayIdle;
     const char* hdrWifi;
     const char* hdrConfirm;
 
@@ -47,6 +49,8 @@ struct UiStrings {
     const char* menuBlackboxSub;
     const char* menuGps;
     const char* menuGpsSub;
+    const char* menuWeather;
+    const char* menuWeatherSub;
     const char* menuSd;
     const char* menuSdOk;
     const char* menuSdNone;
@@ -85,6 +89,20 @@ struct UiStrings {
     const char* gpsSatsLost;
     const char* gpsPaused;
 
+    // Weather screen
+    const char* wxGood;
+    const char* wxCaution;
+    const char* wxWarn;
+    const char* wxRefresh;
+    const char* wxLoading;
+    const char* wxNoLoc;
+    const char* wxNoWifi;
+    const char* wxJustNow;
+    const char* wxAgoMinFmt;
+    const char* wxWindLbl;
+    const char* wxGustLbl;
+    const char* wxRainLbl;
+
     // SD Card screen
     const char* sdNotMounted;
     const char* sdInsertHint;
@@ -104,13 +122,19 @@ struct UiStrings {
     const char* cfgVtx;
     const char* cfgTraffic;
 
-    // System settings
+    // System & Display/Idle settings
     const char* cfgLanguage;
     const char* cfgWifi;
+    const char* cfgDisplayIdle;
     const char* cfgEyesIdle;
+    const char* cfgEyeStyle;
+    const char* eyeStyles[7];
+    const char* cfgEyeColor;
+    const char* eyeColors[6];
     const char* cfgSleepMode;
     const char* cfgSdLog;
     const char* cfgBrightness;
+    const char* cfgRotation;
     const char* brightLow;
     const char* brightMed;
     const char* brightHigh;

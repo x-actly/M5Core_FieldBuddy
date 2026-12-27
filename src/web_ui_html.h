@@ -264,6 +264,33 @@ button,input,select{font-family:inherit}
 .qa-btn.on-pu{border-color:var(--pu);background:var(--pu-dk);color:var(--pu)}
 .qa-btn.on-cy{border-color:var(--ice);background:#0B2B38;color:var(--ice)}
 
+/* Emotion Trigger Buttons */
+.emo-bar{display:flex;flex-wrap:wrap;gap:7px}
+.emo-btn{
+  border:1px solid var(--bd);background:var(--bg);color:var(--tx);
+  border-radius:9px;padding:7px 11px;font-size:.8rem;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:all .14s;
+}
+.emo-btn:hover{border-color:var(--cy);background:#152030}
+.emo-btn.active{border-color:var(--ice);background:#0B2B38;color:var(--ice);box-shadow:0 0 0 1px rgba(140,232,255,.35)}
+.emo-btn.love.active{border-color:#FF4D8D;background:#3B0B1E;color:#FF85B3}
+.emo-btn.angry.active{border-color:var(--rd);background:var(--rd-dk);color:#FCA5A5}
+.modal-emos{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:560px;margin-top:14px;
+}
+.modal-dur{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;
+  margin-top:10px;padding:6px 10px;border-radius:10px;
+  background:rgba(18,24,32,.85);border:1px solid var(--bd);
+}
+.modal-dur-lbl{font-size:.74rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.dur-btn{
+  border:1px solid var(--bd);background:var(--bg);color:var(--mu);
+  border-radius:7px;padding:4px 10px;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .14s;
+}
+.dur-btn:hover{border-color:var(--cy);color:var(--tx)}
+.dur-btn.active{border-color:var(--cy);background:#0C2D48;color:var(--ice)}
+
 /* Progress Bars */
 .pbar-wrap{margin:10px 0}
 .pbar-lbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mu);margin-bottom:5px}
@@ -375,11 +402,23 @@ input:focus,select:focus{outline:none;border-color:var(--cy)}
 .sat-st.acq{background:var(--am-dk);border-color:var(--am);color:var(--am)}
 .sat-st.bad{background:var(--rd-dk);border-color:var(--rd);color:var(--rd)}
 .sat-empty{padding:16px 8px;text-align:center;color:var(--mu);font-size:.84rem;line-height:1.5}
+.wx-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.wx-main{display:flex;align-items:center;gap:14px}
+.wx-ico{font-size:2.8rem;line-height:1}
+.wx-temp{font-size:2.5rem;font-weight:900;line-height:1;letter-spacing:-.02em}
+.wx-loc{font-size:.9rem;font-weight:700;color:var(--ice);margin-top:4px}
+.wx-fc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.wx-slot{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:10px;text-align:center}
+.wx-slot-t{font-size:.74rem;color:var(--mu);font-weight:700}
+.wx-slot-i{font-size:1.5rem;margin:4px 0}
+.wx-slot-v{font-size:1.1rem;font-weight:800}
+.wx-slot-m{font-size:.74rem;color:var(--cy);margin-top:3px}
 @media (max-width:600px){
   .sat-tbl th,.sat-tbl td{padding:6px 5px;font-size:.76rem}
   .gnss-pill{min-width:42px;padding:2px 5px;font-size:.66rem}
   .snr-cell{min-width:95px;gap:5px}
   .snr-val{min-width:36px;font-size:.72rem}
+  .wx-fc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* Desktop Footer Status Bar */
@@ -515,6 +554,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         <span>GPS Warm-Up</span>
         <span id="nbGps" class="nav-badge">AUS</span>
       </button>
+      <button class="nav-item" data-tab="weather" onclick="goTab('weather')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span>Flugwetter</span>
+        <span id="nbWx" class="nav-badge">--</span>
+      </button>
       <button class="nav-item" data-tab="blackbox" onclick="goTab('blackbox')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M4 15l4-5 4 3 4-6 4 4"/></svg>
         <span>Blackbox</span>
@@ -631,6 +675,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
       <!-- ============== TAB 2: GPS WARM-UP ============== -->
       <section id="view-gps" class="view">
+        <div class="subtabs">
+          <button class="subtab active" onclick="goTab('gps')">GPS Warm-Up</button>
+          <button class="subtab" onclick="goTab('weather')">Flugwetter</button>
+        </div>
+
         <div class="page-head">
           <div>
             <h1>GPS Warm-Up &amp; Satelliten</h1>
@@ -695,6 +744,107 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
                 <tr><td colspan="4" class="sat-empty">Öffne diesen Tab bei verbundenem FC, um die Satelliten-Liste live zu laden.</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== TAB 2B: FLUGWETTER ============== -->
+      <section id="view-weather" class="view">
+        <div class="subtabs">
+          <button class="subtab" onclick="goTab('gps')">GPS Warm-Up</button>
+          <button class="subtab active" onclick="goTab('weather')">Flugwetter</button>
+        </div>
+
+        <div class="page-head">
+          <div>
+            <h1>Flugwetter (Open-Meteo)</h1>
+            <p>Wind, B&ouml;en &amp; Regen f&uuml;r deine FPV-Session &ndash; automatischer Abruf alle 20 Min. im WLAN mit Internet</p>
+          </div>
+          <span id="wxRateBadge" class="chip">--</span>
+        </div>
+
+        <div class="card">
+          <div class="card-h">Aktuelles Flugwetter <span id="wxAgeTxt" class="subh">Noch keine Daten</span></div>
+          <div class="wx-hero">
+            <div class="wx-main">
+              <div id="wxIcon" class="wx-ico">&#9729;&#65039;</div>
+              <div>
+                <div id="wxTempBig" class="wx-temp">-- &deg;C</div>
+                <div id="wxLocTitle" class="wx-loc">Kein Standort gesetzt</div>
+                <div id="wxCondTxt" style="font-size:.8rem;color:var(--mu);margin-top:2px">Lege unten deinen Flugspot fest</div>
+              </div>
+            </div>
+            <div class="actions" style="margin-top:0">
+              <button id="btnWxRefresh" class="btn cy" onclick="refreshWeatherNow()">Jetzt aktualisieren</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi">
+            <div class="kpi-lbl">Wind</div>
+            <div id="wxWind" class="kpi-val c-mu">-- km/h</div>
+            <div id="wxDir" class="kpi-sub">Richtung: --</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Windb&ouml;en</div>
+            <div id="wxGust" class="kpi-val c-mu">-- km/h</div>
+            <div class="kpi-sub">Spitzenb&ouml;en</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Regen</div>
+            <div id="wxRain" class="kpi-val c-mu">--%</div>
+            <div id="wxPrecip" class="kpi-sub">0.0 mm/h</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Luftfeuchte</div>
+            <div id="wxHum" class="kpi-val c-mu">--%</div>
+            <div id="wxNetHint" class="kpi-sub">Open-Meteo</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">4-Stunden Vorschau</div>
+          <div id="wxHourly" class="wx-fc-grid">
+            <div class="c-mu" style="font-size:.84rem;grid-column:1/-1">Warte auf Wetterdaten...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">Standort an FieldBuddy senden <span class="subh">wird dauerhaft im Ger&auml;t gespeichert</span></div>
+          <div class="form-grid" style="margin-bottom:10px">
+            <div class="field">
+              <label>Ort oder PLZ suchen (im WLAN mit Internet)</label>
+              <input type="text" id="wxSearchQ" placeholder="z. B. Berlin, M&uuml;nchen, 10115" onkeydown="if(event.key==='Enter')searchWeatherLoc()">
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end">
+              <button class="btn cy" style="width:100%" onclick="searchWeatherLoc()">Ort suchen</button>
+            </div>
+          </div>
+          <div id="wxSearchStatus" style="font-size:.8rem;color:var(--mu);margin-bottom:6px"></div>
+          <div id="wxSearchResults" class="net-list" style="margin-top:0;margin-bottom:12px"></div>
+
+          <div class="form-grid" style="padding-top:10px;border-top:1px solid var(--bd)">
+            <div class="field">
+              <label>Ortsname (Anzeige)</label>
+              <input type="text" id="wxName" maxlength="32" placeholder="z. B. Flugwiese Nord">
+            </div>
+            <div class="field">
+              <label>Breitengrad (Latitude)</label>
+              <input type="text" id="wxLat" placeholder="z. B. 52.5200">
+            </div>
+            <div class="field">
+              <label>L&auml;ngengrad (Longitude)</label>
+              <input type="text" id="wxLon" placeholder="z. B. 13.4050">
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end">
+              <button class="btn gn" style="width:100%" onclick="saveWeatherLoc()">Standort speichern</button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn pu" onclick="useQuadGpsLoc()">Vom Quad-GPS &uuml;bernehmen</button>
+            <button class="btn" onclick="useBrowserLoc()">Browser-Standort nutzen</button>
           </div>
         </div>
       </section>
@@ -809,15 +959,6 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
                 </select>
               </div>
               <div class="field">
-                <label>FieldBuddy-Augen Idle</label>
-                <select id="selIdle" onchange="saveSys()">
-                  <option value="0">AUS / OFF</option>
-                  <option value="10">10 Sekunden</option>
-                  <option value="30">30 Sekunden</option>
-                  <option value="60">60 Sekunden</option>
-                </select>
-              </div>
-              <div class="field">
                 <label>Schlummermodus (Sparmodus)</label>
                 <select id="selSleep" onchange="saveSys()">
                   <option value="0">AUS / OFF</option>
@@ -835,6 +976,22 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
                 </select>
               </div>
               <div class="field">
+                <label>Display-Rotation</label>
+                <select id="selFlip" onchange="saveSys()">
+                  <option value="0">0&deg; (Normal)</option>
+                  <option value="1">180&deg; (Kopfüber)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>GPS Ziel-Satelliten</label>
+                <select id="selGpsTarget" onchange="saveSys()">
+                  <option value="8">8 Satelliten</option>
+                  <option value="10">10 Satelliten</option>
+                  <option value="12">12 Satelliten</option>
+                  <option value="16">16 Satelliten</option>
+                </select>
+              </div>
+              <div class="field">
                 <label>SD Debug-Logging</label>
                 <select id="selSdLog" onchange="saveSys()">
                   <option value="1">AN / ON</option>
@@ -842,9 +999,96 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
                 </select>
               </div>
             </div>
+            <div class="sw-list" style="margin-top:10px">
+              <div id="sw-otgAutoOff" class="sw-row" onclick="toggleSysBool('otgAutoOff')">
+                <div><div class="sw-lbl">5V OTG Auto-Aus beim Abstecken</div><div class="sw-desc">Schaltet 5V OTG automatisch ab, sobald der FC getrennt wird</div></div>
+                <div class="switch"></div>
+              </div>
+            </div>
             <div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);justify-content:space-between;align-items:center">
-              <span style="font-size:.76rem;color:var(--mu)">Oder seitlichen Power-Knopf ~1,5 s halten</span>
+              <span style="font-size:.76rem;color:var(--mu)">Oder seitlichen Power-Knopf ~1 s halten</span>
               <button class="btn rd" onclick="powerOffDevice()">FieldBuddy ausschalten</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">Augen &amp; Verhalten <span class="subh">Design, Farbe, Symbole &amp; Animationen (klicke links auf die Augen f&uuml;r Emotionen)</span></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Augen-Design</label>
+              <select id="selEyeStyle" onchange="saveSys()">
+                <option value="0">Glatt (Klassisch)</option>
+                <option value="1">LED-Matrix (Eckig)</option>
+                <option value="2">Analog-FPV (CRT-Scanlines)</option>
+                <option value="3">Neon-Outline (Cyber-Holo)</option>
+                <option value="4">FPV-Optik (Kamera-HUD)</option>
+                <option value="5">Lebendige Pupillen (WALL-E)</option>
+                <option value="6">Dot-Matrix (Runde Punkte)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Standard-Augenfarbe</label>
+              <select id="selEyeColor" onchange="saveSys()">
+                <option value="0">Eisblau (Standard)</option>
+                <option value="1">Neon-Gr&uuml;n</option>
+                <option value="2">Cyber-Lila</option>
+                <option value="3">Amber-Orange</option>
+                <option value="4">Hot-Pink</option>
+                <option value="5">Reinwei&szlig;</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Augen Idle-Timer</label>
+              <select id="selIdle" onchange="saveSys()">
+                <option value="0">AUS / OFF</option>
+                <option value="10">10 Sekunden</option>
+                <option value="30">30 Sekunden</option>
+                <option value="60">60 Sekunden</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Animations-Tempo</label>
+              <select id="selEyeSpeed" onchange="saveSys()">
+                <option value="0">Ruhig (Schreibtisch)</option>
+                <option value="1">Normal</option>
+                <option value="2">Lebhaft</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Emotions-Dauer (Vollbild-Buttons)</label>
+              <select id="selEmoteDur" onchange="saveSys()">
+                <option value="6">6 Sekunden</option>
+                <option value="15">15 Sekunden</option>
+                <option value="30">30 Sekunden</option>
+                <option value="0">Dauerhaft (bis Auto / Touch)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Akku-% im Idle-Gesicht</label>
+              <select id="selIdleBat" onchange="saveSys()">
+                <option value="0">Nur bei &le; 5 %</option>
+                <option value="1">Immer anzeigen</option>
+                <option value="2">Ausblenden</option>
+              </select>
+            </div>
+          </div>
+          <div class="sw-list" style="margin-top:12px">
+            <div id="sw-showWifi" class="sw-row" onclick="toggleSysBool('showWifi')">
+              <div><div class="sw-lbl">WLAN-Symbol im Gesicht</div><div class="sw-desc">Zeigt die farbcodierten Funkwellen &uuml;ber den Augen bei aktivem WLAN</div></div>
+              <div class="switch"></div>
+            </div>
+            <div id="sw-weatherEyes" class="sw-row" onclick="toggleSysBool('weatherEyes')">
+              <div><div class="sw-lbl">Wetter-Effekte im Gesicht</div><div class="sw-desc">Sonnenbrille bei Sonne, Regentropfen, Gewitter, Schnee oder Windstreifen im Idle</div></div>
+              <div class="switch"></div>
+            </div>
+            <div id="sw-batMood" class="sw-row" onclick="toggleSysBool('batMood')">
+              <div><div class="sw-lbl">Akku- &amp; Lade-Stimmung</div><div class="sw-desc">Wechselt Farbe &amp; Ausdruck automatisch beim Laden (Gr&uuml;n) und wenig Akku (Gelb/Rot)</div></div>
+              <div class="switch"></div>
+            </div>
+            <div id="sw-bootAnim" class="sw-row" onclick="toggleSysBool('bootAnim')">
+              <div><div class="sw-lbl">Boot- &amp; Ausschalt-Animationen</div><div class="sw-desc">Zwinkern beim Einschalten und m&uuml;des Einschlafen beim Ausschalten</div></div>
+              <div class="switch"></div>
             </div>
           </div>
         </div>
@@ -885,6 +1129,23 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
             </div>
             <div id="wifiScanStatus" style="margin-top:8px;font-size:.8rem;color:var(--mu)"></div>
             <div id="scanResults" class="net-list"></div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)">
+              <div class="card-h" style="margin-bottom:8px">Eigener Hotspot (Name &amp; Passwort)</div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Hotspot-Name (SSID)</label>
+                  <input type="text" id="apSsid" maxlength="32" placeholder="FieldBuddy">
+                </div>
+                <div class="field">
+                  <label>Hotspot-Passwort (mind. 8 Zeichen)</label>
+                  <input type="password" id="apPass" maxlength="63" placeholder="Leer = unver&auml;ndert">
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn pu" onclick="saveHotspot()">Hotspot speichern</button>
+              </div>
+            </div>
           </div>
 
           <div class="card">
@@ -955,8 +1216,26 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
 <!-- FULLSCREEN FIELDBUDDY EYES OVERLAY -->
 <div id="eyesModal" class="eyes-modal" onclick="closeEyesModal()">
-  <canvas id="eyesFull" width="320" height="240"></canvas>
-  <div class="eyes-modal-hint">FieldBuddy &middot; Tippen oder klicken zum Schließen</div>
+  <canvas id="eyesFull" width="320" height="240" onclick="event.stopPropagation()"></canvas>
+  <div class="modal-dur" onclick="event.stopPropagation()">
+    <span class="modal-dur-lbl">Dauer:</span>
+    <button class="dur-btn active" data-dur="6" onclick="setEmoteDur(6)">6 s</button>
+    <button class="dur-btn" data-dur="15" onclick="setEmoteDur(15)">15 s</button>
+    <button class="dur-btn" data-dur="30" onclick="setEmoteDur(30)">30 s</button>
+    <button class="dur-btn" data-dur="0" onclick="setEmoteDur(0)">&infin; Dauerhaft</button>
+  </div>
+  <div class="modal-emos" onclick="event.stopPropagation()">
+    <button class="emo-btn" data-emo="1" onclick="triggerEmote(1)">&#128522; Fr&ouml;hlich</button>
+    <button class="emo-btn" data-emo="2" onclick="triggerEmote(2)">&#128521; Zwinkern</button>
+    <button class="emo-btn love" data-emo="3" onclick="triggerEmote(3)">&#128525; Verliebt</button>
+    <button class="emo-btn angry" data-emo="4" onclick="triggerEmote(4)">&#128544; W&uuml;tend</button>
+    <button class="emo-btn" data-emo="5" onclick="triggerEmote(5)">&#128558; &Uuml;berrascht</button>
+    <button class="emo-btn angry" data-emo="6" onclick="triggerEmote(6)">&#128552; &Auml;ngstlich</button>
+    <button class="emo-btn" data-emo="7" onclick="triggerEmote(7)">&#128564; M&uuml;de</button>
+    <button class="emo-btn" data-emo="8" onclick="triggerEmote(8)">&#129300; Nachdenklich</button>
+    <button class="emo-btn" data-emo="0" onclick="triggerEmote(0)">&#8634; Auto</button>
+  </div>
+  <div id="eyesModalHint" class="eyes-modal-hint">FieldBuddy &middot; Hintergrund tippen zum Schlie&szlig;en</div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -988,13 +1267,14 @@ function goTab(tab){
   document.querySelectorAll('.nav-item').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
-  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : tab;
+  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : (tab === 'weather' ? 'gps' : tab);
   document.querySelectorAll('.bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.mtab === mKey);
   });
 
   if(tab === 'sd' || tab === 'blackbox') loadSdFiles();
   if(tab === 'gps') refreshGpsSats();
+  if(tab === 'weather') refreshWeather();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
@@ -1034,7 +1314,23 @@ const FieldBuddyEyes = (() => {
     3: { ring:'#F59E0B', dim:'#3B1D02', mid:'#B45309', bright:'#FDE68A' }  // Verbindet: Gelb
   };
 
-  let batPct = 100, charging = false, fcConnected = false, fcLabel = '', wifiInd = 0;
+  const BASE_PALS = [
+    { out:'#0B2E3A', mid:'#266E85', core:'#9AEFFF' }, // 0: Eisblau
+    { out:'#072E16', mid:'#16803C', core:'#4ADE80' }, // 1: Neon-Grün
+    { out:'#26104A', mid:'#7E22CE', core:'#C084FC' }, // 2: Cyber-Lila
+    { out:'#381A04', mid:'#B45309', core:'#FBBF24' }, // 3: Amber-Orange
+    { out:'#450B23', mid:'#B81D5A', core:'#FF4D8D' }, // 4: Hot-Pink
+    { out:'#1E2530', mid:'#78889C', core:'#F8FAFC' }  // 5: Reinweiß
+  ];
+
+  let batPct = 100, charging = false, fcConnected = false, fcLabel = '', wifiInd = 0, eyeStyle = 0;
+  let eyeColor = 0, eyeSpeed = 1, emoteDurSec = 6, idleBatMode = 0, showWifiIcon = true, weatherEyesEnabled = true, batMoodEnabled = true;
+  let weatherEffect = 0;
+  let activeEmote = 0, emoteStart = 0, emoteUntil = 0, emotePerm = false;
+  const EMOTE_NAMES = {
+    1:'Fröhlich!', 2:'Zwinkert', 3:'Verliebt ♥', 4:'Wütend!',
+    5:'Überrascht!', 6:'Ängstlich!', 7:'Müde...', 8:'Nachdenklich...'
+  };
   let gx = 0, gy = 0, tx = 0, ty = 0;
   let open = 1, blinking = false, dblBlink = false, blinkStart = 0;
   let mood = 'normal';
@@ -1045,6 +1341,7 @@ const FieldBuddyEyes = (() => {
   function rnd(min, max){ return min + Math.random() * (max - min); }
 
   function getTier(){
+    if(!batMoodEnabled) return 'normal';
     if(charging) return 'charging';
     if(batPct < 0 || batPct > 20) return 'normal';
     if(batPct >= 10) return 'grumpy';
@@ -1052,11 +1349,45 @@ const FieldBuddyEyes = (() => {
     return 'scared';
   }
 
+  function getNormalPal(){
+    return BASE_PALS[(eyeColor >= 0 && eyeColor < BASE_PALS.length) ? eyeColor : 0];
+  }
+
   function isThinking(tier){
     return fcConnected && tier !== 'scared';
   }
 
-  function setState(pct, chg, fcConn, fcName, wMode, wConn){
+  function getLiveEmote(now){
+    if(activeEmote > 0 && (emotePerm || now < emoteUntil)) return activeEmote;
+    if(activeEmote > 0 && !emotePerm && now >= emoteUntil){
+      activeEmote = 0;
+      syncEmoteButtons(0);
+    }
+    return 0;
+  }
+
+  function setDurationLocal(sec){
+    emoteDurSec = (sec === 0 || sec === 6 || sec === 15 || sec === 30) ? sec : 6;
+    if(activeEmote > 0){
+      emotePerm = (emoteDurSec === 0);
+      emoteUntil = emotePerm ? 0 : (performance.now() + emoteDurSec * 1000);
+    }
+    syncDurButtons(emoteDurSec);
+  }
+
+  function getDuration(){ return emoteDurSec; }
+
+  function triggerLocalEmote(id, customSec){
+    const now = performance.now();
+    if(typeof customSec === 'number') emoteDurSec = customSec;
+    activeEmote = (id >= 1 && id <= 8) ? id : 0;
+    emoteStart = now;
+    emotePerm = (activeEmote > 0 && emoteDurSec === 0);
+    emoteUntil = (activeEmote > 0 && !emotePerm) ? (now + emoteDurSec * 1000) : 0;
+    syncEmoteButtons(activeEmote);
+  }
+
+  function setState(pct, chg, fcConn, fcName, wMode, wConn, sysObj, srvEmote, wxFx){
     const prevFc = fcConnected;
     batPct = (typeof pct === 'number') ? pct : 100;
     charging = !!chg;
@@ -1065,14 +1396,40 @@ const FieldBuddyEyes = (() => {
     if(wMode === 1) wifiInd = 1;
     else if(wMode === 2) wifiInd = wConn ? 2 : 3;
     else wifiInd = 0;
+    weatherEffect = (typeof wxFx === 'number') ? wxFx : 0;
+    if(sysObj){
+      eyeStyle = (typeof sysObj.eyeStyle === 'number' && sysObj.eyeStyle >= 0 && sysObj.eyeStyle <= 6) ? sysObj.eyeStyle : 0;
+      eyeColor = (typeof sysObj.eyeColor === 'number' && sysObj.eyeColor >= 0 && sysObj.eyeColor < 6) ? sysObj.eyeColor : 0;
+      eyeSpeed = (typeof sysObj.eyeSpeed === 'number' && sysObj.eyeSpeed >= 0 && sysObj.eyeSpeed <= 2) ? sysObj.eyeSpeed : 1;
+      emoteDurSec = (typeof sysObj.emoteDur === 'number') ? sysObj.emoteDur : 6;
+      idleBatMode = (typeof sysObj.idleBat === 'number') ? sysObj.idleBat : 0;
+      showWifiIcon = (sysObj.showWifi !== false);
+      weatherEyesEnabled = (sysObj.weatherEyes !== false);
+      batMoodEnabled = (sysObj.batMood !== false);
+    }
+    if(typeof srvEmote === 'number'){
+      const now = performance.now();
+      if(srvEmote > 0 && srvEmote !== activeEmote){
+        activeEmote = srvEmote; emoteStart = now;
+        emotePerm = (emoteDurSec === 0);
+        emoteUntil = emotePerm ? 0 : (now + emoteDurSec * 1000);
+        syncEmoteButtons(activeEmote);
+      } else if(srvEmote === 0 && activeEmote > 0 && (now - emoteStart) > 1200){
+        activeEmote = 0; emoteUntil = 0; emotePerm = false;
+        syncEmoteButtons(0);
+      }
+    }
     if(fcConnected !== prevFc){
       nextGaze = performance.now() + 120;
     }
 
     const tier = getTier();
     const p = PAL[tier];
+    const liveE = getLiveEmote(performance.now());
     let moodTxt = p.mood;
-    if(isThinking(tier)){
+    if(liveE > 0 && EMOTE_NAMES[liveE]){
+      moodTxt = EMOTE_NAMES[liveE];
+    } else if(isThinking(tier)){
       moodTxt = 'Nachdenklich' + (fcLabel ? (' · ' + fcLabel) : ' (FC aktiv)');
     }
     const sm = $('sideMood'), mm = $('mobMood');
@@ -1115,7 +1472,8 @@ const FieldBuddyEyes = (() => {
     else if(r < 72){ tx = rnd(-8,8); ty = rnd(-8,8); mood = (tier==='normal' && Math.random()<0.22)?'happy':'normal'; }
     else if(r < 86){ tx = rnd(-30,30); ty = rnd(-26,-12); mood = 'normal'; }
     else{ tx = rnd(-26,26); ty = rnd(10,22); mood = 'normal'; }
-    nextGaze = now + (tier === 'angry' ? rnd(900,2200) : rnd(1100,3200));
+    const waitBase = (tier === 'angry' ? rnd(900,2200) : rnd(1100,3200));
+    nextGaze = now + waitBase * (eyeSpeed === 0 ? 1.65 : (eyeSpeed === 2 ? 0.62 : 1.0));
   }
 
   function roundRectPath(ctx, x, y, w, h, r){
@@ -1133,13 +1491,82 @@ const FieldBuddyEyes = (() => {
     w = Math.max(8, w); h = Math.max(6, h);
     const r = Math.min(40, Math.min(w, h) / 2);
     const x = cx - w/2, y = cy - h/2;
-    const p = PAL[tier];
+    const isMat = (eyeStyle === 1 || eyeStyle === 6);
+    const p = (isMat && (tier === 'angry' || tier === 'scared'))
+      ? { out:'#3A0D02', mid:'#A82E06', core:'#FF4D14' }
+      : (tier === 'normal' ? getNormalPal() : PAL[tier]);
 
-    if(h > 14){
-      ctx.fillStyle = p.out; roundRectPath(ctx, x-3, y-3, w+6, h+6, r+3); ctx.fill();
-      ctx.fillStyle = p.mid; roundRectPath(ctx, x-1, y-1, w+2, h+2, r+1); ctx.fill();
+    if(eyeStyle === 3){
+      // Neon-Outline (Cyber-Visier / Holo)
+      if(h > 18){
+        ctx.fillStyle = p.out; roundRectPath(ctx, x-3, y-3, w+6, h+6, r+3); ctx.fill();
+        ctx.fillStyle = p.core; roundRectPath(ctx, x, y, w, h, r); ctx.fill();
+        if(w > 14 && h > 14){
+          ctx.fillStyle = '#000'; roundRectPath(ctx, x+5, y+5, w-10, h-10, Math.max(2, r-5)); ctx.fill();
+        }
+        if(w > 24 && h > 28){
+          ctx.strokeStyle = p.mid; ctx.lineWidth = 1.6;
+          roundRectPath(ctx, x+10, y+10, w-20, h-20, Math.max(2, r-10)); ctx.stroke();
+        }
+        if(h > 50){
+          ctx.fillStyle = p.mid; roundRectPath(ctx, cx-10, cy-2, 20, 4, 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = p.core; roundRectPath(ctx, x, y, w, h, r); ctx.fill();
+      }
+    } else if(eyeStyle === 4){
+      // FPV-Optik / Kamera-Blende (HUD)
+      if(h > 30){
+        const rad = Math.min(46, Math.min(w, h) / 2);
+        ctx.fillStyle = p.out; ctx.beginPath(); ctx.arc(cx, cy, rad+3, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = p.core; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, rad-4, 0, Math.PI*2); ctx.fill();
+        const innerR = rad * 0.64;
+        if(innerR > 8){
+          ctx.strokeStyle = p.mid; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI*2); ctx.stroke();
+          ctx.fillStyle = p.core;
+          ctx.fillRect(cx-1, cy-rad+2, 2, 7);
+          ctx.fillRect(cx-1, cy+rad-9, 2, 7);
+          ctx.fillRect(cx-rad+2, cy-1, 7, 2);
+          ctx.fillRect(cx+rad-9, cy-1, 7, 2);
+        }
+        const ox = Math.max(-8, Math.min(8, gx * 0.16));
+        const oy = Math.max(-6, Math.min(6, gy * 0.16));
+        const coreR = (tier === 'scared') ? 7 : 11;
+        ctx.fillStyle = p.out; ctx.beginPath(); ctx.arc(cx+ox, cy+oy, coreR+3, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = p.core; ctx.beginPath(); ctx.arc(cx+ox, cy+oy, coreR, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx+ox, cy+oy, coreR/2, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(cx+ox-5, cy+oy-5, 2.2, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillStyle = p.mid; roundRectPath(ctx, x-2, y, w+4, h, r); ctx.fill();
+        ctx.fillStyle = p.core; roundRectPath(ctx, x+2, y+1, w-4, Math.max(2, h-2), r); ctx.fill();
+      }
+    } else {
+      if(h > 14){
+        ctx.fillStyle = p.out; roundRectPath(ctx, x-3, y-3, w+6, h+6, r+3); ctx.fill();
+        ctx.fillStyle = p.mid; roundRectPath(ctx, x-1, y-1, w+2, h+2, r+1); ctx.fill();
+      }
+      ctx.fillStyle = p.core; roundRectPath(ctx, x, y, w, h, r); ctx.fill();
+
+      if(eyeStyle === 5 && h > 36){
+        // Lebendige Pupillen (WALL-E / EVE-Stil)
+        const maxOx = Math.max(0, w/2 - 22), maxOy = Math.max(0, h/2 - 24);
+        const pox = Math.max(-maxOx, Math.min(maxOx, gx * 0.24));
+        const poy = Math.max(-maxOy, Math.min(maxOy, gy * 0.20));
+        let pRad = (tier === 'scared') ? 12 : ((tier === 'charging' || mood === 'happy') ? 20 : 18);
+        pRad = Math.min(pRad, h/2 - 6);
+        if(pRad >= 8){
+          const pcx = cx + pox, pcy = cy + poy;
+          ctx.fillStyle = p.mid; ctx.beginPath(); ctx.arc(pcx, pcy, pRad+2, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(pcx, pcy, pRad, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = p.out; ctx.beginPath(); ctx.arc(pcx+2, pcy+pRad/3, pRad/3, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#FFF';
+          ctx.beginPath(); ctx.arc(pcx-pRad/3, pcy-pRad/3, pRad >= 16 ? 6 : 4, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(pcx+pRad/3, pcy+pRad/3, 2.2, 0, Math.PI*2); ctx.fill();
+        }
+      }
     }
-    ctx.fillStyle = p.core; roundRectPath(ctx, x, y, w, h, r); ctx.fill();
 
     if(h <= 32) return;
     ctx.fillStyle = '#000';
@@ -1232,74 +1659,345 @@ const FieldBuddyEyes = (() => {
     ctx.restore();
   }
 
+  function drawHeart(ctx, cx, cy, sc, col){
+    const r = sc * 0.54, dx = sc * 0.46, ly = cy - sc * 0.22;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(cx - dx, ly, r, 0, Math.PI * 2);
+    ctx.arc(cx + dx, ly, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - sc * 0.96, ly + r * 0.33);
+    ctx.lineTo(cx + sc * 0.96, ly + r * 0.33);
+    ctx.lineTo(cx, cy + sc * 0.92);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawHappyArc(ctx, cx, cy, p){
+    const rOuter = 38, rCut = 37;
+    ctx.fillStyle = p.out; ctx.beginPath(); ctx.arc(cx, cy, rOuter+2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = p.mid; ctx.beginPath(); ctx.arc(cx, cy, rOuter, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = p.core; ctx.beginPath(); ctx.arc(cx, cy, rOuter-2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(cx, cy + 12, rCut, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(cx - rOuter - 4, cy + 6, (rOuter + 4) * 2, rOuter + 6);
+  }
+
+  function drawEmoteCanvas(ctx, now, emo, hasWifi){
+    const el = now - emoteStart;
+    const tSec = el * 0.001;
+    const baseCy = hasWifi ? 136 : 124;
+    const lcx = 160 - 49, rcx = 160 + 49;
+
+    if(emo === 1){
+      const b = Math.sin(tSec * 6.0) * 6;
+      const oldMood = mood; mood = 'happy';
+      drawOneEye(ctx, lcx, baseCy + b, 88, 118, 'charging', false, false);
+      drawOneEye(ctx, rcx, baseCy + b, 88, 118, 'charging', false, true);
+      mood = oldMood;
+    } else if(emo === 2){
+      const cyc = el % 1400;
+      const wink = (cyc >= 220 && cyc < 760);
+      const ox = wink ? 8 : 0, oy = wink ? -4 : 0;
+      const oldMood = mood; mood = wink ? 'happy' : 'normal';
+      drawOneEye(ctx, lcx + ox, baseCy + oy, 84, 122, 'normal', false, false);
+      if(wink) drawHappyArc(ctx, rcx + ox, baseCy + oy + 10, PAL.normal);
+      else drawOneEye(ctx, rcx + ox, baseCy + oy, 84, 122, 'normal', false, true);
+      mood = oldMood;
+    } else if(emo === 3){
+      const beat = (tSec * 1.4) % 1;
+      let pulse = 0;
+      if(beat < 0.16) pulse = Math.sin((beat / 0.16) * Math.PI);
+      else if(beat >= 0.22 && beat < 0.36) pulse = 0.65 * Math.sin(((beat - 0.22) / 0.14) * Math.PI);
+      const sc = 36 + pulse * 7;
+      const hCy = baseCy + Math.sin(tSec * 3.2) * 3 - 4;
+      [lcx, rcx].forEach(cx => {
+        drawHeart(ctx, cx, hCy, sc + 4, '#450B23');
+        drawHeart(ctx, cx, hCy, sc + 2, '#B81D5A');
+        drawHeart(ctx, cx, hCy, sc,     '#FF4D8D');
+        ctx.fillStyle = '#FFD6E7';
+        ctx.beginPath(); ctx.arc(cx - sc * 0.44, hCy - sc * 0.26, 4, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if(emo === 4){
+      const ox = Math.sin(tSec * 2.1) * 10 + Math.sin(tSec * 28.0) * 1.6;
+      drawOneEye(ctx, lcx + ox, baseCy + 2, 84, 106, 'angry', false, false);
+      drawOneEye(ctx, rcx + ox, baseCy + 2, 84, 106, 'angry', false, true);
+    } else if(emo === 5){
+      const pop = (el < 260) ? (0.65 + 0.50 * Math.sin((el / 260) * 2.2)) : 1.0;
+      const w = 94 * pop, h = 134 * pop, gy2 = -6 + Math.sin(tSec * 4.5) * 2;
+      drawOneEye(ctx, lcx, baseCy + gy2, w, h, 'normal', false, false);
+      drawOneEye(ctx, rcx, baseCy + gy2, w, h, 'normal', false, true);
+      if(eyeStyle !== 3 && eyeStyle !== 4){
+        [lcx, rcx].forEach(cx => {
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, baseCy + gy2, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(cx - 4, baseCy + gy2 - 4, 3, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    } else if(emo === 6){
+      const ox = Math.sin(tSec * 3.4) * 16 + Math.sin(tSec * 48.0) * 2.8;
+      const oy = 6 + Math.cos(tSec * 58.0) * 1.4;
+      drawOneEye(ctx, lcx + ox, baseCy + oy, 76, 106, 'scared', false, false);
+      drawOneEye(ctx, rcx + ox, baseCy + oy, 76, 106, 'scared', false, true);
+    } else if(emo === 7){
+      const sway = Math.sin(tSec * 1.6);
+      const droop = 0.44 + 0.16 * (0.5 + 0.5 * sway);
+      const oy = 8 + sway * 4, h = 106;
+      drawOneEye(ctx, lcx, baseCy + oy, 84, h, 'normal', false, false);
+      drawOneEye(ctx, rcx, baseCy + oy, 84, h, 'normal', false, true);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(lcx - 48, baseCy + oy - h/2 - 6, 96, h * droop + 6);
+      ctx.fillRect(rcx - 48, baseCy + oy - h/2 - 6, 96, h * droop + 6);
+      const zp = (tSec * 0.45) % 1;
+      ctx.fillStyle = (zp < 0.72) ? PAL.normal.mid : PAL.normal.out;
+      ctx.font = 'bold 26px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('z', rcx + 30 + zp * 28, baseCy - 18 - zp * 52);
+    } else if(emo === 8){
+      const ox = 16 + Math.sin(tSec * 1.2) * 8, oy = -10 + Math.cos(tSec * 1.5) * 3;
+      const oldSide = thinkSide; thinkSide = 1;
+      drawOneEye(ctx, lcx + ox, baseCy + oy, 80, 114, 'normal', true, false);
+      drawOneEye(ctx, rcx + ox, baseCy + oy, 80, 120, 'normal', true, true);
+      thinkSide = oldSide;
+      for(let i = 0; i < 3; i++){
+        const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 4.5 - i * 0.85));
+        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = PAL.normal.core;
+        ctx.beginPath(); ctx.arc(262 + i * 14, 24 - i * 3, 3.2 + i * 1.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawWeatherOverlay(ctx, now, lcx, rcx, ecy, ew, eh){
+    if(weatherEffect === 1){
+      const gw = ew + 16, gh = (eh > 64) ? 58 : (eh > 32 ? eh - 6 : 26);
+      const gy2 = ecy - (eh / 3) - 6, lx = lcx - gw / 2, rx = rcx - gw / 2;
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(lx + gw - 2, gy2 + 12, (rx - (lx + gw)) + 4, 6);
+      ctx.fillRect(lx - 18, gy2 + 10, 20, 5);
+      ctx.fillRect(rx + gw - 2, gy2 + 10, 20, 5);
+      [lx, rx].forEach(x => {
+        ctx.fillStyle = '#FACC15'; roundRectPath(ctx, x, gy2, gw, gh, 12); ctx.fill();
+        ctx.fillStyle = '#0B1522'; roundRectPath(ctx, x+3, gy2+3, gw-6, gh-6, 10); ctx.fill();
+        ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.4;
+        roundRectPath(ctx, x+4, gy2+4, gw-8, gh-8, 9); ctx.stroke();
+        const cyc = now % 4200;
+        const shift = (cyc < 900) ? ((cyc * (gw - 24)) / 900) : 16;
+        const sx = x + 10 + shift;
+        if(sx + 10 < x + gw - 6){
+          ctx.strokeStyle = '#FFF'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(sx+8, gy2+7); ctx.lineTo(sx, gy2+gh-9); ctx.stroke();
+          ctx.strokeStyle = '#7DD3FC'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(sx+14, gy2+7); ctx.lineTo(sx+7, gy2+gh-9); ctx.stroke();
+        }
+      });
+    } else if(weatherEffect === 2 || weatherEffect === 3){
+      const t = now / 16;
+      for(let i = 0; i < 14; i++){
+        const baseX = (i * 25 + 11) % 320;
+        const spd = 4 + (i % 3);
+        const y = ((t * spd + i * 37) % 260) - 16;
+        const x = (baseX - y / 6 + 320) % 320;
+        const len = 10 + (i % 3) * 4;
+        ctx.strokeStyle = (i % 2 === 0) ? '#38BDF8' : '#0284C7';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + len); ctx.stroke();
+      }
+      if(weatherEffect === 3){
+        const cyc = now % 4600;
+        if(cyc < 160 || (cyc >= 230 && cyc < 320)){
+          const bx = (Math.floor(now / 4600) % 2 === 0) ? 44 : 272;
+          ctx.strokeStyle = (cyc < 160) ? '#FEF08A' : '#FACC15';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(bx, 6); ctx.lineTo(bx - 10, 34); ctx.lineTo(bx + 4, 34); ctx.lineTo(bx - 12, 68);
+          ctx.stroke();
+        }
+      }
+    } else if(weatherEffect === 4){
+      const tf = now * 0.001;
+      for(let i = 0; i < 16; i++){
+        const spd = 22 + (i % 4) * 8;
+        const y = ((tf * spd + i * 23) % 246) - 4;
+        const sway = Math.sin(tf * (1.4 + (i % 3) * 0.4) + i) * 10;
+        const x = ((i * 21 + 9) % 310) + 5 + sway;
+        ctx.fillStyle = (i % 2 === 0) ? '#F8FAFC' : '#BAE6FD';
+        ctx.beginPath(); ctx.arc(x, y, (i % 3 === 0) ? 3 : 2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if(weatherEffect === 5){
+      const t = now / 10;
+      const ys = [20, 44, 72, 178, 198, 218, 32, 208];
+      for(let i = 0; i < ys.length; i++){
+        const spd = 5 + (i % 3) * 2, len = 34 + (i % 3) * 18;
+        const x = ((t * spd + i * 67) % 390) - len;
+        ctx.fillStyle = (i % 2 === 0) ? '#7DD3FC' : '#38BDF8';
+        ctx.fillRect(x, ys[i], len, 2);
+      }
+    }
+  }
+
   function renderToCanvas(canvas, now, tier){
     if(!canvas || canvas.offsetParent === null) return;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, 320, 240);
 
-    const thinking = isThinking(tier);
-    const bFreq = (tier === 'charging' && !thinking) ? 0.0036 : (thinking ? 0.0018 : 0.0022);
-    const bAmp  = (tier === 'charging' && !thinking) ? 4.2 : 2.5;
-    const breathY = Math.sin(now * bFreq) * bAmp;
-    const shX = (tier === 'scared') ? Math.sin(now * 0.048) * 2.0 : 0;
-    const shY = (tier === 'scared') ? Math.cos(now * 0.061) * 1.1 : 0;
+    const hasWifi = showWifiIcon && wifiInd > 0;
+    const liveE = getLiveEmote(now);
 
-    const pan = gx / 44;
-    let wSc = 1, hSc = 1;
-    if(thinking){ wSc = 0.96; hSc = 0.94; }
-    else if(tier === 'charging'){ wSc = 1.04; hSc = 0.96; }
-    else if(tier === 'grumpy'){ hSc = 0.90; }
-    else if(tier === 'angry'){ hSc = 0.82; }
-    else if(tier === 'scared'){ wSc = 0.90; hSc = 0.86; }
+    if(liveE > 0){
+      drawEmoteCanvas(ctx, now, liveE, hasWifi);
+      if(hasWifi) drawWifiWaves(ctx, 160, 42, now);
+    } else {
+      const thinking = isThinking(tier);
+      const bFreq = (tier === 'charging' && !thinking) ? 0.0036 : (thinking ? 0.0018 : 0.0022);
+      const bAmp  = (tier === 'charging' && !thinking) ? 4.2 : 2.5;
+      const breathY = Math.sin(now * bFreq) * bAmp;
+      const shX = (tier === 'scared') ? Math.sin(now * 0.048) * 2.0 : 0;
+      const shY = (tier === 'scared') ? Math.cos(now * 0.061) * 1.1 : 0;
 
-    const lw = 84 * wSc * (1 - pan * 0.07);
-    const rw = 84 * wSc * (1 + pan * 0.07);
-    let lhs = hSc * (1 - pan * 0.05), rhs = hSc * (1 + pan * 0.05);
-    if(thinking){
-      if(thinkSide > 0) rhs += 0.06; else lhs += 0.06;
-    } else if(tier === 'normal' && mood === 'curious'){
-      if(pan > 0.2) rhs += 0.08; else if(pan < -0.2) lhs += 0.08;
-    }
+      const pan = gx / 44;
+      let wSc = 1, hSc = 1;
+      if(thinking){ wSc = 0.96; hSc = 0.94; }
+      else if(tier === 'charging'){ wSc = 1.04; hSc = 0.96; }
+      else if(tier === 'grumpy'){ hSc = 0.90; }
+      else if(tier === 'angry'){ hSc = 0.82; }
+      else if(tier === 'scared'){ wSc = 0.90; hSc = 0.86; }
 
-    const hasWifi = wifiInd > 0;
-    const baseCy  = hasWifi ? 136 : 124;
-    const effGy   = hasWifi ? Math.max(-14, gy + breathY + shY) : (gy + breathY + shY);
+      const lw = 84 * wSc * (1 - pan * 0.07);
+      const rw = 84 * wSc * (1 + pan * 0.07);
+      let lhs = hSc * (1 - pan * 0.05), rhs = hSc * (1 + pan * 0.05);
+      if(thinking){
+        if(thinkSide > 0) rhs += 0.06; else lhs += 0.06;
+      } else if(tier === 'normal' && mood === 'curious'){
+        if(pan > 0.2) rhs += 0.08; else if(pan < -0.2) lhs += 0.08;
+      }
 
-    const lcx = 160 - 49 + gx + shX;
-    const rcx = 160 + 49 + gx + shX;
-    const ecy = baseCy + effGy;
+      const baseCy  = hasWifi ? 136 : 124;
+      const effGy   = hasWifi ? Math.max(-14, gy + breathY + shY) : (gy + breathY + shY);
 
-    drawOneEye(ctx, lcx, ecy, lw, 122 * lhs * open, tier, thinking, false);
-    drawOneEye(ctx, rcx, ecy, rw, 122 * rhs * open, tier, thinking, true);
-    if(hasWifi) drawWifiWaves(ctx, 160 + gx / 3, 42, now);
+      const lcx = 160 - 49 + gx + shX;
+      const rcx = 160 + 49 + gx + shX;
+      const ecy = baseCy + effGy;
 
-    // Subtle animated thought dots (• • •) in top corner when thinking (FC connected)
-    if(thinking){
-      const p = PAL[tier];
-      const baseX = (thinkSide > 0) ? 262 : 28;
-      for(let i = 0; i < 3; i++){
-        const phase = (now * 0.0042 - i * 0.85);
-        const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(phase));
-        const rDot = 3.2 + i * 1.1;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.core;
-        ctx.beginPath();
-        ctx.arc(baseX + i * 14, 24 - i * 3, rDot, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      drawOneEye(ctx, lcx, ecy, lw, 122 * lhs * open, tier, thinking, false);
+      drawOneEye(ctx, rcx, ecy, rw, 122 * rhs * open, tier, thinking, true);
+      if(weatherEyesEnabled && weatherEffect > 0 && tier !== 'scared'){
+        drawWeatherOverlay(ctx, now, lcx, rcx, ecy, (lw + rw) / 2, 122 * ((lhs + rhs) / 2) * open);
+      }
+      if(hasWifi) drawWifiWaves(ctx, 160 + gx / 3, 42, now);
+
+      // Subtle animated thought dots (• • •) in top corner when thinking (FC connected)
+      if(thinking){
+        const p = PAL[tier];
+        const baseX = (thinkSide > 0) ? 262 : 28;
+        for(let i = 0; i < 3; i++){
+          const phase = (now * 0.0042 - i * 0.85);
+          const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(phase));
+          const rDot = 3.2 + i * 1.1;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(baseX + i * 14, 24 - i * 3, rDot, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 
-    // Battery % ONLY at <= 5% (matching CoreS3)
-    if(tier === 'scared' && batPct >= 0){
-      const pct = Math.min(5, batPct);
-      ctx.fillStyle = (Math.floor(now / 450) % 2 === 0) ? '#FF453A' : '#7A1814';
+    // Optional post-processing passes (LED-Matrix / Dot-Matrix / CRT-FPV / FPV-HUD)
+    if(eyeStyle === 1 || eyeStyle === 6){
+      const roundDots = (eyeStyle === 6);
+      const img = ctx.getImageData(0, 0, 320, 240).data;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 320, 240);
+      const sdx = [5, 2, 7, 2, 7], sdy = [5, 2, 2, 7, 7];
+      for(let gy2 = 0; gy2 < 24; gy2++){
+        const oy = gy2 * 10;
+        for(let gx2 = 0; gx2 < 32; gx2++){
+          const ox = gx2 * 10;
+          let lit = 0, br = 0, bg = 0, bb = 0, blum = 0;
+          for(let s = 0; s < 5; s++){
+            const off = ((oy + sdy[s]) * 320 + (ox + sdx[s])) * 4;
+            const r = img[off], g = img[off+1], b = img[off+2];
+            const lum = r + g + b;
+            if(lum > 48){
+              lit++;
+              if(lum > blum){ blum = lum; br = r; bg = g; bb = b; }
+            }
+          }
+          if(lit === 0){
+            ctx.fillStyle = '#090C11';
+            if(roundDots){ ctx.beginPath(); ctx.arc(ox+5, oy+5, 3, 0, Math.PI*2); ctx.fill(); }
+            else { roundRectPath(ctx, ox+1, oy+1, 8, 8, 2); ctx.fill(); }
+          } else {
+            const sc = (lit === 1) ? 0.45 : (lit === 2 ? 0.74 : 1.0);
+            const cr = Math.round(br * sc), cg = Math.round(bg * sc), cb = Math.round(bb * sc);
+            ctx.fillStyle = 'rgb(' + cr + ',' + cg + ',' + cb + ')';
+            if(roundDots){
+              ctx.beginPath(); ctx.arc(ox+5, oy+5, 4, 0, Math.PI*2); ctx.fill();
+              if(lit >= 3){
+                const hr = Math.round(cr + (255 - cr) * 0.38);
+                const hg = Math.round(cg + (255 - cg) * 0.38);
+                const hb = Math.round(cb + (255 - cb) * 0.38);
+                ctx.fillStyle = 'rgb(' + hr + ',' + hg + ',' + hb + ')';
+                ctx.beginPath(); ctx.arc(ox+5, oy+5, 2, 0, Math.PI*2); ctx.fill();
+              }
+            } else {
+              roundRectPath(ctx, ox+1, oy+1, 8, 8, 2); ctx.fill();
+              if(lit >= 3){
+                const hr = Math.round(cr + (255 - cr) * 0.35);
+                const hg = Math.round(cg + (255 - cg) * 0.35);
+                const hb = Math.round(cb + (255 - cb) * 0.35);
+                ctx.fillStyle = 'rgb(' + hr + ',' + hg + ',' + hb + ')';
+                roundRectPath(ctx, ox+3, oy+3, 4, 4, 1); ctx.fill();
+              }
+            }
+          }
+        }
+      }
+    } else if(eyeStyle === 2){
+      // CRT-FPV scanlines + subtle rolling sync & analog static flicker
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      for(let y2 = 0; y2 < 240; y2 += 3) ctx.fillRect(0, y2, 320, 1);
+      const rollY = Math.floor((now / 18) % 240);
+      ctx.fillStyle = 'rgba(56,189,248,0.14)';
+      ctx.fillRect(0, rollY, 320, 2);
+      if((now % 4200) < 90){
+        const by = 48 + Math.floor((now / 7) % 140);
+        ctx.fillStyle = 'rgba(140,232,255,0.22)'; ctx.fillRect(0, by, 320, 2);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, by+4, 320, 2);
+      }
+      ctx.strokeStyle = '#0C151D'; ctx.lineWidth = 3;
+      roundRectPath(ctx, 1, 1, 318, 238, 16); ctx.stroke();
+    } else if(eyeStyle === 4){
+      // FPV-HUD OSD corner brackets
+      const p = PAL[tier];
+      ctx.strokeStyle = p.mid; ctx.lineWidth = 2;
+      const L = 18;
+      ctx.beginPath();
+      ctx.moveTo(8, 8+L); ctx.lineTo(8, 8); ctx.lineTo(8+L, 8);
+      ctx.moveTo(312-L, 8); ctx.lineTo(312, 8); ctx.lineTo(312, 8+L);
+      ctx.moveTo(8, 232-L); ctx.lineTo(8, 232); ctx.lineTo(8+L, 232);
+      ctx.moveTo(312-L, 232); ctx.lineTo(312, 232); ctx.lineTo(312, 232-L);
+      ctx.stroke();
+      ctx.fillStyle = p.out;
+      ctx.fillRect(8, 119, 8, 2); ctx.fillRect(304, 119, 8, 2);
+    }
+
+    // Idle battery % overlay (respects idleBatMode: 0=only <=5%, 1=always, 2=off)
+    const isCritBat = (!charging && batPct >= 0 && batPct <= 5);
+    if(batPct >= 0 && idleBatMode !== 2 && (idleBatMode === 1 || isCritBat)){
+      const txt = (charging && idleBatMode === 1) ? ('+' + batPct + '%') : (batPct + '%');
+      let col = getNormalPal().mid;
+      if(isCritBat) col = (Math.floor(now / 450) % 2 === 0) ? '#FF453A' : '#7A1814';
+      else if(charging) col = '#4ADE80';
+      else if(batPct <= 20) col = '#FACC15';
+      ctx.fillStyle = col;
       ctx.font = 'bold 20px system-ui, sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
-      ctx.fillText(pct + '%', 310, 8);
+      ctx.fillText(txt, 310, 8);
     }
   }
 
@@ -1310,7 +2008,9 @@ const FieldBuddyEyes = (() => {
     lastT = now;
 
     if(now >= nextGaze) scheduleGaze(now, tier);
-    const spd = (tier === 'scared') ? 15.0 : (isThinking(tier) ? 7.5 : 11.5);
+    let spd = (tier === 'scared') ? 15.0 : (isThinking(tier) ? 7.5 : 11.5);
+    if(eyeSpeed === 0) spd *= 0.65;
+    else if(eyeSpeed === 2) spd *= 1.38;
     const a = 1 - Math.exp(-spd * dt);
     gx += (tx - gx) * a;
     gy += (ty - gy) * a;
@@ -1334,12 +2034,54 @@ const FieldBuddyEyes = (() => {
     renderToCanvas($('eyesSide'), now, tier);
     renderToCanvas($('eyesMob'),  now, tier);
     renderToCanvas($('eyesFull'), now, tier);
+
+    const hintEl = $('eyesModalHint');
+    if(hintEl && $('eyesModal') && $('eyesModal').classList.contains('open')){
+      const liveE = getLiveEmote(now);
+      if(liveE > 0 && EMOTE_NAMES[liveE]){
+        const rem = emotePerm ? '∞' : (Math.max(1, Math.ceil((emoteUntil - now) / 1000)) + ' s');
+        hintEl.textContent = EMOTE_NAMES[liveE] + ' · ' + rem + ' · Hintergrund tippen zum Schließen';
+      } else {
+        hintEl.textContent = 'FieldBuddy · Hintergrund tippen zum Schließen';
+      }
+    }
     requestAnimationFrame(tick);
   }
 
   requestAnimationFrame(tick);
-  return { setState };
+  return { setState, triggerLocalEmote, setDurationLocal, getDuration };
 })();
+
+function syncEmoteButtons(activeId){
+  document.querySelectorAll('.emo-btn').forEach(b => {
+    const id = Number(b.dataset.emo);
+    b.classList.toggle('active', activeId > 0 && id === activeId);
+  });
+}
+
+function syncDurButtons(sec){
+  document.querySelectorAll('.dur-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.dur) === sec);
+  });
+  setSelectSafe('selEmoteDur', sec);
+}
+
+async function setEmoteDur(sec){
+  FieldBuddyEyes.setDurationLocal(sec);
+  try{
+    await fetch('/api/settings/system?emoteDur=' + encodeURIComponent(sec), {method:'POST'});
+    showToast(sec === 0 ? 'Emotions-Dauer: Dauerhaft' : ('Emotions-Dauer: ' + sec + ' s'), 'ok');
+  }catch(e){}
+}
+
+async function triggerEmote(id){
+  const dur = FieldBuddyEyes.getDuration();
+  FieldBuddyEyes.triggerLocalEmote(id, dur);
+  try{
+    const r = await fetch('/api/eyes/emote?id=' + encodeURIComponent(id) + '&dur=' + encodeURIComponent(dur), {method:'POST'});
+    if(!r.ok) showToast(await r.text(), 'err');
+  }catch(e){}
+}
 
 /* ================= LIVE TELEMETRY & CONTROLS ================= */
 async function refresh(){
@@ -1348,7 +2090,7 @@ async function refresh(){
     const s = await r.json();
     st = s;
 
-    FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName, s.wifiMode, s.wifiConnected);
+    FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName, s.wifiMode, s.wifiConnected, s.sys, s.emote || 0, s.wxEffect || 0);
 
     // Header & Footer
     $('hdrFw').textContent = 'v' + s.fw;
@@ -1455,6 +2197,11 @@ async function refresh(){
     $('nbSd').textContent = s.sdMounted ? 'OK' : 'AUS';
     $('nbSd').className = 'nav-badge ' + (s.sdMounted ? 'on' : '');
 
+    if($('nbWx')){
+      $('nbWx').textContent = s.wxValid ? (Math.round(s.wxTemp) + '°C') : '--';
+      $('nbWx').className = 'nav-badge ' + (s.wxValid ? (s.wxRating === 1 ? 'on' : (s.wxRating === 2 ? 'am' : '')) : '');
+    }
+
     // GPS Tab
     let fixLabel = 'Pausiert', fixClass = '';
     if(!s.fcConnected){ fixLabel = 'Kein FC'; fixClass = 'warn'; }
@@ -1469,9 +2216,10 @@ async function refresh(){
     $('gpsFixTxt').textContent = fixLabel;
     $('gpsSatsBig').textContent = s.fcConnected ? s.gpsSats : 0;
     $('gpsMaxBig').textContent = s.fcConnected ? s.gpsMaxSat : 0;
-    const capped = Math.min(12, s.fcConnected ? s.gpsSats : 0);
-    $('gpsBar').style.width = Math.round((capped / 12) * 100) + '%';
-    $('gpsPctLbl').textContent = capped + ' / 12';
+    const gpsTarget = (s.sys && s.sys.gpsTarget >= 8) ? s.sys.gpsTarget : 12;
+    const capped = Math.min(gpsTarget, s.fcConnected ? s.gpsSats : 0);
+    $('gpsBar').style.width = Math.round((capped / gpsTarget) * 100) + '%';
+    $('gpsPctLbl').textContent = capped + ' / ' + gpsTarget;
     $('gpsHdop').textContent = (s.fcConnected && s.gpsHdop > 0) ? (s.gpsHdop / 100).toFixed(2) : '--';
     $('gpsAlt').textContent = (s.fcConnected && s.gpsFix >= 1) ? (s.gpsAlt + ' m') : '--';
     $('gpsPkt').textContent = s.gpsPkt;
@@ -1514,15 +2262,196 @@ async function refresh(){
     });
     setSelectSafe('selLang', s.sys.lang);
     setSelectSafe('selIdle', s.sys.idle);
+    setSelectSafe('selEyeStyle', s.sys.eyeStyle || 0);
+    setSelectSafe('selEyeColor', s.sys.eyeColor || 0);
+    setSelectSafe('selEyeSpeed', (typeof s.sys.eyeSpeed === 'number') ? s.sys.eyeSpeed : 1);
+    setSelectSafe('selEmoteDur', (typeof s.sys.emoteDur === 'number') ? s.sys.emoteDur : 6);
+    syncDurButtons((typeof s.sys.emoteDur === 'number') ? s.sys.emoteDur : 6);
+    setSelectSafe('selIdleBat', s.sys.idleBat || 0);
     setSelectSafe('selSleep', s.sys.sleep);
     setSelectSafe('selBright', s.sys.bright);
+    setSelectSafe('selFlip', s.sys.flip ? 1 : 0);
+    setSelectSafe('selGpsTarget', s.sys.gpsTarget || 12);
     setSelectSafe('selSdLog', s.sys.sdLog ? 1 : 0);
+    ['showWifi','weatherEyes','batMood','bootAnim','otgAutoOff'].forEach(k => {
+      const row = $('sw-' + k);
+      if(row) row.classList.toggle('on', !!s.sys[k]);
+    });
     if(!ssidInit && s.savedSsid){
       $('staSsid').value = s.savedSsid;
       ssidInit = true;
     }
+    if(s.apSsid && document.activeElement !== $('apSsid') && !$('apSsid').value){
+      $('apSsid').value = s.apSsid;
+    }
     if(activeTab === 'gps') refreshGpsSats();
+    if(activeTab === 'weather') refreshWeather();
   }catch(e){}
+}
+
+let wxLocInit = false;
+function wmoMeta(code, isDay){
+  if(code === 0) return { ico: isDay ? '☀️' : '🌙', txt: 'Klar' };
+  if(code === 1) return { ico: isDay ? '🌤️' : '🌙', txt: 'Überwiegend klar' };
+  if(code === 2) return { ico: '⛅', txt: 'Teilweise bewölkt' };
+  if(code === 3) return { ico: '☁️', txt: 'Bedeckt' };
+  if(code === 45 || code === 48) return { ico: '🌫️', txt: 'Nebel' };
+  if(code >= 51 && code <= 57) return { ico: '🌦️', txt: 'Nieselregen' };
+  if((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { ico: '🌧️', txt: 'Regen' };
+  if((code >= 71 && code <= 77) || code === 85 || code === 86) return { ico: '❄️', txt: 'Schnee' };
+  if(code >= 95) return { ico: '⛈️', txt: 'Gewitter' };
+  return { ico: '☁️', txt: 'Wetter' };
+}
+
+async function refreshWeather(){
+  try{
+    const r = await fetch('/api/weather');
+    const w = await r.json();
+    if(!wxLocInit && w.hasLoc){
+      if(document.activeElement !== $('wxName')) $('wxName').value = w.locName || '';
+      if(document.activeElement !== $('wxLat')) $('wxLat').value = Number(w.lat).toFixed(4);
+      if(document.activeElement !== $('wxLon')) $('wxLon').value = Number(w.lon).toFixed(4);
+      wxLocInit = true;
+    }
+    $('wxNetHint').textContent = w.hasInternet ? 'WLAN-Internet aktiv' : 'Offline (Cache)';
+    $('btnWxRefresh').disabled = !w.hasInternet || !w.hasLoc || w.fetching;
+    $('btnWxRefresh').textContent = w.fetching ? 'Lade Wetter...' : 'Jetzt aktualisieren';
+
+    if(!w.hasLoc){
+      $('wxRateBadge').textContent = 'Kein Ort';
+      $('wxRateBadge').className = 'chip warn';
+      $('wxLocTitle').textContent = 'Kein Standort gesetzt';
+      $('wxTempBig').textContent = '-- °C';
+      $('wxCondTxt').textContent = 'Suche unten deinen Ort oder übernimm das Quad-GPS';
+      return;
+    }
+    $('wxLocTitle').textContent = w.locName + ' (' + Number(w.lat).toFixed(3) + ', ' + Number(w.lon).toFixed(3) + ')';
+
+    if(!w.valid){
+      $('wxRateBadge').textContent = w.fetching ? 'Lädt...' : (w.hasInternet ? 'Warte...' : 'Offline');
+      $('wxRateBadge').className = 'chip warn';
+      $('wxTempBig').textContent = '-- °C';
+      $('wxCondTxt').textContent = w.hasError ? w.err : (w.hasInternet ? 'Klicke auf Aktualisieren' : 'WLAN-Station mit Internet nötig');
+      return;
+    }
+
+    const m = wmoMeta(w.wmo, w.isDay);
+    $('wxIcon').textContent = m.ico;
+    $('wxTempBig').textContent = Number(w.tempC).toFixed(1) + ' °C';
+    $('wxCondTxt').textContent = m.txt;
+
+    const rMap = { 1:['FLUG OK','ok'], 2:['WINDIG / ACHTUNG','warn'], 3:['FLUGWARNUNG','err'] };
+    const rm = rMap[w.rating] || ['--',''];
+    $('wxRateBadge').textContent = rm[0];
+    $('wxRateBadge').className = 'chip ' + rm[1];
+
+    const mins = Math.floor((w.ageSec || 0) / 60);
+    $('wxAgeTxt').textContent = mins <= 0 ? 'Gerade aktualisiert' : ('Vor ' + mins + ' Min. aktualisiert');
+
+    $('wxWind').textContent = Math.round(w.wind) + ' km/h';
+    $('wxWind').className = 'kpi-val ' + (w.wind >= 28 ? 'c-rd' : (w.wind >= 18 ? 'c-am' : 'c-ok'));
+    $('wxDir').textContent = 'Richtung: ' + (w.compass || '--') + ' (' + w.dir + '°)';
+
+    $('wxGust').textContent = Math.round(w.gust) + ' km/h';
+    $('wxGust').className = 'kpi-val ' + (w.gust >= 38 ? 'c-rd' : (w.gust >= 26 ? 'c-am' : 'c-cy'));
+
+    $('wxRain').textContent = w.rainProb + '%';
+    $('wxRain').className = 'kpi-val ' + (w.rainProb >= 55 || w.precip > 0.1 ? 'c-rd' : (w.rainProb >= 30 ? 'c-am' : 'c-ok'));
+    $('wxPrecip').textContent = Number(w.precip).toFixed(1) + ' mm/h';
+
+    $('wxHum').textContent = w.hum + '%';
+    $('wxHum').className = 'kpi-val c-ice';
+
+    if(Array.isArray(w.hourly) && w.hourly.length){
+      $('wxHourly').innerHTML = w.hourly.map(h => {
+        const hm = wmoMeta(h.wmo, true);
+        return '<div class="wx-slot"><div class="wx-slot-t">' + esc(h.t) + '</div>' +
+          '<div class="wx-slot-i">' + hm.ico + '</div>' +
+          '<div class="wx-slot-v">' + Math.round(h.temp) + '°C</div>' +
+          '<div class="wx-slot-m">💧 ' + h.rain + '% · 💨 ' + Math.round(h.wind) + ' km/h</div></div>';
+      }).join('');
+    }
+  }catch(e){}
+}
+
+async function searchWeatherLoc(){
+  const q = $('wxSearchQ').value.trim();
+  if(q.length < 2){ showToast('Bitte mindestens 2 Zeichen eingeben', 'err'); return; }
+  $('wxSearchStatus').textContent = 'Suche Ort über Open-Meteo...';
+  $('wxSearchResults').innerHTML = '';
+  try{
+    const r = await fetch('/api/weather/search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if(d.error === 'no_internet'){
+      $('wxSearchStatus').textContent = 'Ortssuche braucht WLAN-Internet (im Hotspot-Modus bitte Koordinaten manuell eingeben oder Quad-GPS nutzen).';
+      return;
+    }
+    const list = Array.isArray(d.results) ? d.results : [];
+    if(!list.length){ $('wxSearchStatus').textContent = 'Kein passender Ort gefunden.'; return; }
+    $('wxSearchStatus').textContent = list.length + ' Treffer (antippen zum Übernehmen):';
+    $('wxSearchResults').innerHTML = list.map((it, idx) => {
+      const sub = [it.admin, it.country].filter(Boolean).join(', ');
+      return '<div class="net-row" data-widx="' + idx + '"><span>' + esc(it.name) +
+        (sub ? (' <small style="color:var(--mu)">(' + esc(sub) + ')</small>') : '') +
+        '</span><span class="c-cy">' + Number(it.lat).toFixed(2) + ', ' + Number(it.lon).toFixed(2) + '</span></div>';
+    }).join('');
+    $('wxSearchResults').querySelectorAll('.net-row').forEach(el => {
+      el.onclick = () => {
+        const it = list[Number(el.dataset.widx)];
+        $('wxName').value = it.name;
+        $('wxLat').value = Number(it.lat).toFixed(4);
+        $('wxLon').value = Number(it.lon).toFixed(4);
+        saveWeatherLoc();
+      };
+    });
+  }catch(e){ $('wxSearchStatus').textContent = 'Suche fehlgeschlagen.'; }
+}
+
+async function saveWeatherLoc(){
+  const name = $('wxName').value.trim();
+  const lat = $('wxLat').value.trim();
+  const lon = $('wxLon').value.trim();
+  if(!lat || !lon){ showToast('Bitte Breiten- und Längengrad angeben', 'err'); return; }
+  const p = new URLSearchParams({name, lat, lon});
+  const r = await fetch('/api/weather/location', {method:'POST', body:p});
+  const txt = await r.text();
+  showToast(txt, r.ok ? 'ok' : 'err');
+  if(r.ok){
+    wxLocInit = true;
+    $('wxSearchResults').innerHTML = '';
+    $('wxSearchStatus').textContent = '';
+    setTimeout(refreshWeather, 900);
+  }
+}
+
+async function useQuadGpsLoc(){
+  const r = await fetch('/api/weather/from_gps', {method:'POST'});
+  const txt = await r.text();
+  showToast(txt, r.ok ? 'ok' : 'err');
+  if(r.ok){ wxLocInit = false; setTimeout(refreshWeather, 900); }
+}
+
+function useBrowserLoc(){
+  if(!navigator.geolocation){
+    showToast('Browser unterstützt keine Standortabfrage', 'err');
+    return;
+  }
+  showToast('Frage Browser-Standort ab...');
+  navigator.geolocation.getCurrentPosition(pos => {
+    $('wxName').value = $('wxName').value.trim() || 'Mein Standort';
+    $('wxLat').value = pos.coords.latitude.toFixed(5);
+    $('wxLon').value = pos.coords.longitude.toFixed(5);
+    saveWeatherLoc();
+  }, () => {
+    showToast('Browser blockiert GPS über HTTP – bitte Ort suchen, manuell eingeben oder Quad-GPS nutzen', 'err');
+  }, {timeout:8000});
+}
+
+async function refreshWeatherNow(){
+  const r = await fetch('/api/weather/refresh', {method:'POST'});
+  const txt = await r.text();
+  showToast(txt, r.ok ? 'ok' : 'err');
+  if(r.ok) setTimeout(refreshWeather, 1400);
 }
 
 const GNSS_INFO = {
@@ -1678,14 +2607,51 @@ async function toggleTelem(key){
   refresh();
 }
 
+function toggleSysBool(key){
+  if(!st || !st.sys) return;
+  st.sys[key] = !st.sys[key];
+  const row = $('sw-' + key);
+  if(row) row.classList.toggle('on', !!st.sys[key]);
+  saveSys();
+}
+
 async function saveSys(){
+  const sw = (k) => ($('sw-' + k) && $('sw-' + k).classList.contains('on')) ? 1 : 0;
   const p = new URLSearchParams({
-    lang: $('selLang').value, idle: $('selIdle').value,
+    lang: $('selLang').value,
+    idle: $('selIdle').value,
+    eyeStyle: $('selEyeStyle').value,
+    eyeColor: $('selEyeColor').value,
+    eyeSpeed: $('selEyeSpeed').value,
+    emoteDur: $('selEmoteDur').value,
+    idleBat: $('selIdleBat').value,
+    showWifi: sw('showWifi'),
+    weatherEyes: sw('weatherEyes'),
+    batMood: sw('batMood'),
+    bootAnim: sw('bootAnim'),
+    flip: $('selFlip').value,
+    otgAutoOff: sw('otgAutoOff'),
+    gpsTarget: $('selGpsTarget').value,
     sleep: $('selSleep').value,
-    bright: $('selBright').value, sdlog: $('selSdLog').value
+    bright: $('selBright').value,
+    sdlog: $('selSdLog').value
   });
   await fetch('/api/settings/system?' + p.toString(), {method:'POST'});
   showToast('Einstellungen gespeichert', 'ok');
+  refresh();
+}
+
+async function saveHotspot(){
+  const apSsid = $('apSsid').value.trim();
+  const apPass = $('apPass').value;
+  if(apPass.length > 0 && apPass.length < 8){
+    showToast('Hotspot-Passwort braucht mind. 8 Zeichen (WPA2)', 'err');
+    return;
+  }
+  const p = new URLSearchParams({apSsid, apPass});
+  const r = await fetch('/api/wifi/hotspot', {method:'POST', body:p});
+  showToast(await r.text(), r.ok ? 'ok' : 'err');
+  $('apPass').value = '';
   refresh();
 }
 

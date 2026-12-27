@@ -1,4 +1,5 @@
 #include "wifi_bridge.h"
+#include "robot_eyes.h"
 #include "web_ui_html.h"
 
 #include <Arduino.h>
@@ -34,12 +35,14 @@ String escapeJson(const char* s) {
 
 void WifiBridge::init(UsbCdcHost* usbHost, BleBridge* bleBridge, MspTelemetry* telemetry,
                       SdManager* sdMgr, BlackboxDownloader* blackboxDl,
+                      WeatherManager* weatherMgr,
                       const WifiWebCallbacks& callbacks) {
     _usb = usbHost;
     _ble = bleBridge;
     _telemetry = telemetry;
     _sd = sdMgr;
     _bbl = blackboxDl;
+    _weather = weatherMgr;
     _cb = callbacks;
     setupWebRoutes();
 }
@@ -236,6 +239,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/settings/telemetry", HTTP_POST, [this]() { handleTelemSettings(); });
     _web.on("/api/settings/system", HTTP_POST, [this]() { handleSysSettings(); });
     _web.on("/api/system/poweroff", HTTP_POST, [this]() { handlePowerOff(); });
+    _web.on("/api/eyes/emote", HTTP_POST, [this]() { handleEyesEmote(); });
     _web.on("/api/blackbox/download", HTTP_POST, [this]() { handleBlackboxDownload(); });
     _web.on("/api/blackbox/cancel", HTTP_POST, [this]() { handleBlackboxCancel(); });
     _web.on("/api/blackbox/erase", HTTP_POST, [this]() { handleBlackboxErase(); });
@@ -249,6 +253,12 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/sd/format", HTTP_POST, [this]() { handleSdFormat(); });
     _web.on("/api/wifi/scan", HTTP_GET, [this]() { handleWifiScan(); });
     _web.on("/api/wifi/config", HTTP_POST, [this]() { handleWifiConfig(); });
+    _web.on("/api/wifi/hotspot", HTTP_POST, [this]() { handleHotspotConfig(); });
+    _web.on("/api/weather", HTTP_GET, [this]() { handleWeatherApi(); });
+    _web.on("/api/weather/search", HTTP_GET, [this]() { handleWeatherSearch(); });
+    _web.on("/api/weather/location", HTTP_POST, [this]() { handleWeatherLocation(); });
+    _web.on("/api/weather/from_gps", HTTP_POST, [this]() { handleWeatherFromGps(); });
+    _web.on("/api/weather/refresh", HTTP_POST, [this]() { handleWeatherRefresh(); });
     _web.on(
         "/api/ota",
         HTTP_POST,
@@ -319,12 +329,14 @@ void WifiBridge::handleStatusApi() {
     const uint8_t rxBindSt  = _cb.getRxBindState ? _cb.getRxBindState() : 0;
     const uint8_t rxBindSec = _cb.getRxBindSecLeft ? _cb.getRxBindSecLeft() : 0;
     const bool rxSignal     = _telemetry && _telemetry->hasValidRxState(nowMs) && _telemetry->isRxSignalActive();
+    const uint8_t emoteId   = _cb.getActiveEmote ? _cb.getActiveEmote() : 0;
+    const WeatherData wx    = _weather ? _weather->getSnapshot() : WeatherData{};
 
-    char json[1360];
+    char json[1792];
     snprintf(
         json,
         sizeof(json),
-        "{\"fw\":\"%s\",\"wifiMode\":%u,\"wifiConnected\":%s,\"wifiIp\":\"%s\",\"wifiSsid\":\"%s\",\"savedSsid\":\"%s\","
+        "{\"fw\":\"%s\",\"wifiMode\":%u,\"wifiConnected\":%s,\"wifiIp\":\"%s\",\"wifiSsid\":\"%s\",\"savedSsid\":\"%s\",\"apSsid\":\"%s\","
         "\"bleConnected\":%s,\"bleMtu\":%u,"
         "\"fcConnected\":%s,\"fcName\":\"%s\",\"fcVidPid\":\"%s\","
         "\"fcVer\":\"%s\",\"fcTarget\":\"%s\",\"fcMcu\":\"%s\","
@@ -337,13 +349,17 @@ void WifiBridge::handleStatusApi() {
         "\"bblBusy\":%s,\"bblState\":%u,\"bblPct\":%u,\"bblKbps\":%.1f,\"bblMsg\":\"%s\","
         "\"gpsActive\":%s,\"gpsFix\":%u,\"gpsSats\":%u,\"gpsMaxSat\":%u,\"gpsAlt\":%d,\"gpsHdop\":%u,\"gpsPkt\":%lu,\"gpsSec\":%lu,"
         "\"telem\":{\"showFcTemp\":%s,\"showVbat\":%s,\"showCpuLoad\":%s,\"showVtxInfo\":%s,\"showTraffic\":%s},"
-        "\"sys\":{\"lang\":%u,\"idle\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s}}",
+        "\"sys\":{\"lang\":%u,\"idle\":%u,\"eyeStyle\":%u,\"eyeColor\":%u,\"eyeSpeed\":%u,\"emoteDur\":%u,"
+        "\"idleBat\":%u,\"showWifi\":%s,\"weatherEyes\":%s,\"batMood\":%s,\"bootAnim\":%s,\"flip\":%s,\"otgAutoOff\":%s,"
+        "\"gpsTarget\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s},\"emote\":%u,"
+        "\"wxValid\":%s,\"wxTemp\":%.1f,\"wxRating\":%u,\"wxEffect\":%u}",
         AppConfig::FW_VERSION,
         static_cast<unsigned>(_mode),
         isConnected() ? "true" : "false",
         _ip,
         escapeJson(_activeSsid).c_str(),
         escapeJson(savedSsid).c_str(),
+        escapeJson(_apSsid).c_str(),
         bleConn ? "true" : "false",
         static_cast<unsigned>(bleM),
         (_usb && _usb->isConnected()) ? "true" : "false",
@@ -396,9 +412,26 @@ void WifiBridge::handleStatusApi() {
         tCfg.showTraffic ? "true" : "false",
         static_cast<unsigned>(sCfg.language),
         static_cast<unsigned>(sCfg.eyesIdleSec),
+        static_cast<unsigned>(sCfg.eyeStyle),
+        static_cast<unsigned>(sCfg.eyeColor),
+        static_cast<unsigned>(sCfg.eyeSpeed),
+        static_cast<unsigned>(sCfg.emoteDurSec),
+        static_cast<unsigned>(sCfg.idleBatMode),
+        sCfg.showWifiIcon ? "true" : "false",
+        sCfg.weatherEyes ? "true" : "false",
+        sCfg.batMoodEnabled ? "true" : "false",
+        sCfg.bootAnimEnabled ? "true" : "false",
+        sCfg.flipDisplay ? "true" : "false",
+        sCfg.otgAutoOff ? "true" : "false",
+        static_cast<unsigned>(sCfg.gpsTargetSats),
         static_cast<unsigned>(sCfg.sleepTimeoutMin),
         static_cast<unsigned>(sCfg.brightness),
-        sCfg.sdDebugLog ? "true" : "false"
+        sCfg.sdDebugLog ? "true" : "false",
+        static_cast<unsigned>(emoteId),
+        wx.valid ? "true" : "false",
+        wx.tempC,
+        static_cast<unsigned>(wx.rating),
+        static_cast<unsigned>(wx.effect)
     );
 
     _web.send(200, "application/json", json);
@@ -446,6 +479,38 @@ void WifiBridge::handleSysSettings() {
             int i = _web.arg("idle").toInt();
             if (i == 0 || i == 10 || i == 30 || i == 60) cfg.eyesIdleSec = static_cast<uint16_t>(i);
         }
+        if (_web.hasArg("eyeStyle")) {
+            int es = _web.arg("eyeStyle").toInt();
+            if (es >= 0 && es < static_cast<int>(AppConfig::EYE_STYLE_COUNT)) {
+                cfg.eyeStyle = static_cast<AppConfig::EyeStyle>(es);
+            }
+        }
+        if (_web.hasArg("eyeColor")) {
+            int ec = _web.arg("eyeColor").toInt();
+            if (ec >= 0 && ec < 6) cfg.eyeColor = static_cast<uint8_t>(ec);
+        }
+        if (_web.hasArg("eyeSpeed")) {
+            int sp = _web.arg("eyeSpeed").toInt();
+            if (sp >= 0 && sp <= 2) cfg.eyeSpeed = static_cast<uint8_t>(sp);
+        }
+        if (_web.hasArg("emoteDur")) {
+            int ed = _web.arg("emoteDur").toInt();
+            if (ed == 0 || ed == 6 || ed == 15 || ed == 30) cfg.emoteDurSec = static_cast<uint8_t>(ed);
+        }
+        if (_web.hasArg("idleBat")) {
+            int ib = _web.arg("idleBat").toInt();
+            if (ib >= 0 && ib <= 2) cfg.idleBatMode = static_cast<uint8_t>(ib);
+        }
+        if (_web.hasArg("showWifi"))    cfg.showWifiIcon    = (_web.arg("showWifi") == "1");
+        if (_web.hasArg("weatherEyes")) cfg.weatherEyes     = (_web.arg("weatherEyes") == "1");
+        if (_web.hasArg("batMood"))     cfg.batMoodEnabled  = (_web.arg("batMood") == "1");
+        if (_web.hasArg("bootAnim"))   cfg.bootAnimEnabled = (_web.arg("bootAnim") == "1");
+        if (_web.hasArg("flip"))       cfg.flipDisplay     = (_web.arg("flip") == "1");
+        if (_web.hasArg("otgAutoOff")) cfg.otgAutoOff      = (_web.arg("otgAutoOff") == "1");
+        if (_web.hasArg("gpsTarget")) {
+            int gt = _web.arg("gpsTarget").toInt();
+            if (gt == 8 || gt == 10 || gt == 12 || gt == 16) cfg.gpsTargetSats = static_cast<uint8_t>(gt);
+        }
         if (_web.hasArg("sleep")) {
             int sm = _web.arg("sleep").toInt();
             if (sm == 0 || sm == 3 || sm == 5 || sm == 10) cfg.sleepTimeoutMin = static_cast<uint8_t>(sm);
@@ -469,6 +534,28 @@ void WifiBridge::handlePowerOff() {
     } else {
         _web.send(409, "text/plain; charset=utf-8", "Ausschalten während aktivem Transfer nicht möglich");
     }
+}
+
+void WifiBridge::handleEyesEmote() {
+    int id = _web.hasArg("id") ? _web.arg("id").toInt() : 0;
+    if (id < 0 || id >= static_cast<int>(RobotEyes::EMOTE_COUNT)) {
+        _web.send(400, "text/plain; charset=utf-8", "Ungültige Emotion");
+        return;
+    }
+    if (_web.hasArg("dur") && _cb.getSysSettings && _cb.setSysSettings) {
+        int ed = _web.arg("dur").toInt();
+        if (ed == 0 || ed == 6 || ed == 15 || ed == 30) {
+            auto cfg = _cb.getSysSettings();
+            if (cfg.emoteDurSec != static_cast<uint8_t>(ed)) {
+                cfg.emoteDurSec = static_cast<uint8_t>(ed);
+                _cb.setSysSettings(cfg);
+            }
+        }
+    }
+    if (_cb.triggerEmote) {
+        _cb.triggerEmote(static_cast<uint8_t>(id));
+    }
+    _web.send(200, "text/plain", "OK");
 }
 
 void WifiBridge::handleBlackboxDownload() {
@@ -756,6 +843,155 @@ void WifiBridge::handleWifiConfig() {
     _pendingSwitchAtMs = millis() + 350;
 
     _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleHotspotConfig() {
+    String apSsid = _web.hasArg("apSsid") ? _web.arg("apSsid") : "";
+    String apPass = _web.hasArg("apPass") ? _web.arg("apPass") : "";
+    apSsid.trim();
+
+    if (apPass.length() > 0 && apPass.length() < 8) {
+        _web.send(400, "text/plain; charset=utf-8", "Hotspot-Passwort braucht mind. 8 Zeichen (WPA2)");
+        return;
+    }
+
+    _web.send(200, "text/plain; charset=utf-8", "Hotspot-Daten gespeichert!");
+    delay(150);
+
+    if (_cb.setHotspotConfig) {
+        _cb.setHotspotConfig(apSsid.length() > 0 ? apSsid.c_str() : nullptr,
+                             apPass.length() > 0 ? apPass.c_str() : nullptr);
+    }
+}
+
+void WifiBridge::handleWeatherApi() {
+    const bool hasInternet = (_mode == AppConfig::WifiMode::STATION && _staConnected);
+    const bool hasLoc = _weather && _weather->hasLocation();
+    const char* locName = _weather ? _weather->getLocationName() : "";
+    const float lat = _weather ? _weather->getLat() : 0.0f;
+    const float lon = _weather ? _weather->getLon() : 0.0f;
+    const WeatherData w = _weather ? _weather->getSnapshot() : WeatherData{};
+    const uint32_t ageSec = w.valid ? ((millis() - w.updatedAtMs) / 1000UL) : 0;
+
+    String out;
+    out.reserve(1024);
+
+    char hdr[512];
+    snprintf(
+        hdr, sizeof(hdr),
+        "{\"hasInternet\":%s,\"hasLoc\":%s,\"locName\":\"%s\",\"lat\":%.5f,\"lon\":%.5f,"
+        "\"valid\":%s,\"fetching\":%s,\"hasError\":%s,\"err\":\"%s\","
+        "\"tempC\":%.1f,\"hum\":%u,\"precip\":%.2f,\"wmo\":%u,"
+        "\"wind\":%.1f,\"gust\":%.1f,\"dir\":%u,\"compass\":\"%s\",\"isDay\":%s,"
+        "\"rainProb\":%u,\"rating\":%u,\"effect\":%u,\"ageSec\":%lu,\"hourly\":[",
+        hasInternet ? "true" : "false",
+        hasLoc ? "true" : "false",
+        escapeJson(locName).c_str(),
+        lat, lon,
+        w.valid ? "true" : "false",
+        w.fetching ? "true" : "false",
+        w.hasError ? "true" : "false",
+        escapeJson(w.errorMsg).c_str(),
+        w.tempC,
+        static_cast<unsigned>(w.humidityPct),
+        w.precipMm,
+        static_cast<unsigned>(w.wmoCode),
+        w.windKmh,
+        w.gustKmh,
+        static_cast<unsigned>(w.windDirDeg),
+        WeatherManager::windDirToCompass(w.windDirDeg),
+        w.isDay ? "true" : "false",
+        static_cast<unsigned>(w.nextHourRainProb),
+        static_cast<unsigned>(w.rating),
+        static_cast<unsigned>(w.effect),
+        static_cast<unsigned long>(ageSec)
+    );
+    out += hdr;
+
+    for (uint8_t i = 0; i < w.hourlyCount && i < 4; ++i) {
+        if (i > 0) out += ',';
+        char item[128];
+        snprintf(item, sizeof(item),
+                 "{\"t\":\"%s\",\"temp\":%.1f,\"rain\":%u,\"wmo\":%u,\"wind\":%.1f}",
+                 escapeJson(w.hourly[i].label).c_str(),
+                 w.hourly[i].tempC,
+                 static_cast<unsigned>(w.hourly[i].rainProbPct),
+                 static_cast<unsigned>(w.hourly[i].wmoCode),
+                 w.hourly[i].windKmh);
+        out += item;
+    }
+    out += "]}";
+    _web.send(200, "application/json", out);
+}
+
+void WifiBridge::handleWeatherSearch() {
+    if (_mode != AppConfig::WifiMode::STATION || !_staConnected) {
+        _web.send(200, "application/json", "{\"error\":\"no_internet\",\"results\":[]}");
+        return;
+    }
+    String q = _web.hasArg("q") ? _web.arg("q") : "";
+    q.trim();
+    if (q.length() < 2) {
+        _web.send(200, "application/json", "{\"results\":[]}");
+        return;
+    }
+    char arr[1024];
+    WeatherManager::searchLocationJson(q.c_str(), arr, sizeof(arr));
+    String out = "{\"results\":";
+    out += arr;
+    out += "}";
+    _web.send(200, "application/json", out);
+}
+
+void WifiBridge::handleWeatherLocation() {
+    String name = _web.hasArg("name") ? _web.arg("name") : "";
+    String latS = _web.hasArg("lat") ? _web.arg("lat") : "";
+    String lonS = _web.hasArg("lon") ? _web.arg("lon") : "";
+    name.trim();
+    latS.trim();
+    lonS.trim();
+
+    if (latS.length() == 0 || lonS.length() == 0) {
+        _web.send(400, "text/plain; charset=utf-8", "Breitengrad und Längengrad erforderlich");
+        return;
+    }
+    latS.replace(',', '.');
+    lonS.replace(',', '.');
+    float lat = latS.toFloat();
+    float lon = lonS.toFloat();
+    if (lat < -90.0f || lat > 90.0f || lon < -180.0f || lon > 180.0f) {
+        _web.send(400, "text/plain; charset=utf-8", "Ungültige Koordinaten");
+        return;
+    }
+    if (name.length() == 0) {
+        name = String(lat, 2) + ", " + String(lon, 2);
+    }
+    if (_cb.setWeatherLocation) {
+        _cb.setWeatherLocation(name.c_str(), lat, lon);
+    }
+    _web.send(200, "text/plain; charset=utf-8", "Standort gespeichert!");
+}
+
+void WifiBridge::handleWeatherFromGps() {
+    char msg[96] = "Kein Quad-GPS verfügbar";
+    int code = 409;
+    if (_cb.useQuadGpsForWeather) {
+        code = _cb.useQuadGpsForWeather(msg, sizeof(msg));
+    }
+    _web.send(code, "text/plain; charset=utf-8", msg);
+}
+
+void WifiBridge::handleWeatherRefresh() {
+    if (_mode != AppConfig::WifiMode::STATION || !_staConnected) {
+        _web.send(409, "text/plain; charset=utf-8", "WLAN mit Internet erforderlich");
+        return;
+    }
+    if (!_weather || !_weather->hasLocation()) {
+        _web.send(409, "text/plain; charset=utf-8", "Bitte zuerst einen Standort festlegen");
+        return;
+    }
+    _weather->requestRefresh();
+    _web.send(200, "text/plain; charset=utf-8", "Wetter wird aktualisiert...");
 }
 
 void WifiBridge::handleOtaUpload() {

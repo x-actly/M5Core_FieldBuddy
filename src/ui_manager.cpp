@@ -1,6 +1,7 @@
 #include "ui_manager.h"
 
 #include <Arduino.h>
+#include <math.h>
 #include <stdio.h>
 
 namespace {
@@ -51,8 +52,8 @@ const lgfx::IFont* fontMed()   { return &fonts::efontCN_16; }
 
 } // namespace
 
-bool UiManager::begin(uint8_t brightness) {
-    M5.Display.setRotation(0);
+bool UiManager::begin(uint8_t brightness, bool flipped) {
+    M5.Display.setRotation(flipped ? 2 : 0);
     M5.Display.setBrightness(brightness);
     M5.Display.fillScreen(COL_BG);
 
@@ -69,6 +70,10 @@ bool UiManager::begin(uint8_t brightness) {
 
 void UiManager::setBrightness(uint8_t brightness) {
     M5.Display.setBrightness(brightness);
+}
+
+void UiManager::setRotationFlipped(bool flipped) {
+    M5.Display.setRotation(flipped ? 2 : 0);
 }
 
 void UiManager::formatBytes(uint64_t bytes, char* out, size_t outSize) {
@@ -526,7 +531,7 @@ void UiManager::drawMainMenu(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrMenu, false);
 
-    // Balanced 3x2 grid: Bridge, Blackbox, GPS / SD-Card, Telemetry, System
+    // Balanced 3x2 grid: Bridge, Blackbox, Weather / SD-Card, Telemetry, System
     struct Tile {
         int x, y, w, h;
         const char* title;
@@ -534,10 +539,29 @@ void UiManager::drawMainMenu(const UiState& s) {
         uint32_t fill, border, text;
     };
 
+    char wxSub[20];
+    uint32_t wxFill = 0x0B2B38u;
+    uint32_t wxBd   = COL_ICE;
+    uint32_t wxTxt  = COL_ICE;
+    if (s.weather.valid) {
+        snprintf(wxSub, sizeof(wxSub), "%.0fC %s", s.weather.tempC,
+                 (s.weather.rating == FpvFlightRating::GOOD) ? "OK"
+                 : (s.weather.rating == FpvFlightRating::CAUTION ? "!" : "!!"));
+        if (s.weather.rating == FpvFlightRating::GOOD) {
+            wxFill = COL_GREEN_DK; wxBd = COL_GREEN; wxTxt = COL_GREEN;
+        } else if (s.weather.rating == FpvFlightRating::CAUTION) {
+            wxFill = COL_AMBER_DK; wxBd = COL_AMBER; wxTxt = COL_AMBER;
+        } else if (s.weather.rating == FpvFlightRating::WARN) {
+            wxFill = COL_RED_DK; wxBd = COL_RED; wxTxt = COL_RED;
+        }
+    } else {
+        snprintf(wxSub, sizeof(wxSub), "%s", tr.menuWeatherSub);
+    }
+
     const Tile tiles[6] = {
         {  8,  42, 96, 88, tr.menuBridge,   tr.menuBridgeSub,   COL_CYAN_DK,   COL_CYAN,   COL_CYAN   },
         {112,  42, 96, 88, tr.menuBlackbox, tr.menuBlackboxSub, COL_GREEN_DK,  COL_GREEN,  COL_GREEN  },
-        {216,  42, 96, 88, tr.menuGps,      tr.menuGpsSub,      0x0B2B38u,     COL_ICE,    COL_ICE    },
+        {216,  42, 96, 88, tr.menuWeather,  wxSub,              wxFill,        wxBd,       wxTxt      },
         {  8, 140, 96, 88, tr.menuSd,       s.sdMounted ? tr.menuSdOk : tr.menuSdNone,
                                                                 COL_AMBER_DK,  COL_AMBER,  COL_AMBER  },
         {112, 140, 96, 88, tr.menuTelem,    tr.menuTelemSub,    COL_PURPLE_DK, COL_PURPLE, COL_PURPLE },
@@ -774,12 +798,13 @@ void UiManager::drawGpsWarmupScreen(const UiState& s) {
         }
     }
 
-    // Satellite lock progress bar (target 12 sats)
+    // Satellite lock progress bar (user-configurable target: 8 / 10 / 12 / 16 sats)
+    const uint8_t targetSats = (s.sysCfg.gpsTargetSats >= 8) ? s.sysCfg.gpsTargetSats : 12;
     const int bx = 16, by = 102, bw = 206, bh = 14;
     _canvas.fillRoundRect(bx, by, bw, bh, 4, COL_BG);
     _canvas.drawRoundRect(bx, by, bw, bh, 4, gpsLocked ? COL_GREEN : COL_BORDER);
-    uint8_t cappedSat = s.fcConnected ? (s.gpsNumSat > 12 ? 12 : s.gpsNumSat) : 0;
-    int fillW = (static_cast<int>(cappedSat) * (bw - 4)) / 12;
+    uint8_t cappedSat = s.fcConnected ? (s.gpsNumSat > targetSats ? targetSats : s.gpsNumSat) : 0;
+    int fillW = (static_cast<int>(cappedSat) * (bw - 4)) / static_cast<int>(targetSats);
     if (fillW > 0) {
         _canvas.fillRoundRect(bx + 2, by + 2, fillW, bh - 4, 3,
                               gpsLocked ? COL_GREEN : (cappedSat >= 4 ? COL_CYAN : COL_AMBER));
@@ -860,6 +885,232 @@ void UiManager::drawGpsWarmupScreen(const UiState& s) {
     );
 }
 
+void UiManager::drawWeatherIcon(int cx, int cy, uint8_t wmoCode, bool isDay) {
+    auto drawSun = [&](int x, int y, int r) {
+        _canvas.fillCircle(x, y, r, 0xFACC15u);
+        for (int a = 0; a < 8; ++a) {
+            const float rad = static_cast<float>(a) * 0.785398f;
+            const int x1 = x + static_cast<int>(roundf(cosf(rad) * (r + 3)));
+            const int y1 = y + static_cast<int>(roundf(sinf(rad) * (r + 3)));
+            const int x2 = x + static_cast<int>(roundf(cosf(rad) * (r + 7)));
+            const int y2 = y + static_cast<int>(roundf(sinf(rad) * (r + 7)));
+            _canvas.drawLine(x1, y1, x2, y2, 0xFACC15u);
+        }
+    };
+
+    auto drawMoon = [&](int x, int y, int r) {
+        _canvas.fillCircle(x, y, r, 0xBAE6FDu);
+        _canvas.fillCircle(x + r / 2, y - r / 4, r - 1, COL_CARD);
+    };
+
+    auto drawCloud = [&](int x, int y, uint32_t col) {
+        _canvas.fillCircle(x - 10, y + 2, 8, col);
+        _canvas.fillCircle(x, y - 3, 10, col);
+        _canvas.fillCircle(x + 11, y + 2, 7, col);
+        _canvas.fillRect(x - 10, y + 2, 22, 8, col);
+    };
+
+    if (wmoCode == 0 || wmoCode == 1) {
+        if (isDay) drawSun(cx, cy, 11);
+        else drawMoon(cx, cy, 11);
+    } else if (wmoCode == 2) {
+        if (isDay) drawSun(cx - 8, cy - 8, 7);
+        else drawMoon(cx - 8, cy - 8, 7);
+        drawCloud(cx + 3, cy + 5, 0xCBD5E1u);
+    } else if (wmoCode == 3) {
+        drawCloud(cx, cy, 0x94A3B8u);
+    } else if (wmoCode == 45 || wmoCode == 48) {
+        drawCloud(cx, cy - 6, 0x94A3B8u);
+        _canvas.drawFastHLine(cx - 14, cy + 8, 28, COL_MUTED);
+        _canvas.drawFastHLine(cx - 10, cy + 13, 22, COL_MUTED);
+    } else if ((wmoCode >= 51 && wmoCode <= 67) || (wmoCode >= 80 && wmoCode <= 82)) {
+        drawCloud(cx, cy - 7, 0x94A3B8u);
+        for (int i = -1; i <= 1; ++i) {
+            int rx = cx + i * 9;
+            _canvas.drawLine(rx, cy + 6, rx - 3, cy + 15, COL_CYAN);
+            _canvas.drawLine(rx + 1, cy + 6, rx - 2, cy + 15, COL_CYAN);
+        }
+    } else if ((wmoCode >= 71 && wmoCode <= 77) || wmoCode == 85 || wmoCode == 86) {
+        drawCloud(cx, cy - 7, 0xCBD5E1u);
+        _canvas.fillCircle(cx - 9, cy + 10, 2, 0xF8FAFCu);
+        _canvas.fillCircle(cx,     cy + 14, 2, 0xF8FAFCu);
+        _canvas.fillCircle(cx + 9, cy + 10, 2, 0xF8FAFCu);
+    } else if (wmoCode >= 95) {
+        drawCloud(cx, cy - 8, 0x64748Bu);
+        _canvas.drawLine(cx + 1, cy + 3, cx - 5, cy + 11, 0xFACC15u);
+        _canvas.drawLine(cx - 5, cy + 11, cx + 2, cy + 11, 0xFACC15u);
+        _canvas.drawLine(cx + 2, cy + 11, cx - 4, cy + 19, 0xFACC15u);
+    } else {
+        drawCloud(cx, cy, 0x94A3B8u);
+    }
+}
+
+void UiManager::drawWeatherScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.hdrWeather, false);
+
+    const bool hasInternet = (s.wifiMode == AppConfig::WifiMode::STATION && s.wifiConnected);
+    const WeatherData& w = s.weather;
+
+    if (!s.weatherHasLoc) {
+        _canvas.fillRoundRect(12, 46, 296, 134, 10, COL_CARD);
+        _canvas.drawRoundRect(12, 46, 296, 134, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(tr.wxNoLoc, 160, 92);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString("Web-UI -> Wetter / GPS", 160, 126);
+        _canvas.setTextColor(COL_CYAN);
+        _canvas.drawString("http://fieldbuddy.local", 160, 152);
+        return;
+    }
+
+    // Top-left card: Weather icon, temperature, location name
+    _canvas.fillRoundRect(8, 36, 148, 96, 8, COL_CARD);
+    _canvas.drawRoundRect(8, 36, 148, 96, 8, w.valid ? COL_CYAN : COL_BORDER);
+
+    if (w.valid) {
+        drawWeatherIcon(38, 72, w.wmoCode, w.isDay);
+
+        char tempStr[14];
+        snprintf(tempStr, sizeof(tempStr), "%.1fC", w.tempC);
+        _canvas.setTextDatum(middle_left);
+        _canvas.setFont(&fonts::Font4);
+        _canvas.setTextColor(COL_TEXT);
+        _canvas.drawString(tempStr, 68, 68);
+
+        char locBuf[22];
+        snprintf(locBuf, sizeof(locBuf), "%.19s", s.weatherLocName ? s.weatherLocName : "");
+        _canvas.setTextDatum(bottom_left);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_ICE);
+        _canvas.drawString(locBuf, 16, 124);
+    } else {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(w.fetching ? COL_CYAN : COL_AMBER);
+        _canvas.drawString(w.fetching ? tr.wxLoading : (hasInternet ? "--" : tr.wxNoWifi), 82, 76);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        char locBuf[22];
+        snprintf(locBuf, sizeof(locBuf), "%.19s", s.weatherLocName ? s.weatherLocName : "");
+        _canvas.drawString(locBuf, 82, 112);
+    }
+
+    // Top-right card: FPV Flight Rating pill + Wind/Gusts/Rain + Age
+    uint32_t rateCol  = COL_MUTED;
+    uint32_t rateFill = COL_BTN_OFF;
+    const char* rateTxt = "--";
+    if (w.valid) {
+        if (w.rating == FpvFlightRating::GOOD) {
+            rateCol = COL_GREEN; rateFill = COL_GREEN_DK; rateTxt = tr.wxGood;
+        } else if (w.rating == FpvFlightRating::CAUTION) {
+            rateCol = COL_AMBER; rateFill = COL_AMBER_DK; rateTxt = tr.wxCaution;
+        } else if (w.rating == FpvFlightRating::WARN) {
+            rateCol = COL_RED;   rateFill = COL_RED_DK;   rateTxt = tr.wxWarn;
+        }
+    }
+
+    _canvas.fillRoundRect(160, 36, 152, 96, 8, COL_CARD);
+    _canvas.drawRoundRect(160, 36, 152, 96, 8, w.valid ? rateCol : COL_BORDER);
+
+    // Rating pill
+    _canvas.fillRoundRect(168, 42, 136, 20, 5, rateFill);
+    _canvas.drawRoundRect(168, 42, 136, 20, 5, rateCol);
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(rateCol);
+    _canvas.drawString(rateTxt, 236, 52);
+
+    _canvas.setTextDatum(top_left);
+    _canvas.setFont(fontSmall());
+    if (w.valid) {
+        char windLine[32], gustLine[32], rainLine[32];
+        snprintf(windLine, sizeof(windLine), "%s: %.0f km/h %s",
+                 tr.wxWindLbl, w.windKmh, WeatherManager::windDirToCompass(w.windDirDeg));
+        snprintf(gustLine, sizeof(gustLine), "%s: %.0f km/h", tr.wxGustLbl, w.gustKmh);
+        snprintf(rainLine, sizeof(rainLine), "%s: %u%% (%.1fmm)",
+                 tr.wxRainLbl, static_cast<unsigned>(w.nextHourRainProb), w.precipMm);
+
+        _canvas.setTextColor(w.windKmh >= 24.0f ? COL_AMBER : COL_TEXT);
+        _canvas.drawString(windLine, 168, 68);
+        _canvas.setTextColor(w.gustKmh >= 38.0f ? COL_RED : (w.gustKmh >= 28.0f ? COL_AMBER : COL_MUTED));
+        _canvas.drawString(gustLine, 168, 86);
+        _canvas.setTextColor((w.precipMm > 0.1f || w.nextHourRainProb >= 50) ? COL_CYAN : COL_MUTED);
+        _canvas.drawString(rainLine, 168, 104);
+
+        // Tiny update age on bottom-right corner
+        uint32_t ageMin = (millis() - w.updatedAtMs) / 60000UL;
+        char ageBuf[16];
+        if (ageMin == 0) snprintf(ageBuf, sizeof(ageBuf), "%s", tr.wxJustNow);
+        else snprintf(ageBuf, sizeof(ageBuf), tr.wxAgoMinFmt, static_cast<unsigned>(ageMin));
+        _canvas.setTextDatum(bottom_right);
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString(ageBuf, 306, 128);
+    } else if (w.hasError) {
+        _canvas.setTextColor(COL_RED);
+        _canvas.drawString(w.errorMsg, 168, 76);
+    } else if (!hasInternet) {
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(tr.wxNoWifi, 168, 76);
+    }
+
+    // Middle strip: 3-hour forecast
+    _canvas.fillRoundRect(8, 138, 304, 54, 8, COL_CARD);
+    _canvas.drawRoundRect(8, 138, 304, 54, 8, COL_BORDER);
+    if (w.valid && w.hourlyCount > 0) {
+        const int slots = (w.hourlyCount > 3) ? 3 : w.hourlyCount;
+        const int colW = 304 / slots;
+        for (int i = 0; i < slots; ++i) {
+            const int cx = 8 + i * colW + colW / 2;
+            if (i > 0) {
+                _canvas.drawFastVLine(8 + i * colW, 144, 42, COL_BORDER);
+            }
+            const auto& h = w.hourly[i];
+            _canvas.setTextDatum(middle_center);
+            _canvas.setFont(&fonts::Font0);
+            _canvas.setTextColor(COL_MUTED);
+            _canvas.drawString(h.label, cx, 149);
+
+            char tBuf[12];
+            snprintf(tBuf, sizeof(tBuf), "%.0fC", h.tempC);
+            _canvas.setFont(&fonts::Font2);
+            _canvas.setTextColor(COL_TEXT);
+            _canvas.drawString(tBuf, cx - 22, 168);
+
+            char mBuf[16];
+            snprintf(mBuf, sizeof(mBuf), "%u%% %.0fk",
+                     static_cast<unsigned>(h.rainProbPct), h.windKmh);
+            _canvas.setFont(&fonts::Font0);
+            _canvas.setTextColor(h.rainProbPct >= 45 ? COL_CYAN : COL_ICE);
+            _canvas.drawString(mBuf, cx + 18, 168);
+
+            // Subtle rain bar at bottom of slot
+            int barW = (h.rainProbPct * (colW - 20)) / 100;
+            if (barW > 0) {
+                _canvas.fillRoundRect(8 + i * colW + 10, 184, barW, 3, 1, COL_CYAN);
+            }
+        }
+    } else {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString(hasInternet ? "Open-Meteo Forecast" : tr.wxNoWifi, 160, 165);
+    }
+
+    // Bottom Refresh button
+    const bool canRefresh = hasInternet && !w.fetching;
+    _canvas.fillRoundRect(8, 198, 304, 36, 8, canRefresh ? COL_CYAN_DK : COL_BTN_OFF);
+    _canvas.drawRoundRect(8, 198, 304, 36, 8, canRefresh ? COL_CYAN : COL_BORDER);
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(fontMed());
+    _canvas.setTextColor(w.fetching ? COL_CYAN : (canRefresh ? COL_CYAN : COL_MUTED));
+    _canvas.drawString(w.fetching ? tr.wxLoading : (hasInternet ? tr.wxRefresh : tr.wxNoWifi), 160, 216);
+}
+
 void UiManager::drawSdCardScreen(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrSdCard, false);
@@ -923,9 +1174,10 @@ void UiManager::drawToggleRow(int y, int h, const char* label, const char* badge
     _canvas.drawString(label, 18, y + h / 2);
 
     const int pw = 76;
-    const int ph = h - 10;
+    const int vPad = (h <= 28) ? 3 : 5;
+    const int ph = h - (vPad * 2);
     const int px = 304 - pw;
-    const int py = y + 5;
+    const int py = y + vPad;
     _canvas.fillRoundRect(px, py, pw, ph, 5, active ? COL_GREEN_DK : COL_BTN_OFF);
     _canvas.drawRoundRect(px, py, pw, ph, 5, active ? activeCol : COL_BORDER);
     _canvas.setTextDatum(middle_center);
@@ -962,12 +1214,34 @@ void UiManager::drawSystemConfigScreen(const UiState& s) {
         wifiOn = true;
     }
 
+    drawToggleRow( 40, 44, tr.cfgLanguage,    tr.langNative, true,                COL_CYAN);
+    drawToggleRow( 89, 44, tr.cfgWifi,        wifiBadge,     wifiOn,              wifiCol);
+    drawToggleRow(138, 44, tr.cfgDisplayIdle, ">",           true,                COL_ICE);
+    drawToggleRow(187, 44, tr.cfgSdLog,       s.sysCfg.sdDebugLog ? tr.lblOn : tr.lblOff,
+                                                             s.sysCfg.sdDebugLog, COL_GREEN);
+}
+
+void UiManager::drawDisplayIdleConfigScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.hdrDisplayIdle, false);
+
     char idleTxt[16];
     if (s.sysCfg.eyesIdleSec == 0) {
         snprintf(idleTxt, sizeof(idleTxt), "%s", tr.lblOff);
     } else {
         snprintf(idleTxt, sizeof(idleTxt), "%u s", static_cast<unsigned>(s.sysCfg.eyesIdleSec));
     }
+
+    uint8_t stIdx = static_cast<uint8_t>(s.sysCfg.eyeStyle);
+    if (stIdx >= AppConfig::EYE_STYLE_COUNT) stIdx = 0;
+    static constexpr uint32_t STYLE_COLS[AppConfig::EYE_STYLE_COUNT] = {
+        COL_ICE, COL_AMBER, COL_GREEN, COL_CYAN, COL_PURPLE, COL_ICE, COL_AMBER
+    };
+
+    uint8_t colIdx = (s.sysCfg.eyeColor < 6) ? s.sysCfg.eyeColor : 0;
+    static constexpr uint32_t EYE_COL_PREVIEW[6] = {
+        COL_ICE, COL_GREEN, COL_PURPLE, COL_AMBER, 0xFF4D8Du, COL_TEXT
+    };
 
     char sleepTxt[16];
     if (s.sysCfg.sleepTimeoutMin == 0) {
@@ -980,13 +1254,13 @@ void UiManager::drawSystemConfigScreen(const UiState& s) {
     if (s.sysCfg.brightness <= 100) brTxt = tr.brightLow;
     else if (s.sysCfg.brightness >= 200) brTxt = tr.brightHigh;
 
-    drawToggleRow( 36, 30, tr.cfgLanguage,   tr.langNative, true,                         COL_CYAN);
-    drawToggleRow( 69, 30, tr.cfgWifi,       wifiBadge,     wifiOn,                       wifiCol);
-    drawToggleRow(102, 30, tr.cfgEyesIdle,   idleTxt,       s.sysCfg.eyesIdleSec > 0,     COL_ICE);
-    drawToggleRow(135, 30, tr.cfgSleepMode,  sleepTxt,      s.sysCfg.sleepTimeoutMin > 0, COL_PURPLE);
-    drawToggleRow(168, 30, tr.cfgSdLog,      s.sysCfg.sdDebugLog ? tr.lblOn : tr.lblOff,
-                                                            s.sysCfg.sdDebugLog,          COL_GREEN);
-    drawToggleRow(201, 30, tr.cfgBrightness, brTxt,         true,                         COL_AMBER);
+    drawToggleRow( 36, 30, tr.cfgEyesIdle,   idleTxt,                  s.sysCfg.eyesIdleSec > 0,     COL_ICE);
+    drawToggleRow( 69, 30, tr.cfgEyeStyle,   tr.eyeStyles[stIdx],      true,                         STYLE_COLS[stIdx]);
+    drawToggleRow(102, 30, tr.cfgEyeColor,   tr.eyeColors[colIdx],     true,                         EYE_COL_PREVIEW[colIdx]);
+    drawToggleRow(135, 30, tr.cfgSleepMode,  sleepTxt,                 s.sysCfg.sleepTimeoutMin > 0, COL_PURPLE);
+    drawToggleRow(168, 30, tr.cfgBrightness, brTxt,                    true,                         COL_AMBER);
+    drawToggleRow(201, 30, tr.cfgRotation,   s.sysCfg.flipDisplay ? "180°" : "0°",
+                                                                       s.sysCfg.flipDisplay,         COL_CYAN);
 }
 
 void UiManager::drawWifiConfigScreen(const UiState& s) {
@@ -1291,6 +1565,9 @@ void UiManager::render(const UiState& state) {
         case UiScreen::GPS_WARMUP:
             drawGpsWarmupScreen(state);
             break;
+        case UiScreen::WEATHER:
+            drawWeatherScreen(state);
+            break;
         case UiScreen::SD_CARD:
             drawSdCardScreen(state);
             break;
@@ -1299,6 +1576,9 @@ void UiManager::render(const UiState& state) {
             break;
         case UiScreen::SYSTEM_CFG:
             drawSystemConfigScreen(state);
+            break;
+        case UiScreen::DISPLAY_IDLE_CFG:
+            drawDisplayIdleConfigScreen(state);
             break;
         case UiScreen::WIFI_CFG:
             drawWifiConfigScreen(state);
@@ -1446,7 +1726,7 @@ UiAction UiManager::handleTouch(const UiState& state) {
         case UiScreen::MENU:
             if (hitRect(tx, ty,   8,  42, 96, 88)) return UiAction::OPEN_DASHBOARD;
             if (hitRect(tx, ty, 112,  42, 96, 88)) return UiAction::OPEN_BLACKBOX;
-            if (hitRect(tx, ty, 216,  42, 96, 88)) return UiAction::OPEN_GPS_WARMUP;
+            if (hitRect(tx, ty, 216,  42, 96, 88)) return UiAction::OPEN_WEATHER;
             if (hitRect(tx, ty,   8, 140, 96, 88)) return UiAction::OPEN_SD_CARD;
             if (hitRect(tx, ty, 112, 140, 96, 88)) return UiAction::OPEN_TELEMETRY_CFG;
             if (hitRect(tx, ty, 216, 140, 96, 88)) return UiAction::OPEN_SYSTEM_CFG;
@@ -1454,6 +1734,10 @@ UiAction UiManager::handleTouch(const UiState& state) {
 
         case UiScreen::GPS_WARMUP:
             if (hitRect(tx, ty, 24, 158, 272, 72)) return UiAction::GPS_TOGGLE_WARMUP;
+            break;
+
+        case UiScreen::WEATHER:
+            if (hitRect(tx, ty, 8, 198, 304, 36)) return UiAction::WEATHER_REFRESH;
             break;
 
         case UiScreen::BLACKBOX: {
@@ -1482,12 +1766,19 @@ UiAction UiManager::handleTouch(const UiState& state) {
             break;
 
         case UiScreen::SYSTEM_CFG:
-            if (hitRect(tx, ty, 8,  36, 304, 30)) return UiAction::CYCLE_SYS_LANGUAGE;
-            if (hitRect(tx, ty, 8,  69, 304, 30)) return UiAction::OPEN_WIFI_CFG;
-            if (hitRect(tx, ty, 8, 102, 304, 30)) return UiAction::CYCLE_SYS_IDLE_TIME;
+            if (hitRect(tx, ty, 8,  40, 304, 44)) return UiAction::CYCLE_SYS_LANGUAGE;
+            if (hitRect(tx, ty, 8,  89, 304, 44)) return UiAction::OPEN_WIFI_CFG;
+            if (hitRect(tx, ty, 8, 138, 304, 44)) return UiAction::OPEN_DISPLAY_IDLE_CFG;
+            if (hitRect(tx, ty, 8, 187, 304, 44)) return UiAction::TOGGLE_SYS_SD_LOG;
+            break;
+
+        case UiScreen::DISPLAY_IDLE_CFG:
+            if (hitRect(tx, ty, 8,  36, 304, 30)) return UiAction::CYCLE_SYS_IDLE_TIME;
+            if (hitRect(tx, ty, 8,  69, 304, 30)) return UiAction::TOGGLE_SYS_EYE_STYLE;
+            if (hitRect(tx, ty, 8, 102, 304, 30)) return UiAction::CYCLE_SYS_EYE_COLOR;
             if (hitRect(tx, ty, 8, 135, 304, 30)) return UiAction::CYCLE_SYS_SLEEP_TIME;
-            if (hitRect(tx, ty, 8, 168, 304, 30)) return UiAction::TOGGLE_SYS_SD_LOG;
-            if (hitRect(tx, ty, 8, 201, 304, 30)) return UiAction::CYCLE_SYS_BRIGHTNESS;
+            if (hitRect(tx, ty, 8, 168, 304, 30)) return UiAction::CYCLE_SYS_BRIGHTNESS;
+            if (hitRect(tx, ty, 8, 201, 304, 30)) return UiAction::TOGGLE_SYS_FLIP;
             break;
 
         case UiScreen::WIFI_CFG:

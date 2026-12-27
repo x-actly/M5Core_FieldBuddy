@@ -5,7 +5,7 @@ namespace {
 const UiStrings STR_DE = {
     "de", "Deutsch",
 
-    "MENÜ", "< ZUR.", "HAUPTMENÜ", "BLACKBOX → SD", "GPS WARM-UP", "SD-KARTE", "TELEMETRIE", "SYSTEM", "WI-FI WEB-UI", "BESTÄTIGEN",
+    "MENÜ", "< ZUR.", "HAUPTMENÜ", "BLACKBOX → SD", "GPS WARM-UP", "WETTER", "SD-KARTE", "TELEMETRIE", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "BESTÄTIGEN",
 
     "VERBUNDEN", "WARTET", "BEREIT", "AKTIV", "VERBUNDEN", "SUCHE...", "TCP AKTIV", "AP AKTIV",
     "Telemetrie aus (Tippen = Konfig)",
@@ -14,6 +14,7 @@ const UiStrings STR_DE = {
     "BRIDGE", "Live Status",
     "BLACKBOX", "FC → SD",
     "GPS", "Warm-Up",
+    "WETTER", "FPV Flug",
     "SD-KARTE", "FAT32 OK", "Keine SD",
     "TELEMETRIE", "Ein / Aus",
     "SYSTEM", "Sprache & Co.",
@@ -35,6 +36,10 @@ const UiStrings STR_DE = {
     "GPS WARM-UP", "WARM-UP LÄUFT",
     "SATS GEFUNDEN!", "SATS VERLOREN", "PAUSIERT",
 
+    "FLUG OK", "WINDIG", "WARNUNG", "AKTUALISIEREN", "LADE WETTER...",
+    "Kein Ort (in Web-UI setzen)", "WLAN mit Internet nötig",
+    "Gerade eben", "vor %um", "Wind", "Böen", "Regen",
+
     "SD nicht gemountet",
     "Karte einstecken & Erkennen / FAT32",
     "Download via Wi-Fi: http://192.168.4.1",
@@ -49,11 +54,15 @@ const UiStrings STR_DE = {
     "RX / TX Traffic",
 
     "Sprache",
-    "Wi-Fi Web-UI",
-    "Augen Idle-Modus",
+    "Wi-Fi",
+    "Display & Idle",
+    "Idle-Modus",
+    "Augen-Design", {"GLATT", "MATRIX", "CRT-FPV", "NEON", "OPTIK", "PUPILL.", "PUNKTE"},
+    "Augenfarbe", {"EISBLAU", "GRÜN", "LILA", "AMBER", "PINK", "WEISS"},
     "Schlummermodus",
     "SD Debug-Logging",
     "Helligkeit",
+    "Rotation",
     "NIEDRIG", "MITTEL", "HELL",
 
     "AUS", "HOTSPOT", "WLAN",
@@ -91,7 +100,7 @@ const UiStrings STR_DE = {
 const UiStrings STR_EN = {
     "en", "English",
 
-    "MENU", "< BACK", "MAIN MENU", "BLACKBOX → SD", "GPS WARM-UP", "SD CARD", "TELEMETRY", "SYSTEM", "WI-FI WEB-UI", "CONFIRM",
+    "MENU", "< BACK", "MAIN MENU", "BLACKBOX → SD", "GPS WARM-UP", "WEATHER", "SD CARD", "TELEMETRY", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "CONFIRM",
 
     "CONNECTED", "WAITING", "READY", "ACTIVE", "LINKED", "ADVERTISING", "TCP LINKED", "AP ACTIVE",
     "Telemetry hidden (Tap to config)",
@@ -100,6 +109,7 @@ const UiStrings STR_EN = {
     "BRIDGE", "Live Status",
     "BLACKBOX", "FC → SD",
     "GPS", "Warm-Up",
+    "WEATHER", "FPV Flight",
     "SD CARD", "FAT32 OK", "No SD",
     "TELEMETRY", "Show / Hide",
     "SYSTEM", "Lang & Setup",
@@ -121,6 +131,10 @@ const UiStrings STR_EN = {
     "GPS WARM-UP", "WARM-UP ACTIVE",
     "SATS FOUND!", "SATS LOST", "STOPPED",
 
+    "FLY OK", "WINDY", "WARNING", "REFRESH", "LOADING...",
+    "No location (set in Web-UI)", "Needs Wi-Fi with Internet",
+    "Just now", "%um ago", "Wind", "Gusts", "Rain",
+
     "SD not mounted",
     "Insert card & tap Detect or FAT32",
     "Wi-Fi download: http://192.168.4.1",
@@ -135,11 +149,15 @@ const UiStrings STR_EN = {
     "RX / TX Traffic",
 
     "Language",
-    "Wi-Fi Web-UI",
-    "Idle Eyes Mode",
+    "Wi-Fi",
+    "Display & Idle",
+    "Idle Mode",
+    "Eye Design", {"SMOOTH", "MATRIX", "CRT-FPV", "NEON", "HUD-CAM", "PUPILS", "DOTS"},
+    "Eye Color", {"ICE", "GREEN", "PURPLE", "AMBER", "PINK", "WHITE"},
     "Sleep Mode",
     "SD Debug Logging",
     "Brightness",
+    "Rotation",
     "LOW", "MED", "HIGH",
 
     "OFF", "HOTSPOT", "WI-FI",
@@ -177,7 +195,7 @@ const UiStrings STR_EN = {
 const UiStrings STR_ES = {
     "es", "Español",
 
-    "MENÚ", "< ATRÁS", "MENÚ PRINCIPAL", "BLACKBOX → SD", "GPS WARM-UP", "TARJETA SD", "TELEMETRÍA", "SISTEMA", "WI-FI WEB-UI", "CONFIRMAR",
+    "MENÚ", "< ATRÁS", "MENÚ PRINCIPAL", "BLACKBOX → SD", "GPS WARM-UP", "CLIMA", "TARJETA SD", "TELEMETRÍA", "SISTEMA", "PANTALLA / IDLE", "WI-FI", "CONFIRMAR",
 
     "CONECTADO", "ESPERANDO", "LISTO", "ACTIVO", "ENLAZADO", "ANUNCIANDO", "TCP ACTIVO", "AP ACTIVO",
     "Telemetría oculta (Tocar = Config)",
@@ -186,6 +204,7 @@ const UiStrings STR_ES = {
     "BRIDGE", "Estado",
     "BLACKBOX", "FC → SD",
     "GPS", "Calentar",
+    "CLIMA", "Vuelo FPV",
     "SD CARD", "FAT32 OK", "Sin SD",
     "TELEMETRÍA", "Ver / Ocultar",
     "SISTEMA", "Idioma / Luz",
@@ -207,6 +226,10 @@ const UiStrings STR_ES = {
     "GPS WARM-UP", "EN CURSO",
     "¡SATS ENCONTR.!", "SATS PERDIDOS", "DETENIDO",
 
+    "APTO", "VIENTO", "AVISO", "ACTUALIZAR", "CARGANDO...",
+    "Sin ubicación (ver Web-UI)", "Requiere Wi-Fi con Internet",
+    "Ahora", "hace %um", "Viento", "Rachas", "Lluvia",
+
     "SD no montada",
     "Inserta SD y pulsa Detectar o FAT32",
     "Descarga Wi-Fi: http://192.168.4.1",
@@ -221,11 +244,15 @@ const UiStrings STR_ES = {
     "Tráfico RX / TX",
 
     "Idioma",
-    "Wi-Fi Web-UI",
-    "Ojos en reposo",
+    "Wi-Fi",
+    "Pantalla & Idle",
+    "Modo Idle",
+    "Diseño ojos", {"SUAVE", "MATRIZ", "CRT-FPV", "NEON", "OPTICA", "PUPILAS", "PUNTOS"},
+    "Color ojos", {"HIELO", "VERDE", "LILA", "ÁMBAR", "ROSA", "BLANCO"},
     "Modo Reposo",
     "Registro SD Debug",
     "Brillo pantalla",
+    "Rotación",
     "BAJO", "MEDIO", "ALTO",
 
     "NO", "HOTSPOT", "RED",
@@ -263,7 +290,7 @@ const UiStrings STR_ES = {
 const UiStrings STR_ZH = {
     "zh", "中文",
 
-    "菜单", "< 返回", "主菜单", "黑匣子 → SD", "GPS 预热", "SD卡管理", "遥测显示", "系统设置", "WI-FI 网页", "确认操作",
+    "菜单", "< 返回", "主菜单", "黑匣子 → SD", "GPS 预热", "飞行天气", "SD卡管理", "遥测显示", "系统设置", "显示与待机", "WI-FI", "确认操作",
 
     "已连接", "等待飞控", "就绪", "传输中", "已配对", "广播中", "TCP已连", "热点开启",
     "遥测已隐藏 (点击配置)",
@@ -272,6 +299,7 @@ const UiStrings STR_ZH = {
     "无线桥接", "实时状态",
     "黑匣子", "飞控 → SD",
     "GPS 搜星", "地面预热",
+    "飞行天气", "风速降雨",
     "SD卡", "FAT32 就绪", "无SD卡",
     "遥测显示", "开关选项",
     "系统设置", "语言与屏幕",
@@ -293,6 +321,10 @@ const UiStrings STR_ZH = {
     "GPS 预热", "预热进行中",
     "已发现卫星!", "卫星丢失", "未开始",
 
+    "适飞", "有风", "警示", "刷新天气", "获取中...",
+    "未设置地点 (请在网页设置)", "需连接联网 Wi-Fi",
+    "刚刚", "%u分钟前", "风速", "阵风", "降水",
+
     "SD卡未挂载",
     "插入SD卡后点击检测或格式化FAT32",
     "Wi-Fi下载: http://192.168.4.1",
@@ -307,11 +339,15 @@ const UiStrings STR_ZH = {
     "收发流量 (RX / TX)",
 
     "界面语言",
-    "Wi-Fi 网页控制",
-    "待机机器人眼睛",
+    "Wi-Fi",
+    "显示与待机",
+    "待机模式",
+    "眼睛样式", {"平滑", "点阵", "复古CRT", "霓虹", "镜头", "萌眼", "圆点"},
+    "眼睛颜色", {"冰蓝", "翠绿", "霓紫", "琥珀", "粉红", "纯白"},
     "休眠省电模式",
     "SD卡调试日志",
     "屏幕亮度",
+    "屏幕旋转",
     "低", "中", "高",
 
     "关", "热点", "Wi-Fi",

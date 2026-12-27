@@ -6,6 +6,7 @@
 #include "msp_telemetry.h"
 #include "sd_manager.h"
 #include "usb_cdc_host.h"
+#include "weather_manager.h"
 
 #include <WebServer.h>
 #include <WiFi.h>
@@ -43,11 +44,17 @@ struct WifiWebCallbacks {
     std::function<uint8_t()> getRxBindSecLeft;
 
     std::function<void(AppConfig::WifiMode, const char*, const char*)> applyWifiConfig;
+    std::function<bool(const char*, const char*)> setHotspotConfig;
     std::function<const char*()> getSavedStaSsid;
 
     std::function<void(const char*, const char*, uint32_t)> showBanner;
     std::function<void()> requestUiRefresh;
     std::function<bool()> requestShutdown;
+    std::function<void(uint8_t)> triggerEmote;
+    std::function<uint8_t()> getActiveEmote;
+
+    std::function<void(const char*, float, float)> setWeatherLocation;
+    std::function<int(char*, size_t)> useQuadGpsForWeather;
 };
 
 class WifiBridge {
@@ -56,6 +63,7 @@ public:
 
     void init(UsbCdcHost* usbHost, BleBridge* bleBridge, MspTelemetry* telemetry,
               SdManager* sdMgr, BlackboxDownloader* blackboxDl,
+              WeatherManager* weatherMgr,
               const WifiWebCallbacks& callbacks);
 
     // Dynamically switch Wi-Fi mode without rebooting (OFF / HOTSPOT / STATION)
@@ -95,6 +103,7 @@ private:
     void handleTelemSettings();
     void handleSysSettings();
     void handlePowerOff();
+    void handleEyesEmote();
     void handleBlackboxDownload();
     void handleBlackboxCancel();
     void handleBlackboxErase();
@@ -108,6 +117,12 @@ private:
     void handleSdFormat();
     void handleWifiScan();
     void handleWifiConfig();
+    void handleHotspotConfig();
+    void handleWeatherApi();
+    void handleWeatherSearch();
+    void handleWeatherLocation();
+    void handleWeatherFromGps();
+    void handleWeatherRefresh();
     void handleOtaComplete();
     void handleOtaUpload();
 
@@ -116,6 +131,7 @@ private:
     MspTelemetry* _telemetry = nullptr;
     SdManager* _sd = nullptr;
     BlackboxDownloader* _bbl = nullptr;
+    WeatherManager* _weather = nullptr;
     WifiWebCallbacks _cb;
 
     WebServer _web{80};

@@ -393,6 +393,8 @@
     .sim-pill.gn { background: #0A331B; border: 1px solid #22C55E; color: #22C55E; }
     .sim-pill.cy { background: #0C2D48; border: 1px solid #38BDF8; color: #38BDF8; }
     .sim-pill.am { background: #3D2605; border: 1px solid #F59E0B; color: #F59E0B; }
+    .sim-pill.rd { background: #3F1215; border: 1px solid #EF4444; color: #EF4444; }
+    .sim-card.rd { border-color: #EF4444; }
     .sim-main-txt { font-size: 10.5px; font-weight: 700; color: #F8FAFC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sim-sub-txt { font-size: 8.5px; color: #94A3B8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sim-sub-txt.cy { color: #38BDF8; }
@@ -468,6 +470,7 @@
     .sim-tile.ice { background: #0B2B38; border-color: #8CE8FF; color: #8CE8FF; }
     .sim-tile.am { background: #3D2605; border-color: #F59E0B; color: #F59E0B; }
     .sim-tile.pu { background: #241B4B; border-color: #A78BFA; color: #A78BFA; }
+    .sim-tile.rd { background: #3F1215; border-color: #EF4444; color: #EF4444; }
     .sim-tile.sl { background: #1E293B; border-color: #475569; color: #F8FAFC; }
 
     /* GPS & Blackbox layout */
@@ -849,7 +852,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.9.1</span>
+            <span class="ver-chip" id="fwVersion">v2.20.0</span>
           </div>
         </div>
       </a>
@@ -915,7 +918,7 @@
 
         <!-- Human Explanation Panel -->
         <div class="tut-info">
-          <div class="step-badge" id="tutStepNum">Schritt 1 von 6</div>
+          <div class="step-badge" id="tutStepNum">Schritt 1 von 7</div>
           <h3 id="tutStepTitle"></h3>
           <p id="tutStepBody"></p>
           <div class="field-tip" id="tutStepTip"></div>
@@ -945,7 +948,7 @@
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.14.1.bin" download="fieldbuddy-cores3-ota-v2.14.1.bin">
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.20.0.bin" download="fieldbuddy-cores3-ota-v2.20.0.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1015,7 +1018,7 @@
         eyebrow: "FPV-Begleiter für unterwegs",
         heroTitle: "Lass den Laptop zu Hause – dein CoreS3 übernimmt am Flugfeld.",
         heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und verbindest dich per Bluetooth vom Handy aus mit Betaflight.",
-        heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning.",
+        heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning. Und bevor du losfährst, verrät dir FieldBuddy noch, ob Wind und Regen am Spot mitspielen.",
         ctaFlash: "Jetzt auf CoreS3 flashen",
         ctaTour: "Menüs ausprobieren",
         heroHint: "Klicken = Ausdruck",
@@ -1025,7 +1028,7 @@
         prev: "← Zurück",
         next: "Weiter →",
         stepOf: (i, n) => `Schritt ${i} von ${n}`,
-        moods: ["Bereit", "Nachdenklich (FC)", "Lädt · Fröhlich!", "Schlummermodus", "Akku ≤ 5%"],
+        moods: ["Bereit", "Nachdenklich (FC)", "Lädt · Fröhlich!", "Schlummermodus", "Akku ≤ 5%", "Sonnig 😎"],
         flashTag: "In 1 Minute startklar",
         flashTitle: "FieldBuddy direkt im Browser installieren",
         flashDesc: "Schließe deinen M5Stack CoreS3 einfach per USB-C-Datenkabel an deinen PC an. Wähle oben deine gewünschte Sprache – sie wird beim Flashen direkt als Startsprache auf dem Gerät gespeichert.",
@@ -1060,7 +1063,9 @@
           bindBannerTitle: "ELRS Bind aktiv!", bindBannerSub: "Funke jetzt in Bind-Modus",
           gpsTitle: "GPS WARM-UP", gpsReady: "GPS BEREIT!", gpsStart: "WARM-UP STARTEN", gpsStop: "WARM-UP BEENDEN",
           bblTitle: "BLACKBOX → SD", bblLoad: "AUF SD LADEN", bblErase: "FC LEEREN", bblDone: "Gespeichert: BF_0013.BBL!",
-          wifiTitle: "WI-FI WEB-UI", wifiOff: "AUS", wifiAp: "HOTSPOT", wifiSta: "WLAN",
+          wxTitle: "WETTER", wxGood: "FLUG OK", wxCaution: "WINDIG", wxWarn: "WARNUNG", wxRefresh: "AKTUALISIEREN", wxLoading: "LADE WETTER...",
+          wxWind: "Wind", wxGust: "Böen", wxRain: "Regen", wxLoc: "Flugwiese Nord", wxAge: "Gerade eben",
+          wifiTitle: "WI-FI", wifiOff: "AUS", wifiAp: "HOTSPOT", wifiSta: "WLAN",
           wifiOffTxt: "Wi-Fi aus (spart Akku)", wifiApTxt: "Hotspot aktiv · 192.168.4.1", wifiStaTxt: "Verbunden · fieldbuddy.local",
           otgOn: "AN", otgOff: "AUS"
         },
@@ -1077,7 +1082,7 @@
             tab: "2. Hauptmenü",
             screenName: "Hauptmenü",
             title: "Alles sauber sortiert an einem Ort",
-            body: "Ein Tipp auf „MENÜ“ oben links öffnet die Übersicht. Von hier aus springst du in die Blackbox-Sicherung, das GPS-Vorwärmen, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen.",
+            body: "Ein Tipp auf „MENÜ“ oben links öffnet die Übersicht. Von hier aus springst du in die Blackbox-Sicherung, das Flugwetter, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen. Das GPS-Vorwärmen erreichst du weiterhin direkt unten in der Bridge.",
             tipTitle: "Tipp für unterwegs",
             tip: "Klicke links einfach direkt auf eine der Kacheln im Display, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
           },
@@ -1090,7 +1095,15 @@
             tip: "Wenn du das Warm-Up startest und über „< ZUR.“ zurück in die Bridge gehst, läuft der Timer samt Satelliten-Anzeige im Hintergrund auf dem GPS-Button weiter."
           },
           {
-            tab: "4. Blackbox → SD",
+            tab: "4. Flugwetter",
+            screenName: "Flugwetter",
+            title: "Kurz checken, ob sich der Weg zum Spot lohnt",
+            body: "Im Hauptmenü findest du das Flugwetter. Ist FieldBuddy in einem WLAN mit Internet, holt er sich alle 20 Minuten die aktuellen Werte von Open-Meteo – Temperatur, Wind, Böen und Regenwahrscheinlichkeit – und sagt dir mit FLUG OK, WINDIG oder WARNUNG direkt, wie es fürs Fliegen aussieht. Dazu gibt’s eine kleine Vorschau für die nächsten Stunden.",
+            tipTitle: "Standort per Handy oder PC schicken",
+            tip: "Den Ort legst du im Webinterface fest: Stadt oder PLZ suchen, Koordinaten eintragen oder mit einem Klick die GPS-Position deines Quads übernehmen. Klick links ruhig mehrmals auf „AKTUALISIEREN“, um verschiedene Wetterlagen durchzuspielen."
+          },
+          {
+            tab: "5. Blackbox → SD",
             screenName: "Blackbox",
             title: "Blackbox-Logs sichern für Autotune & PID-Tuning",
             body: "Nach einem Testflug ziehst du deine Blackbox-Daten mit einem Tipp direkt aus dem Flight Controller auf die MicroSD-Karte. Bestehende Logs werden dabei nie überschrieben (BF_0001.BBL, BF_0002.BBL …), und die FC-Temperatur bleibt die ganze Zeit gut sichtbar.",
@@ -1098,7 +1111,7 @@
             tip: "Über das Webinterface überträgst du die .BBL-Dateien anschließend ganz ohne Kabel aufs Handy, Tablet oder den PC – super praktisch für Betaflight Autotune oder eigenes Rate- und PID-Tuning. Probier links mal „AUF SD LADEN“ aus!"
           },
           {
-            tab: "5. WLAN & Web-UI",
+            tab: "6. WLAN & Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot auf dem Feld, Heim-WLAN in der Werkstatt",
             body: "Wenn du deine Blackbox-Dateien herunterladen, Einstellungen bequem am großen Bildschirm ändern oder ein Firmware-Update einspielen willst, schaltest du einfach Wi-Fi ein – ohne Neustart. Unterwegs spannt FieldBuddy seinen eigenen Hotspot auf, zu Hause wählt er sich direkt in dein bestehendes WLAN ein.",
@@ -1106,12 +1119,12 @@
             tip: "Das Webinterface passt sich automatisch an PC-Browser und Smartphone an und spiegelt alles, was du auch am Touchscreen steuern kannst – klick links gern mal zwischen AUS, HOTSPOT und WLAN hin und her."
           },
           {
-            tab: "6. Idle-Modus",
+            tab: "7. Idle-Modus",
             screenName: "Idle-Modus",
             title: "Kleiner Tisch-Buddy mit eigenem Kopf",
-            body: "Liegt FieldBuddy gerade einfach nur auf dem Tisch, schaltet er auf sein lebendiges Gesicht um. Du siehst sofort an den Augen, wie es ihm geht: entspannt eisblau bei vollem Akku, fröhlich grün beim Laden, nachdenklich am Flight Controller – und wenn es mal eng wird, gelb bis ängstlich rot.",
-            tipTitle: "Sparsam nach 3 Minuten",
-            tip: "Hängt weder Drohne noch Bluetooth oder WLAN dran, legt er sich nach 3 Minuten automatisch in den gedimmten Schlummermodus (80 MHz, Spar-BLE) und wacht beim ersten Antippen sofort wieder auf."
+            body: "Liegt FieldBuddy gerade einfach nur auf dem Tisch, schaltet er auf sein lebendiges Gesicht um. Du siehst sofort an den Augen, wie es ihm geht: entspannt eisblau bei vollem Akku, fröhlich grün beim Laden, nachdenklich am Flight Controller – und wenn es mal eng wird, gelb bis ängstlich rot. Auch das Wetter spiegelt sich wider: Bei Sonne setzt er seine Sonnenbrille auf, bei Regen, Schnee oder Wind ziehen Tropfen, Flocken oder Windstreifen vorbei.",
+            tipTitle: "7 Designs, Farben & 3-Min-Schlummermodus",
+            tip: "Unter „System → Display & Idle“ (und noch ausführlicher im Webinterface inkl. Vollbild-Emotionen) wählst du aus 7 Augendesigns und 6 Farben. Hängt weder Drohne noch Bluetooth oder WLAN dran, legt er sich nach 3 Minuten in den sparsamen Schlummermodus (80 MHz) und wacht beim ersten Antippen sofort wieder auf."
           }
         ]
       },
@@ -1120,7 +1133,7 @@
         eyebrow: "Pocket companion for FPV sessions",
         heroTitle: "Leave the laptop at home – your CoreS3 handles the field work.",
         heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and connect wirelessly from your phone.",
-        heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning.",
+        heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning. And before you head out, FieldBuddy tells you whether wind and rain at your spot will play along.",
         ctaFlash: "Flash to CoreS3 now",
         ctaTour: "Try the menus interactively",
         heroHint: "Click = expression",
@@ -1130,7 +1143,7 @@
         prev: "← Back",
         next: "Next →",
         stepOf: (i, n) => `Step ${i} of ${n}`,
-        moods: ["Ready", "Thinking (FC)", "Charging · Happy!", "Snooze Mode", "Battery ≤ 5%"],
+        moods: ["Ready", "Thinking (FC)", "Charging · Happy!", "Snooze Mode", "Battery ≤ 5%", "Sunny 😎"],
         flashTag: "Ready in 1 minute",
         flashTitle: "Install FieldBuddy straight from your browser",
         flashDesc: "Connect your M5Stack CoreS3 to your PC with a USB-C data cable. Pick your preferred language in the top bar – it will be pre-configured on the device as soon as flashing finishes.",
@@ -1165,7 +1178,9 @@
           bindBannerTitle: "ELRS Bind active!", bindBannerSub: "Put your radio in Bind mode",
           gpsTitle: "GPS WARM-UP", gpsReady: "GPS READY!", gpsStart: "START WARM-UP", gpsStop: "STOP WARM-UP",
           bblTitle: "BLACKBOX → SD", bblLoad: "SAVE TO SD", bblErase: "ERASE FC", bblDone: "Saved: BF_0013.BBL!",
-          wifiTitle: "WI-FI WEB-UI", wifiOff: "OFF", wifiAp: "HOTSPOT", wifiSta: "WI-FI",
+          wxTitle: "WEATHER", wxGood: "FLY OK", wxCaution: "WINDY", wxWarn: "WARNING", wxRefresh: "REFRESH", wxLoading: "LOADING...",
+          wxWind: "Wind", wxGust: "Gusts", wxRain: "Rain", wxLoc: "North Field", wxAge: "Just now",
+          wifiTitle: "WI-FI", wifiOff: "OFF", wifiAp: "HOTSPOT", wifiSta: "WI-FI",
           wifiOffTxt: "Wi-Fi off (saves battery)", wifiApTxt: "Hotspot active · 192.168.4.1", wifiStaTxt: "Connected · fieldbuddy.local",
           otgOn: "ON", otgOff: "OFF"
         },
@@ -1182,7 +1197,7 @@
             tab: "2. Main Menu",
             screenName: "Main Menu",
             title: "Everything neatly organized",
-            body: "Tap “MENU” in the top left to jump straight into Blackbox backup, GPS warm-up, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings.",
+            body: "Tap “MENU” in the top left to jump straight into Blackbox backup, flight weather, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings. GPS warm-up stays one tap away at the bottom of the Bridge screen.",
             tipTitle: "Interactive preview",
             tip: "Click any of the six tiles on the simulated CoreS3 screen to jump straight to that feature – just like on the real hardware."
           },
@@ -1195,7 +1210,15 @@
             tip: "Start the warm-up and head back to Bridge with “< BACK” – the timer and live satellite count stay active right on the bottom GPS button."
           },
           {
-            tab: "4. Blackbox → SD",
+            tab: "4. Flight Weather",
+            screenName: "Weather",
+            title: "A quick check before you drive to the spot",
+            body: "The main menu has a flight weather screen. When FieldBuddy is on a Wi-Fi network with internet, it pulls fresh Open-Meteo data every 20 minutes – temperature, wind, gusts, and rain probability – and sums it up as FLY OK, WINDY, or WARNING, plus a short forecast for the next few hours.",
+            tipTitle: "Send your location from phone or PC",
+            tip: "Set your spot in the web interface: search a city or ZIP code, type in coordinates, or copy your quad's GPS position with one click. Tap “REFRESH” on the left a few times to cycle through different weather situations."
+          },
+          {
+            tab: "5. Blackbox → SD",
             screenName: "Blackbox",
             title: "Grab Blackbox logs for Autotune & PID tuning",
             body: "After a test pack, pull Blackbox logs straight from your FC onto the MicroSD card with one tap. Previous files are never overwritten (BF_0001.BBL, BF_0002.BBL…), and live FC temperature stays visible the whole time.",
@@ -1203,7 +1226,7 @@
             tip: "Open the web interface afterwards to download the .BBL files wirelessly to your phone or PC for Betaflight Autotune or custom rate & PID tuning. Try clicking “SAVE TO SD” on the left!"
           },
           {
-            tab: "5. Wi-Fi & Web-UI",
+            tab: "6. Wi-Fi & Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot in the field, home Wi-Fi on the bench",
             body: "Need to grab logs, tweak settings on a bigger screen, or flash a wireless update? Turn on Wi-Fi without rebooting. In the field FieldBuddy creates its own hotspot; at home it joins your existing Wi-Fi network.",
@@ -1211,12 +1234,12 @@
             tip: "The web UI automatically adapts to desktop browsers and smartphones and mirrors every touchscreen control. Try switching between OFF, HOTSPOT, and WI-FI on the left."
           },
           {
-            tab: "6. Idle Mode",
+            tab: "7. Idle Mode",
             screenName: "Idle Mode",
             title: "A desk companion with personality",
-            body: "When idle on your bench, FieldBuddy switches to its expressive eyes. One glance tells you its state: relaxed ice-blue when charged, happy green while charging, thoughtful when hooked to an FC, and yellow to nervous red when battery gets low.",
-            tipTitle: "Power-saving snooze after 3 minutes",
-            tip: "If no FC, Bluetooth client, or Wi-Fi is active for 3 minutes, it dims into a calm snooze mode (80 MHz, low-power BLE) and wakes instantly the moment you tap the screen or plug in a quad."
+            body: "When idle on your bench, FieldBuddy switches to its expressive eyes. One glance tells you its state: relaxed ice-blue when charged, happy green while charging, thoughtful when hooked to an FC, and yellow to nervous red when battery gets low. It reflects the weather too: sunglasses on sunny days, drifting raindrops, snowflakes, or wind streaks otherwise.",
+            tipTitle: "7 eye designs, colors & 3-min snooze",
+            tip: "Pick from 7 eye designs and 6 base colors under “System → Display & Idle” (or trigger fullscreen emotions in the Web UI). If no FC, Bluetooth client, or Wi-Fi is active for 3 minutes, it dims into a calm snooze mode (80 MHz, low-power BLE) and wakes instantly on tap."
           }
         ]
       },
@@ -1225,7 +1248,7 @@
         eyebrow: "Compañero de bolsillo para sesiones FPV",
         heroTitle: "Deja el portátil en casa: tu CoreS3 se encarga en el campo.",
         heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y entra sin cables por Bluetooth.",
-        heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates.",
+        heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates. Y antes de salir, FieldBuddy te dice si el viento y la lluvia acompañan en tu spot.",
         ctaFlash: "Instalar en el CoreS3",
         ctaTour: "Probar los menús",
         heroHint: "Tocar = expresión",
@@ -1235,7 +1258,7 @@
         prev: "← Anterior",
         next: "Siguiente →",
         stepOf: (i, n) => `Paso ${i} de ${n}`,
-        moods: ["Listo", "Pensando (FC)", "Cargando · ¡Feliz!", "Modo Reposo", "Batería ≤ 5%"],
+        moods: ["Listo", "Pensando (FC)", "Cargando · ¡Feliz!", "Modo Reposo", "Batería ≤ 5%", "Soleado 😎"],
         flashTag: "Listo en 1 minuto",
         flashTitle: "Instala FieldBuddy desde el navegador",
         flashDesc: "Conecta tu M5Stack CoreS3 al PC con un cable de datos USB-C. El idioma elegido arriba se guardará automáticamente como idioma inicial en el dispositivo.",
@@ -1270,7 +1293,9 @@
           bindBannerTitle: "¡Bind ELRS activo!", bindBannerSub: "Pon la emisora en modo Bind",
           gpsTitle: "GPS WARM-UP", gpsReady: "¡GPS LISTO!", gpsStart: "INICIAR WARM-UP", gpsStop: "DETENER WARM-UP",
           bblTitle: "BLACKBOX → SD", bblLoad: "GUARDAR SD", bblErase: "BORRAR FC", bblDone: "Guardado: BF_0013.BBL",
-          wifiTitle: "WI-FI WEB-UI", wifiOff: "NO", wifiAp: "HOTSPOT", wifiSta: "RED",
+          wxTitle: "CLIMA", wxGood: "APTO", wxCaution: "VIENTO", wxWarn: "AVISO", wxRefresh: "ACTUALIZAR", wxLoading: "CARGANDO...",
+          wxWind: "Viento", wxGust: "Rachas", wxRain: "Lluvia", wxLoc: "Campo Norte", wxAge: "Ahora",
+          wifiTitle: "WI-FI", wifiOff: "NO", wifiAp: "HOTSPOT", wifiSta: "RED",
           wifiOffTxt: "Wi-Fi apagado (ahorra batería)", wifiApTxt: "Hotspot activo · 192.168.4.1", wifiStaTxt: "Conectado · fieldbuddy.local",
           otgOn: "SÍ", otgOff: "NO"
         },
@@ -1287,7 +1312,7 @@
             tab: "2. Menú",
             screenName: "Menú Principal",
             title: "Todo ordenado en un vistazo",
-            body: "Toca «MENÚ» arriba a la izquierda para acceder a Blackbox, GPS, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema.",
+            body: "Toca «MENÚ» arriba a la izquierda para acceder a Blackbox, el clima de vuelo, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema. El calentamiento GPS sigue a un toque abajo en Bridge.",
             tipTitle: "Haz clic en las tarjetas",
             tip: "Toca cualquier tarjeta en la pantalla simulada de la izquierda para saltar directamente a esa sección."
           },
@@ -1300,7 +1325,15 @@
             tip: "Si inicias el Warm-Up y vuelves a Bridge con «< ATRÁS», el temporizador y el contador de satélites siguen activos en el botón inferior."
           },
           {
-            tab: "4. Blackbox → SD",
+            tab: "4. Clima de vuelo",
+            screenName: "Clima",
+            title: "Comprueba si merece la pena ir al spot",
+            body: "En el menú principal tienes el clima de vuelo. Si FieldBuddy está en un Wi-Fi con Internet, consulta Open-Meteo cada 20 minutos – temperatura, viento, rachas y probabilidad de lluvia – y lo resume como APTO, VIENTO o AVISO, con una pequeña previsión de las próximas horas.",
+            tipTitle: "Envía tu ubicación desde el móvil o PC",
+            tip: "Fija tu spot en la interfaz web: busca una ciudad o código postal, escribe coordenadas o copia la posición GPS de tu dron con un clic. Pulsa varias veces «ACTUALIZAR» a la izquierda para ver distintas situaciones."
+          },
+          {
+            tab: "5. Blackbox → SD",
             screenName: "Blackbox",
             title: "Guarda tus logs para Autotune y ajuste PID",
             body: "Tras el vuelo, descarga el flash Blackbox del FC directamente a la MicroSD con un toque. Nunca sobrescribe vuelos anteriores y mantiene visible la temperatura del FC.",
@@ -1308,7 +1341,7 @@
             tip: "Luego entra en la interfaz web para pasar los .BBL a tu móvil o PC sin cables y analizarlos para Betaflight Autotune o ajustar tus rates y PID. ¡Prueba «GUARDAR SD» a la izquierda!"
           },
           {
-            tab: "5. Wi-Fi y Web-UI",
+            tab: "6. Wi-Fi y Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot en el campo, tu Wi-Fi en casa",
             body: "Activa el Wi-Fi sin reiniciar cuando necesites descargar logs o actualizar el firmware: crea su propio punto de acceso en el campo o se conecta al router de tu casa.",
@@ -1316,12 +1349,12 @@
             tip: "La interfaz web se adapta tanto al navegador del PC como al teléfono. Prueba a cambiar entre NO, HOTSPOT y RED en la pantalla simulada."
           },
           {
-            tab: "6. Modo Idle",
+            tab: "7. Modo Idle",
             screenName: "Modo Idle",
             title: "Un compañero con personalidad propia",
-            body: "Cuando descansa en la mesa, FieldBuddy muestra sus ojos animados según su estado: azul hielo si está listo, verde feliz cargando, pensativo al conectar un FC y amarillo o rojo si queda poca batería.",
-            tipTitle: "Ahorro de energía tras 3 minutos",
-            tip: "Sin dron, Bluetooth ni Wi-Fi activos, pasa al modo reposo tenue (80 MHz) a los 3 minutos y despierta al instante al tocarlo."
+            body: "Cuando descansa en la mesa, FieldBuddy muestra sus ojos animados según su estado: azul hielo si está listo, verde feliz cargando, pensativo al conectar un FC y amarillo o rojo si queda poca batería. También refleja el tiempo: gafas de sol cuando hace sol, y gotas, copos o ráfagas de viento cuando no.",
+            tipTitle: "7 diseños, colores y reposo a los 3 minutos",
+            tip: "Elige entre 7 diseños de ojos y 6 colores en «Sistema → Pantalla & Idle» (o lanza emociones a pantalla completa en la Web UI). Sin dron, Bluetooth ni Wi-Fi activos, pasa al modo reposo tenue (80 MHz) a los 3 minutos y despierta al instante al tocarlo."
           }
         ]
       },
@@ -1330,7 +1363,7 @@
         eyebrow: "户外 FPV 飞行随身助手",
         heroTitle: "不用再背笔记本电脑出门——外场调参交给 CoreS3。",
         heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，就能用手机蓝牙直接连接调参。",
-        heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。",
+        heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。出发前，FieldBuddy 还能告诉你飞场的风和雨是否适合飞行。",
         ctaFlash: "立即刷入 CoreS3",
         ctaTour: "交互体验各个界面",
         heroHint: "点击切换表情",
@@ -1340,7 +1373,7 @@
         prev: "← 上一步",
         next: "下一步 →",
         stepOf: (i, n) => `第 ${i} / ${n} 步`,
-        moods: ["就绪", "思考中 (已连飞控)", "充电中 · 开心!", "休眠省电模式", "电量 ≤ 5%"],
+        moods: ["就绪", "思考中 (已连飞控)", "充电中 · 开心!", "休眠省电模式", "电量 ≤ 5%", "晴天 😎"],
         flashTag: "1 分钟完成安装",
         flashTitle: "直接在浏览器中刷写 FieldBuddy",
         flashDesc: "用 USB-C 数据线将 M5Stack CoreS3 连接到电脑。上方选择的语言会在刷机时自动写入为设备默认语言。",
@@ -1375,7 +1408,9 @@
           bindBannerTitle: "ELRS 对频已启动!", bindBannerSub: "请将遥控器进入对频模式",
           gpsTitle: "GPS 预热", gpsReady: "GPS 就绪!", gpsStart: "开始预热", gpsStop: "停止预热",
           bblTitle: "黑匣子 → SD", bblLoad: "保存到SD卡", bblErase: "清空飞控", bblDone: "已保存: BF_0013.BBL!",
-          wifiTitle: "WI-FI 网页", wifiOff: "关", wifiAp: "热点", wifiSta: "Wi-Fi",
+          wxTitle: "飞行天气", wxGood: "适飞", wxCaution: "有风", wxWarn: "警示", wxRefresh: "刷新天气", wxLoading: "获取中...",
+          wxWind: "风速", wxGust: "阵风", wxRain: "降水", wxLoc: "北郊飞场", wxAge: "刚刚",
+          wifiTitle: "WI-FI", wifiOff: "关", wifiAp: "热点", wifiSta: "Wi-Fi",
           wifiOffTxt: "Wi-Fi 已关闭 (省电)", wifiApTxt: "热点已开启 · 192.168.4.1", wifiStaTxt: "已连接 · fieldbuddy.local",
           otgOn: "开", otgOff: "关"
         },
@@ -1392,7 +1427,7 @@
             tab: "2. 主菜单",
             screenName: "主菜单",
             title: "常用工具一目了然",
-            body: "点击左上角“菜单”即可进入黑匣子导出、GPS 预热、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。",
+            body: "点击左上角“菜单”即可进入黑匣子导出、飞行天气、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。GPS 预热依然可以在主界面底部一键进入。",
             tipTitle: "点击屏幕磁贴",
             tip: "你可以直接点击左侧模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
           },
@@ -1405,7 +1440,15 @@
             tip: "开始预热后点击“< 返回”回到主界面，计时器和卫星数量会继续在底部的 GPS 按钮上实时刷新。"
           },
           {
-            tab: "4. 黑匣子备份",
+            tab: "4. 飞行天气",
+            screenName: "飞行天气",
+            title: "出发前先看看飞场天气",
+            body: "主菜单中新增了飞行天气。FieldBuddy 连入可上网的 Wi-Fi 后，每 20 分钟从 Open-Meteo 获取气温、风速、阵风和降水概率，并直接给出“适飞”、“有风”或“警示”的评估，还附带未来几小时的简要预报。",
+            tipTitle: "用手机或电脑发送位置",
+            tip: "在网页端设置飞场位置：搜索城市或邮编、手动填写经纬度，或一键使用飞机 GPS 的当前位置。多点几次左侧“刷新天气”可以体验不同的天气情况。"
+          },
+          {
+            tab: "5. 黑匣子备份",
             screenName: "黑匣子",
             title: "一键存日志，轻松做 Autotune 与 PID 精调",
             body: "飞完一轮后，一键把飞控里的黑匣子闪存保存到 MicroSD 卡上。每次自动递增编号永不覆盖旧记录，下载过程中还能随时盯着飞控温度。",
@@ -1413,7 +1456,7 @@
             tip: "随后打开网页端即可把 .BBL 日志无线下载到手机或电脑，用来做 Betaflight Autotune 或手调 Rate/PID 非常顺手。点一下左侧“保存到SD卡”试试看！"
           },
           {
-            tab: "5. Wi-Fi 网页端",
+            tab: "6. Wi-Fi 网页端",
             screenName: "Wi-Fi 网页",
             title: "户外自建热点，在家连入现有 Wi-Fi",
             body: "想传黑匣子文件、在大屏上改设置或无线更新固件时，随时开启 Wi-Fi（无需重启）。户外可自建热点，在家则直接连入现有路由器。",
@@ -1421,12 +1464,12 @@
             tip: "网页端自动适配电脑浏览器与手机屏幕，几乎涵盖所有触屏功能。点击左侧按钮可切换关闭、热点与 Wi-Fi 状态。"
           },
           {
-            tab: "6. 待机模式",
+            tab: "7. 待机模式",
             screenName: "待机模式",
             title: "有表情、懂省电的桌面小搭档",
-            body: "闲置时 FieldBuddy 会切换到动态表情：电量充足是冰蓝色，充电时开心变绿，连上飞控会进入思考表情，低电量则会变黄变红提醒你充电。",
-            tipTitle: "3 分钟自动进入休眠省电",
-            tip: "没有连接飞控、蓝牙或 Wi-Fi 时，3 分钟后会自动调暗屏幕并降频至 80 MHz 进入安心打盹模式，轻点屏幕瞬间唤醒。"
+            body: "闲置时 FieldBuddy 会切换到动态表情：电量充足是冰蓝色，充电时开心变绿，连上飞控会进入思考表情，低电量则会变黄变红提醒你充电。它还会反映天气：晴天戴上墨镜，下雨、下雪或大风时会有雨滴、雪花或风线飘过。",
+            tipTitle: "7 种眼睛样式、配色与 3 分钟休眠省电",
+            tip: "在“系统设置 → 显示与待机”中可切换 7 种眼睛样式和 6 种配色（网页端还能触发全屏表情）。没有连接飞控、蓝牙或 Wi-Fi 时，3 分钟后自动降频至 80 MHz 进入安心打盹模式，轻点屏幕瞬间唤醒。"
           }
         ]
       }
@@ -1434,9 +1477,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.14.1";
-    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.14.1.bin";
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.14.1.bin";
+    let loadedFwVersion = "2.20.0";
+    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.20.0.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.20.0.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -1585,8 +1628,20 @@
       bblDownloading: false,
       bblPct: 0,
       bblDone: false,
-      wifiMode: 2 // 0=OFF, 1=HOTSPOT, 2=STATION
+      wifiMode: 2, // 0=OFF, 1=HOTSPOT, 2=STATION
+      wxIdx: 0,
+      wxLoading: false
     };
+
+    // Simulated weather situations for the tutorial (cycled via REFRESH)
+    const SIM_WX = [
+      { ico: "☀️", temp: "18.4", rating: "good", wind: 9,  dir: "SW", gust: 16, rain: 5,  mm: "0.0",
+        hours: [["14h", "☀️", 19, 5], ["15h", "⛅", 19, 10], ["16h", "⛅", 18, 15]] },
+      { ico: "💨", temp: "14.1", rating: "caution", wind: 26, dir: "W", gust: 41, rain: 10, mm: "0.0",
+        hours: [["14h", "⛅", 14, 10], ["15h", "☁️", 13, 20], ["16h", "☁️", 13, 25]] },
+      { ico: "🌧️", temp: "11.2", rating: "warn", wind: 14, dir: "S", gust: 24, rain: 85, mm: "1.8",
+        hours: [["14h", "🌧️", 11, 90], ["15h", "🌧️", 11, 80], ["16h", "🌦️", 12, 55]] }
+    ];
 
     /* ================= SHARED LIVE EYES RENDERER ================= */
     function createEyesController(canvasId, options) {
@@ -1599,7 +1654,8 @@
         { key: "thinking", out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#38BDF8" },
         { key: "charging", out: "#072E16", mid: "#16803C", core: "#4ADE80", color: "#22C55E" },
         { key: "snooze",   out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#A78BFA" },
-        { key: "scared",   out: "#2E0706", mid: "#7A1814", core: "#FF453A", color: "#EF4444" }
+        { key: "scared",   out: "#2E0706", mid: "#7A1814", core: "#FF453A", color: "#EF4444" },
+        { key: "sunny",    out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#FACC15" }
       ];
 
       let modeIdx = 0;
@@ -1741,6 +1797,30 @@
         }
       }
 
+      function drawSunglasses(ctx, now, lcx, rcx, ecy, ew, eh) {
+        const gw = ew + 16, gh = (eh > 64) ? 58 : (eh > 32 ? eh - 6 : 26);
+        const gy2 = ecy - (eh / 3) - 6, lx = lcx - gw / 2, rx = rcx - gw / 2;
+        ctx.fillStyle = "#FACC15";
+        ctx.fillRect(lx + gw - 2, gy2 + 12, (rx - (lx + gw)) + 4, 6);
+        ctx.fillRect(lx - 18, gy2 + 10, 20, 5);
+        ctx.fillRect(rx + gw - 2, gy2 + 10, 20, 5);
+        [lx, rx].forEach(x => {
+          ctx.fillStyle = "#FACC15"; rrPath(ctx, x, gy2, gw, gh, 12); ctx.fill();
+          ctx.fillStyle = "#0B1522"; rrPath(ctx, x + 3, gy2 + 3, gw - 6, gh - 6, 10); ctx.fill();
+          ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 1.4;
+          rrPath(ctx, x + 4, gy2 + 4, gw - 8, gh - 8, 9); ctx.stroke();
+          const cyc = now % 4200;
+          const shift = (cyc < 900) ? ((cyc * (gw - 24)) / 900) : 16;
+          const sx = x + 10 + shift;
+          if (sx + 10 < x + gw - 6) {
+            ctx.strokeStyle = "#FFF"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(sx + 8, gy2 + 7); ctx.lineTo(sx, gy2 + gh - 9); ctx.stroke();
+            ctx.strokeStyle = "#7DD3FC"; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(sx + 14, gy2 + 7); ctx.lineTo(sx + 7, gy2 + gh - 9); ctx.stroke();
+          }
+        });
+      }
+
       function drawSnooze(ctx, now, pal) {
         const breathY = Math.sin(now * 0.00115) * 4.0;
         const eyeCy = 134 + breathY;
@@ -1834,6 +1914,9 @@
 
             drawEye(ctx, lcx, ecy, lw, 122 * lhs * open, pal, key, false);
             drawEye(ctx, rcx, ecy, rw, 122 * rhs * open, pal, key, true);
+            if (key === "sunny") {
+              drawSunglasses(ctx, now, lcx, rcx, ecy, (lw + rw) / 2, 122 * ((lhs + rhs) / 2) * open);
+            }
 
             if (key === "thinking") {
               const baseX = (thinkSide > 0) ? 262 : 28;
@@ -1960,18 +2043,21 @@
               </div>` : ""}
           </div>`;
       } else if (currentStep === 1) {
-        // Main Menu 3x2
+        // Main Menu 3x2 (Weather tile replaces GPS - GPS stays on Bridge)
+        const wxNow = SIM_WX[simState.wxIdx];
+        const wxTileCls = wxNow.rating === "good" ? "gn" : (wxNow.rating === "caution" ? "am" : "rd");
+        const wxTileSub = wxNow.rating === "good" ? "OK" : (wxNow.rating === "caution" ? "!" : "!!");
         box.innerHTML = `
           <div class="sim-root">
             ${simHeader(s.mainMenu, false, 0)}
             <div class="sim-body">
               <div class="sim-menu">
                 <button class="sim-tile cy" type="button" onclick="setStep(0)"><span class="mt">BRIDGE</span><span class="ms">Live Status</span></button>
-                <button class="sim-tile gn" type="button" onclick="setStep(3)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
-                <button class="sim-tile ice" type="button" onclick="setStep(2)"><span class="mt">GPS</span><span class="ms">Warm-Up</span></button>
-                <button class="sim-tile am" type="button" onclick="setStep(3)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
-                <button class="sim-tile pu" type="button" onclick="setStep(4)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
-                <button class="sim-tile sl" type="button" onclick="setStep(5)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
+                <button class="sim-tile gn" type="button" onclick="setStep(4)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
+                <button class="sim-tile ${wxTileCls}" type="button" onclick="setStep(3)"><span class="mt">${s.wxTitle}</span><span class="ms">${wxNow.temp.split(".")[0]}°C ${wxTileSub}</span></button>
+                <button class="sim-tile am" type="button" onclick="setStep(4)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
+                <button class="sim-tile pu" type="button" onclick="setStep(5)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
+                <button class="sim-tile sl" type="button" onclick="setStep(6)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
               </div>
             </div>
           </div>`;
@@ -2007,6 +2093,46 @@
             </div>
           </div>`;
       } else if (currentStep === 3) {
+        // Flight Weather (Open-Meteo)
+        const w = SIM_WX[simState.wxIdx];
+        const rCls = w.rating === "good" ? "gn" : (w.rating === "caution" ? "am" : "rd");
+        const rTxt = w.rating === "good" ? s.wxGood : (w.rating === "caution" ? s.wxCaution : s.wxWarn);
+        const windCol = w.wind >= 24 ? "#F59E0B" : "#F8FAFC";
+        const gustCol = w.gust >= 38 ? "#EF4444" : (w.gust >= 28 ? "#F59E0B" : "#94A3B8");
+        const rainCol = w.rain >= 50 ? "#38BDF8" : "#94A3B8";
+        box.innerHTML = `
+          <div class="sim-root">
+            ${simHeader(s.wxTitle, false, 1)}
+            <div class="sim-body">
+              <div class="sim-cards2">
+                <div class="sim-card cy" style="justify-content:space-between;">
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="font-size:22px;line-height:1">${w.ico}</span>
+                    <span style="font-size:19px;font-weight:900;color:#F8FAFC">${w.temp}°C</span>
+                  </div>
+                  <div class="sim-sub-txt" style="color:#8CE8FF;font-size:9px">${s.wxLoc}</div>
+                </div>
+                <div class="sim-card ${rCls}" style="gap:1px;">
+                  <span class="sim-pill ${rCls}" style="align-self:stretch;text-align:center">${rTxt}</span>
+                  <div class="sim-sub-txt" style="color:${windCol}">${s.wxWind}: ${w.wind} km/h ${w.dir}</div>
+                  <div class="sim-sub-txt" style="color:${gustCol}">${s.wxGust}: ${w.gust} km/h</div>
+                  <div class="sim-sub-txt" style="color:${rainCol}">${s.wxRain}: ${w.rain}% (${w.mm}mm)</div>
+                  <div class="sim-sub-txt" style="text-align:right;font-size:7.5px">${s.wxAge}</div>
+                </div>
+              </div>
+              <div class="sim-strip" style="grid-template-columns:repeat(3,1fr);cursor:default;">
+                ${w.hours.map(h => `
+                  <div class="sim-cell">
+                    <div class="lbl">${h[0]}</div>
+                    <div class="val" style="color:#F8FAFC">${h[1]} ${h[2]}°C <span style="font-size:8px;color:${h[3] >= 45 ? "#38BDF8" : "#8CE8FF"}">${h[3]}%</span></div>
+                  </div>`).join("")}
+              </div>
+              <button class="sim-btn cy" style="height:22%;" type="button" onclick="simRefreshWx()">
+                <span class="m">${simState.wxLoading ? s.wxLoading : s.wxRefresh}</span>
+              </button>
+            </div>
+          </div>`;
+      } else if (currentStep === 4) {
         // Blackbox -> SD
         const dl = simState.bblDownloading;
         const done = simState.bblDone;
@@ -2042,7 +2168,7 @@
               </div>
             </div>
           </div>`;
-      } else if (currentStep === 4) {
+      } else if (currentStep === 5) {
         // Wi-Fi Web-UI
         const wm = simState.wifiMode;
         const cardCls = wm === 2 ? "gn" : (wm === 1 ? "pu" : "");
@@ -2073,6 +2199,16 @@
     function simToggleOtg() { simState.otgOn = !simState.otgOn; renderSim(); }
     function simToggleGps() { simState.gpsActive = !simState.gpsActive; renderSim(); }
     function simSetWifi(m) { simState.wifiMode = m; renderSim(); }
+    function simRefreshWx() {
+      if (simState.wxLoading) return;
+      simState.wxLoading = true;
+      renderSim();
+      setTimeout(() => {
+        simState.wxLoading = false;
+        simState.wxIdx = (simState.wxIdx + 1) % SIM_WX.length;
+        if (currentStep === 3 || currentStep === 1) renderSim();
+      }, 900);
+    }
     function simTriggerBind() {
       simState.elrsBinding = true;
       simState.elrsBannerUntil = Date.now() + 1800;
@@ -2093,7 +2229,7 @@
           simState.bblDone = true;
           simState.bblPct = 100;
         }
-        if (currentStep === 3) renderSim();
+        if (currentStep === 4) renderSim();
       }, 240);
     }
 
@@ -2121,7 +2257,7 @@
       document.getElementById("btnNext").textContent = t.next;
 
       const moodBar = document.getElementById("tutMoodBar");
-      if (currentStep === 5) {
+      if (currentStep === 6) {
         moodBar.classList.add("show");
         moodBar.innerHTML = t.moods.map((lbl, i) =>
           `<button class="mood-chip ${i === tutEyes.getIndex() ? "active" : ""}" type="button" onclick="tutEyes.setMode(${i})">${lbl}</button>`

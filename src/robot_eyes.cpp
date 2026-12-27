@@ -18,6 +18,23 @@ constexpr EyePalette PAL_GREEN  = { 0x072E16u, 0x16803Cu, 0x4ADE80u }; // Chargi
 constexpr EyePalette PAL_YELLOW = { 0x332302u, 0x8A6208u, 0xFACC15u }; // 10..20%
 constexpr EyePalette PAL_RED    = { 0x380806u, 0x8F1A14u, 0xFF3B30u }; // 6..9%
 constexpr EyePalette PAL_SCARED = { 0x2E0706u, 0x7A1814u, 0xFF453Au }; // 0..5%
+// Fiery retro orange-red palette for LED-Matrix low-battery expressions
+constexpr EyePalette PAL_MAT_RED = { 0x3A0D02u, 0xA82E06u, 0xFF4D14u };
+constexpr EyePalette PAL_PINK    = { 0x450B23u, 0xB81D5Au, 0xFF4D8Du }; // Love / Heart eyes
+
+// User-selectable default eye color palettes (0=Ice, 1=Green, 2=Purple, 3=Amber, 4=Pink, 5=White)
+constexpr EyePalette BASE_PALS[6] = {
+    { 0x0B2E3Au, 0x266E85u, 0x9AEFFFu }, // 0: Ice Blue
+    { 0x072E16u, 0x16803Cu, 0x4ADE80u }, // 1: Neon Green
+    { 0x26104Au, 0x7E22CEu, 0xC084FCu }, // 2: Cyber Purple
+    { 0x381A04u, 0xB45309u, 0xFBBF24u }, // 3: Amber Orange
+    { 0x450B23u, 0xB81D5Au, 0xFF4D8Du }, // 4: Hot Pink
+    { 0x1E2530u, 0x78889Cu, 0xF8FAFCu }, // 5: Pure White
+};
+
+const EyePalette* getBasePalette(uint8_t idx) {
+    return &BASE_PALS[(idx < 6) ? idx : 0];
+}
 
 struct WifiPalette {
     uint32_t ring;
@@ -53,7 +70,20 @@ constexpr uint32_t BLINK_TOTAL_MS = BLINK_CLOSE_MS + BLINK_HOLD_MS + BLINK_OPEN_
 
 } // namespace
 
-RobotEyes::BatteryTier RobotEyes::classifyBattery(int32_t batteryPct, bool isCharging) {
+void RobotEyes::applySettings(const AppConfig::SystemSettings& cfg) {
+    _style = cfg.eyeStyle;
+    _baseColorIdx = (cfg.eyeColor < 6) ? cfg.eyeColor : 0;
+    _speedMode = (cfg.eyeSpeed <= 2) ? cfg.eyeSpeed : 1;
+    _idleBatMode = (cfg.idleBatMode <= 2) ? cfg.idleBatMode : 0;
+    _showWifiIcon = cfg.showWifiIcon;
+    _weatherEyesEnabled = cfg.weatherEyes;
+    _batMoodEnabled = cfg.batMoodEnabled;
+}
+
+RobotEyes::BatteryTier RobotEyes::classifyBattery(int32_t batteryPct, bool isCharging) const {
+    if (!_batMoodEnabled) {
+        return BatteryTier::NORMAL;
+    }
     if (isCharging) {
         return BatteryTier::CHARGING_GRN;
     }
@@ -67,6 +97,34 @@ RobotEyes::BatteryTier RobotEyes::classifyBattery(int32_t batteryPct, bool isCha
         return BatteryTier::ANGRY_RED;
     }
     return BatteryTier::SCARED_RED;
+}
+
+void RobotEyes::triggerEmote(Emote emote, uint32_t nowMs, uint32_t durationMs) {
+    if (emote == Emote::NONE) {
+        clearEmote();
+        return;
+    }
+    _activeEmote = emote;
+    _emoteStartMs = nowMs;
+    _emotePermanent = (durationMs == 0);
+    _emoteUntilMs = _emotePermanent ? 0 : (nowMs + durationMs);
+}
+
+void RobotEyes::clearEmote() {
+    _activeEmote = Emote::NONE;
+    _emotePermanent = false;
+    _emoteStartMs = 0;
+    _emoteUntilMs = 0;
+}
+
+RobotEyes::Emote RobotEyes::getActiveEmote(uint32_t nowMs) const {
+    if (_activeEmote == Emote::NONE) {
+        return Emote::NONE;
+    }
+    if (!_emotePermanent && static_cast<int32_t>(_emoteUntilMs - nowMs) <= 0) {
+        return Emote::NONE;
+    }
+    return _activeEmote;
 }
 
 void RobotEyes::reset(uint32_t nowMs) {
@@ -146,17 +204,21 @@ void RobotEyes::scheduleNextGaze(uint32_t nowMs, BatteryTier tier) {
         _mood = Mood::NORMAL;
     }
 
-    _nextGazeMs = nowMs + static_cast<uint32_t>(
+    const uint32_t baseWait = static_cast<uint32_t>(
         tier == BatteryTier::ANGRY_RED ? random(900, 2200) : random(1100, 3200)
     );
+    const uint32_t scaledWait = (_speedMode == 0) ? ((baseWait * 165u) / 100u)
+                                : ((_speedMode == 2) ? ((baseWait * 62u) / 100u) : baseWait);
+    _nextGazeMs = nowMs + scaledWait;
 }
 
 void RobotEyes::scheduleNextBlink(uint32_t nowMs, BatteryTier tier) {
-    if (tier == BatteryTier::SCARED_RED) {
-        _nextBlinkMs = nowMs + static_cast<uint32_t>(random(1200, 2800));
-    } else {
-        _nextBlinkMs = nowMs + static_cast<uint32_t>(random(2400, 5600));
-    }
+    uint32_t base = (tier == BatteryTier::SCARED_RED)
+                        ? static_cast<uint32_t>(random(1200, 2800))
+                        : static_cast<uint32_t>(random(2400, 5600));
+    if (_speedMode == 0) base = (base * 150u) / 100u;
+    else if (_speedMode == 2) base = (base * 72u) / 100u;
+    _nextBlinkMs = nowMs + base;
 }
 
 void RobotEyes::updateAnimation(uint32_t nowMs, BatteryTier tier) {
@@ -169,7 +231,9 @@ void RobotEyes::updateAnimation(uint32_t nowMs, BatteryTier tier) {
         scheduleNextGaze(nowMs, tier);
     }
 
-    const float speed = (tier == BatteryTier::SCARED_RED) ? 15.0f : 11.5f;
+    float speed = (tier == BatteryTier::SCARED_RED) ? 15.0f : 11.5f;
+    if (_speedMode == 0) speed *= 0.65f;
+    else if (_speedMode == 2) speed *= 1.38f;
     const float alpha = 1.0f - expf(-speed * dt);
     _gazeX += (_targetX - _gazeX) * alpha;
     _gazeY += (_targetY - _gazeY) * alpha;
@@ -221,21 +285,120 @@ void RobotEyes::drawEye(M5Canvas& canvas, int cx, int cy, int w, int h,
     const int x = cx - w / 2;
     const int y = cy - h / 2;
 
-    const EyePalette* pal = &PAL_CYAN;
+    const bool isMatrixStyle = (_style == AppConfig::EyeStyle::LED_MATRIX ||
+                                _style == AppConfig::EyeStyle::DOT_MATRIX);
+    const EyePalette* pal = getBasePalette(_baseColorIdx);
     switch (tier) {
         case BatteryTier::CHARGING_GRN: pal = &PAL_GREEN;  break;
         case BatteryTier::GRUMPY_YEL:   pal = &PAL_YELLOW; break;
-        case BatteryTier::ANGRY_RED:    pal = &PAL_RED;    break;
-        case BatteryTier::SCARED_RED:   pal = &PAL_SCARED; break;
+        case BatteryTier::ANGRY_RED:
+            pal = isMatrixStyle ? &PAL_MAT_RED : &PAL_RED;
+            break;
+        case BatteryTier::SCARED_RED:
+            pal = isMatrixStyle ? &PAL_MAT_RED : &PAL_SCARED;
+            break;
         case BatteryTier::NORMAL:
-        default:                        pal = &PAL_CYAN;   break;
+        default:                        pal = getBasePalette(_baseColorIdx); break;
     }
 
-    if (h > 14) {
-        canvas.fillRoundRect(x - 3, y - 3, w + 6, h + 6, r + 3, pal->glowOut);
-        canvas.fillRoundRect(x - 1, y - 1, w + 2, h + 2, r + 1, pal->glowMid);
+    if (_style == AppConfig::EyeStyle::NEON_HOLO) {
+        // Hollow double cyber-visor neon outline
+        if (h > 18) {
+            canvas.fillRoundRect(x - 3, y - 3, w + 6, h + 6, r + 3, pal->glowOut);
+            canvas.fillRoundRect(x, y, w, h, r, pal->core);
+            const int inW = w - 10;
+            const int inH = h - 10;
+            if (inW > 4 && inH > 4) {
+                const int inR = (r > 5) ? (r - 5) : 2;
+                canvas.fillRoundRect(x + 5, y + 5, inW, inH, inR, EYE_BG);
+            }
+            if (w > 24 && h > 28) {
+                const int hiR = (r > 10) ? (r - 10) : 2;
+                canvas.drawRoundRect(x + 10, y + 10, w - 20, h - 20, hiR, pal->glowMid);
+            }
+            if (h > 50) {
+                canvas.fillRoundRect(cx - 10, cy - 2, 20, 4, 2, pal->glowMid);
+            }
+        } else {
+            canvas.fillRoundRect(x, y, w, h, r, pal->core);
+        }
+    } else if (_style == AppConfig::EyeStyle::FPV_HUD) {
+        // Camera lens / FPV targeting optic that shutters smoothly during blinks
+        if (h > 30) {
+            int rad = (w < h ? w : h) / 2;
+            if (rad > 46) rad = 46;
+            canvas.fillCircle(cx, cy, rad + 3, pal->glowOut);
+            canvas.fillCircle(cx, cy, rad, pal->core);
+            canvas.fillCircle(cx, cy, rad - 4, EYE_BG);
+            // Inner aperture ring + 4 cardinal OSD reticle ticks
+            const int innerR = (rad * 64) / 100;
+            if (innerR > 8) {
+                canvas.drawCircle(cx, cy, innerR, pal->glowMid);
+                canvas.drawFastVLine(cx, cy - rad + 2, 7, pal->core);
+                canvas.drawFastVLine(cx, cy + rad - 8, 7, pal->core);
+                canvas.drawFastHLine(cx - rad + 2, cy, 7, pal->core);
+                canvas.drawFastHLine(cx + rad - 8, cy, 7, pal->core);
+            }
+            // Live-tracking optical sensor core
+            int ox = static_cast<int>(roundf(_gazeX * 0.16f));
+            int oy = static_cast<int>(roundf(_gazeY * 0.16f));
+            if (ox > 8) ox = 8; else if (ox < -8) ox = -8;
+            if (oy > 6) oy = 6; else if (oy < -6) oy = -6;
+            const int coreR = (tier == BatteryTier::SCARED_RED) ? 7 : 11;
+            canvas.fillCircle(cx + ox, cy + oy, coreR + 3, pal->glowOut);
+            canvas.fillCircle(cx + ox, cy + oy, coreR, pal->core);
+            canvas.fillCircle(cx + ox, cy + oy, coreR / 2, EYE_BG);
+            // Tiny lens glass reflection dot
+            canvas.fillCircle(cx + ox - 5, cy + oy - 5, 2, 0xFFFFFFu);
+        } else {
+            // Shutter slit mid-blink
+            canvas.fillRoundRect(x - 2, y, w + 4, h, r, pal->glowMid);
+            canvas.fillRoundRect(x + 2, y + 1, w - 4, h > 2 ? h - 2 : h, r, pal->core);
+        }
+    } else {
+        if (h > 14) {
+            canvas.fillRoundRect(x - 3, y - 3, w + 6, h + 6, r + 3, pal->glowOut);
+            canvas.fillRoundRect(x - 1, y - 1, w + 2, h + 2, r + 1, pal->glowMid);
+        }
+        canvas.fillRoundRect(x, y, w, h, r, pal->core);
+
+        if (_style == AppConfig::EyeStyle::PUPILS && h > 36) {
+            // Expressive dark pupil with colored iris rim & twin white sparkles (WALL-E / EVE style)
+            int pox = static_cast<int>(roundf(_gazeX * 0.24f));
+            int poy = static_cast<int>(roundf(_gazeY * 0.20f));
+            const int maxOx = (w / 2) - 22;
+            const int maxOy = (h / 2) - 24;
+            if (maxOx > 0) {
+                if (pox > maxOx) pox = maxOx;
+                if (pox < -maxOx) pox = -maxOx;
+            } else {
+                pox = 0;
+            }
+            if (maxOy > 0) {
+                if (poy > maxOy) poy = maxOy;
+                if (poy < -maxOy) poy = -maxOy;
+            } else {
+                poy = 0;
+            }
+
+            int pRad = 18;
+            if (tier == BatteryTier::SCARED_RED) pRad = 12;
+            else if (tier == BatteryTier::CHARGING_GRN || mood == Mood::HAPPY) pRad = 20;
+            if (pRad > (h / 2) - 6) pRad = (h / 2) - 6;
+            if (pRad >= 8) {
+                const int pcx = cx + pox;
+                const int pcy = cy + poy;
+                canvas.fillCircle(pcx, pcy, pRad + 2, pal->glowMid);
+                canvas.fillCircle(pcx, pcy, pRad, EYE_BG);
+                // Soft lower iris reflection inside pupil
+                canvas.fillCircle(pcx + 2, pcy + pRad / 3, pRad / 3, pal->glowOut);
+                // Crisp twin white catchlights
+                const int hiR = (pRad >= 16) ? 6 : 4;
+                canvas.fillCircle(pcx - pRad / 3, pcy - pRad / 3, hiR, 0xFFFFFFu);
+                canvas.fillCircle(pcx + pRad / 3, pcy + pRad / 3, 2, 0xFFFFFFu);
+            }
+        }
     }
-    canvas.fillRoundRect(x, y, w, h, r, pal->core);
 
     if (h <= 32) {
         return; // Mid-blink: keep blink slit clean
@@ -324,14 +487,20 @@ void RobotEyes::drawWifiWaves(M5Canvas& canvas, int cx, int cy,
 }
 
 void RobotEyes::drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier tier) {
-    const EyePalette* pal = &PAL_CYAN;
+    const bool isMatrixStyle = (_style == AppConfig::EyeStyle::LED_MATRIX ||
+                                _style == AppConfig::EyeStyle::DOT_MATRIX);
+    const EyePalette* pal = getBasePalette(_baseColorIdx);
     switch (tier) {
         case BatteryTier::CHARGING_GRN: pal = &PAL_GREEN;  break;
         case BatteryTier::GRUMPY_YEL:   pal = &PAL_YELLOW; break;
-        case BatteryTier::ANGRY_RED:    pal = &PAL_RED;    break;
-        case BatteryTier::SCARED_RED:   pal = &PAL_SCARED; break;
+        case BatteryTier::ANGRY_RED:
+            pal = isMatrixStyle ? &PAL_MAT_RED : &PAL_RED;
+            break;
+        case BatteryTier::SCARED_RED:
+            pal = isMatrixStyle ? &PAL_MAT_RED : &PAL_SCARED;
+            break;
         case BatteryTier::NORMAL:
-        default:                        pal = &PAL_CYAN;   break;
+        default:                        pal = getBasePalette(_baseColorIdx); break;
     }
 
     // Slow, calm breathing cycle (~5.5 s period)
@@ -385,27 +554,65 @@ void RobotEyes::drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier t
     }
 }
 
+void RobotEyes::drawIdleBatteryOverlay(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
+                                       BatteryTier tier, uint32_t nowMs) const {
+    if (batteryPct < 0 || _idleBatMode == 2) {
+        return; // OFF
+    }
+    const bool isCritical = (!isCharging && batteryPct <= 5);
+    if (_idleBatMode == 0 && !isCritical) {
+        return; // Only <= 5% mode
+    }
+
+    char batBuf[14];
+    if (isCharging && _idleBatMode == 1) {
+        snprintf(batBuf, sizeof(batBuf), "+%ld%%", static_cast<long>(batteryPct));
+    } else {
+        snprintf(batBuf, sizeof(batBuf), "%ld%%", static_cast<long>(batteryPct));
+    }
+
+    uint32_t txtCol = getBasePalette(_baseColorIdx)->glowMid;
+    if (isCritical) {
+        txtCol = (((nowMs / 450) % 2) == 0) ? 0xFF453Au : 0x7A1814u;
+    } else if (isCharging) {
+        txtCol = PAL_GREEN.core;
+    } else if (batteryPct <= 20) {
+        txtCol = PAL_YELLOW.core;
+    } else if (tier == BatteryTier::ANGRY_RED) {
+        txtCol = PAL_RED.core;
+    }
+
+    canvas.setTextDatum(top_right);
+    canvas.setFont(&fonts::Font2);
+    canvas.setTextColor(txtCol);
+    canvas.drawString(batBuf, 314, 6);
+}
+
 void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
                        bool isCharging, bool sleeping, WifiIndicator wifiInd) {
     const BatteryTier tier = classifyBattery(batteryPct, isCharging);
 
     canvas.fillSprite(EYE_BG);
 
+    const Emote activeEmote = getActiveEmote(nowMs);
+    const bool hasWifi = _showWifiIcon && (wifiInd != WifiIndicator::OFF);
+
+    if (activeEmote != Emote::NONE) {
+        drawEmoteFrame(canvas, nowMs, activeEmote, hasWifi);
+        if (hasWifi) {
+            drawWifiWaves(canvas, SCREEN_CX, 42, wifiInd, nowMs);
+        }
+        applyPostStylePass(canvas, nowMs, tier);
+        drawIdleBatteryOverlay(canvas, batteryPct, isCharging, tier, nowMs);
+        canvas.pushSprite(0, 0);
+        return;
+    }
+
     if (sleeping) {
         drawSleepingEyes(canvas, nowMs, tier);
 
-        // Still show critical <= 5% pulsing battery warning even while snoozing
-        if (tier == BatteryTier::SCARED_RED && batteryPct >= 0) {
-            int32_t pct = batteryPct;
-            if (pct > 5) pct = 5;
-            char batBuf[12];
-            snprintf(batBuf, sizeof(batBuf), "%ld%%", static_cast<long>(pct));
-            const uint32_t txtCol = (((nowMs / 450) % 2) == 0) ? 0xFF453Au : 0x7A1814u;
-            canvas.setTextDatum(top_right);
-            canvas.setFont(&fonts::Font2);
-            canvas.setTextColor(txtCol);
-            canvas.drawString(batBuf, 314, 6);
-        }
+        applyPostStylePass(canvas, nowMs, tier);
+        drawIdleBatteryOverlay(canvas, batteryPct, isCharging, tier, nowMs);
 
         canvas.pushSprite(0, 0);
         return;
@@ -425,7 +632,6 @@ void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
         shiverY = cosf(static_cast<float>(nowMs) * 0.061f) * 1.1f;
     }
 
-    const bool hasWifi = (wifiInd != WifiIndicator::OFF);
     const int gx = static_cast<int>(roundf(_gazeX + shiverX));
     int gy = static_cast<int>(roundf(_gazeY + breathY + shiverY));
     if (hasWifi && gy < -14) {
@@ -469,41 +675,165 @@ void RobotEyes::render(M5Canvas& canvas, uint32_t nowMs, int32_t batteryPct,
     drawEye(canvas, leftCx, eyeCy, leftW, leftH, _mood, tier, false);
     drawEye(canvas, rightCx, eyeCy, rightW, rightH, _mood, tier, true);
 
+    if (_weatherEyesEnabled && _weatherEffect != WeatherEffect::NONE &&
+        tier != BatteryTier::SCARED_RED) {
+        drawWeatherOverlay(canvas, nowMs, leftCx, rightCx, eyeCy,
+                           (leftW + rightW) / 2, (leftH + rightH) / 2);
+    }
+
     if (hasWifi) {
         drawWifiWaves(canvas, SCREEN_CX + (gx / 3), 42, wifiInd, nowMs);
     }
 
-    // Top-right battery % display ONLY when battery <= 5% (and not charging)
-    if (tier == BatteryTier::SCARED_RED && batteryPct >= 0) {
-        int32_t pct = batteryPct;
-        if (pct > 5) pct = 5;
-
-        char batBuf[12];
-        snprintf(batBuf, sizeof(batBuf), "%ld%%", static_cast<long>(pct));
-
-        // Gentle urgent pulse at <= 5%
-        const uint32_t txtCol = (((nowMs / 450) % 2) == 0) ? 0xFF453Au : 0x7A1814u;
-
-        canvas.setTextDatum(top_right);
-        canvas.setFont(&fonts::Font2);
-        canvas.setTextColor(txtCol);
-        canvas.drawString(batBuf, 314, 6);
-    }
+    applyPostStylePass(canvas, nowMs, tier);
+    drawIdleBatteryOverlay(canvas, batteryPct, isCharging, tier, nowMs);
 
     canvas.pushSprite(0, 0);
 }
 
+void RobotEyes::drawWeatherOverlay(M5Canvas& canvas, uint32_t nowMs,
+                                   int leftCx, int rightCx, int eyeCy,
+                                   int eyeW, int eyeH) const {
+    switch (_weatherEffect) {
+        case WeatherEffect::SUNNY: {
+            // Cool aviator/cyber sunglasses sliding over the upper half of the eyes
+            const int gw = eyeW + 16;
+            const int gh = (eyeH > 64) ? 58 : (eyeH > 32 ? eyeH - 6 : 26);
+            const int gy = eyeCy - (eyeH / 3) - 6;
+            const int lx = leftCx - gw / 2;
+            const int rx = rightCx - gw / 2;
+
+            const uint32_t frameCol = 0xFACC15u; // Warm sunny gold frame
+            const uint32_t rimCol   = 0x38BDF8u; // Subtle cyan reflection rim
+            const uint32_t lensCol  = 0x0B1522u; // Dark tinted lens
+
+            // Bridge bar + side temples
+            canvas.fillRect(lx + gw - 2, gy + 12, (rx - (lx + gw)) + 4, 6, frameCol);
+            canvas.fillRect(lx - 18, gy + 10, 20, 5, frameCol);
+            canvas.fillRect(rx + gw - 2, gy + 10, 20, 5, frameCol);
+
+            auto drawLens = [&](int x) {
+                canvas.fillRoundRect(x, gy, gw, gh, 12, frameCol);
+                canvas.fillRoundRect(x + 3, gy + 3, gw - 6, gh - 6, 10, lensCol);
+                canvas.drawRoundRect(x + 4, gy + 4, gw - 8, gh - 8, 9, rimCol);
+
+                // Animated diagonal specular sun-glint sweeping across lens every ~4s
+                const uint32_t cyc = nowMs % 4200UL;
+                int shift = 16;
+                if (cyc < 900UL) {
+                    shift = static_cast<int>((cyc * (gw - 24)) / 900UL);
+                }
+                const int sx = x + 10 + shift;
+                const int sy1 = gy + 7;
+                const int sy2 = gy + gh - 9;
+                if (sx + 10 < x + gw - 6) {
+                    canvas.drawLine(sx + 8, sy1, sx, sy2, 0xE0F2FEu);
+                    canvas.drawLine(sx + 9, sy1, sx + 1, sy2, 0xFFFFFFu);
+                    canvas.drawLine(sx + 14, sy1, sx + 7, sy2, 0x7DD3FCu);
+                }
+            };
+            drawLens(lx);
+            drawLens(rx);
+            break;
+        }
+
+        case WeatherEffect::RAIN:
+        case WeatherEffect::STORM: {
+            const bool isStorm = (_weatherEffect == WeatherEffect::STORM);
+            // Animated diagonal raindrops falling across frame
+            const uint32_t t = nowMs / 16UL;
+            constexpr int COUNT = 14;
+            for (int i = 0; i < COUNT; ++i) {
+                const int baseX = (i * 25 + 11) % 320;
+                const int spd = 4 + (i % 3);
+                const int y = static_cast<int>((t * spd + static_cast<uint32_t>(i * 37)) % 260) - 16;
+                const int x = (baseX - (y / 6) + 320) % 320;
+                const int len = 10 + (i % 3) * 4;
+                const uint32_t col = (i % 2 == 0) ? 0x38BDF8u : 0x0284C7u;
+                canvas.drawLine(x, y, x - 3, y + len, col);
+                canvas.drawLine(x + 1, y, x - 2, y + len, col);
+            }
+
+            if (isStorm) {
+                // Periodic dramatic lightning bolt on top corner every ~4.6s
+                const uint32_t cyc = nowMs % 4600UL;
+                if (cyc < 160UL || (cyc >= 230UL && cyc < 320UL)) {
+                    const int bx = ((nowMs / 4600UL) % 2 == 0) ? 44 : 272;
+                    const uint32_t boltCol = (cyc < 160UL) ? 0xFEF08Au : 0xFACC15u;
+                    canvas.drawLine(bx, 6, bx - 10, 34, boltCol);
+                    canvas.drawLine(bx + 1, 6, bx - 9, 34, boltCol);
+                    canvas.drawLine(bx - 10, 34, bx + 4, 34, boltCol);
+                    canvas.drawLine(bx - 10, 35, bx + 4, 35, boltCol);
+                    canvas.drawLine(bx + 4, 34, bx - 12, 68, boltCol);
+                    canvas.drawLine(bx + 5, 34, bx - 11, 68, boltCol);
+                }
+            }
+            break;
+        }
+
+        case WeatherEffect::SNOW: {
+            const float tf = static_cast<float>(nowMs) * 0.001f;
+            constexpr int COUNT = 16;
+            for (int i = 0; i < COUNT; ++i) {
+                const float speed = 22.0f + static_cast<float>(i % 4) * 8.0f;
+                const int y = static_cast<int>(fmodf(tf * speed + static_cast<float>(i * 23), 246.0f)) - 4;
+                const float sway = sinf(tf * (1.4f + static_cast<float>(i % 3) * 0.4f) + static_cast<float>(i)) * 10.0f;
+                const int x = ((i * 21 + 9) % 310) + 5 + static_cast<int>(sway);
+                const int r = (i % 3 == 0) ? 3 : 2;
+                const uint32_t col = (i % 2 == 0) ? 0xF8FAFCu : 0xBAE6FDu;
+                canvas.fillCircle(x, y, r, col);
+            }
+            break;
+        }
+
+        case WeatherEffect::WINDY: {
+            const uint32_t t = nowMs / 10UL;
+            constexpr int COUNT = 8;
+            static constexpr int ROW_Y[COUNT] = {20, 44, 72, 178, 198, 218, 32, 208};
+            for (int i = 0; i < COUNT; ++i) {
+                const int spd = 5 + (i % 3) * 2;
+                const int len = 34 + (i % 3) * 18;
+                const int x = static_cast<int>((t * spd + static_cast<uint32_t>(i * 67)) % 390) - len;
+                const int y = ROW_Y[i];
+                const uint32_t col = (i % 2 == 0) ? 0x7DD3FCu : 0x38BDF8u;
+                canvas.drawFastHLine(x, y, len, col);
+                canvas.drawFastHLine(x + 6, y + 1, len - 10, 0x0EA5E9u);
+            }
+            break;
+        }
+
+        case WeatherEffect::NONE:
+        default:
+            break;
+    }
+}
+
 namespace {
 
-const EyePalette* paletteForTier(int tierIdx) {
+const EyePalette* paletteForTier(int tierIdx, uint8_t baseColorIdx = 0) {
     switch (tierIdx) {
         case 1: return &PAL_GREEN;  // CHARGING_GRN
         case 2: return &PAL_YELLOW; // GRUMPY_YEL
         case 3: return &PAL_RED;    // ANGRY_RED
         case 4: return &PAL_SCARED; // SCARED_RED
         case 0:
-        default: return &PAL_CYAN;  // NORMAL
+        default: return getBasePalette(baseColorIdx);
     }
+}
+
+void drawHeart(M5Canvas& canvas, int cx, int cy, int scale, uint32_t col) {
+    // Crisp plump heart centered at (cx, cy), scale ~= 32..40
+    const int lobeR = (scale * 54) / 100;
+    const int lobeDx = (scale * 46) / 100;
+    const int lobeY = cy - (scale * 22) / 100;
+    const int tipY = cy + (scale * 92) / 100;
+    const int sideX = (scale * 96) / 100;
+
+    canvas.fillCircle(cx - lobeDx, lobeY, lobeR, col);
+    canvas.fillCircle(cx + lobeDx, lobeY, lobeR, col);
+    canvas.fillTriangle(cx - sideX, lobeY + (lobeR / 3),
+                        cx + sideX, lobeY + (lobeR / 3),
+                        cx, tipY, col);
 }
 
 void drawClosedArc(M5Canvas& canvas, int cx, int cy, const EyePalette* pal, bool happyUp) {
@@ -558,7 +888,7 @@ float smoothstep01(float t) {
 void RobotEyes::playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
                              uint8_t targetBrightness) {
     const BatteryTier tier = classifyBattery(batteryPct, isCharging);
-    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier), _baseColorIdx);
     const uint32_t totalMs = (tier == BatteryTier::SCARED_RED) ? 1350UL : 1450UL;
     const uint32_t startMs = millis();
 
@@ -636,6 +966,8 @@ void RobotEyes::playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isChargi
             drawEye(canvas, rightBaseCx + gx, eyeCy, BASE_EYE_W, rightH, rightMood, tier, true);
         }
 
+        applyPostStylePass(canvas, nowMs, tier);
+
         // Subtle FieldBuddy signature at bottom during boot wink
         if (el >= 220UL) {
             const uint32_t sigCol = (el < 420UL) ? pal->glowOut : pal->glowMid;
@@ -656,10 +988,159 @@ void RobotEyes::playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isChargi
     M5.Display.setBrightness(targetBrightness);
 }
 
+void RobotEyes::drawEmoteFrame(M5Canvas& canvas, uint32_t nowMs, Emote emote, bool hasWifi) {
+    const uint32_t el = nowMs - _emoteStartMs;
+    const float tSec = static_cast<float>(el) * 0.001f;
+    const int baseCy = hasWifi ? (SCREEN_CY + 12) : SCREEN_CY;
+    const int leftCx = SCREEN_CX - (EYE_SPACING / 2);
+    const int rightCx = SCREEN_CX + (EYE_SPACING / 2);
+
+    switch (emote) {
+        case Emote::HAPPY: {
+            const int bounce = static_cast<int>(roundf(sinf(tSec * 6.0f) * 6.0f));
+            drawEye(canvas, leftCx,  baseCy + bounce, BASE_EYE_W + 4, BASE_EYE_H - 4,
+                    Mood::HAPPY, BatteryTier::CHARGING_GRN, false);
+            drawEye(canvas, rightCx, baseCy + bounce, BASE_EYE_W + 4, BASE_EYE_H - 4,
+                    Mood::HAPPY, BatteryTier::CHARGING_GRN, true);
+            break;
+        }
+
+        case Emote::WINK: {
+            // Playful repeated wink every 1.4 s
+            const uint32_t cycle = el % 1400UL;
+            const bool winkClosed = (cycle >= 220UL && cycle < 760UL);
+            const int gx = winkClosed ? 8 : 0;
+            const int gy = winkClosed ? -4 : 0;
+            drawEye(canvas, leftCx + gx, baseCy + gy, BASE_EYE_W, BASE_EYE_H,
+                    winkClosed ? Mood::HAPPY : Mood::NORMAL, BatteryTier::NORMAL, false);
+            if (winkClosed) {
+                drawClosedArc(canvas, rightCx + gx, baseCy + gy + 10, &PAL_CYAN, true);
+            } else {
+                drawEye(canvas, rightCx + gx, baseCy + gy, BASE_EYE_W, BASE_EYE_H,
+                        Mood::NORMAL, BatteryTier::NORMAL, true);
+            }
+            break;
+        }
+
+        case Emote::LOVE: {
+            // Beating pink heart eyes (heartbeat double-pulse)
+            const float beat = fmodf(tSec * 1.4f, 1.0f);
+            float pulse = 0.0f;
+            if (beat < 0.16f) pulse = sinf((beat / 0.16f) * 3.14159f);
+            else if (beat >= 0.22f && beat < 0.36f) pulse = 0.65f * sinf(((beat - 0.22f) / 0.14f) * 3.14159f);
+            const int sc = 36 + static_cast<int>(roundf(pulse * 7.0f));
+            const int bob = static_cast<int>(roundf(sinf(tSec * 3.2f) * 3.0f));
+            const int hCy = baseCy + bob - 4;
+
+            auto drawGlowingHeart = [&](int cx) {
+                drawHeart(canvas, cx, hCy, sc + 4, PAL_PINK.glowOut);
+                drawHeart(canvas, cx, hCy, sc + 2, PAL_PINK.glowMid);
+                drawHeart(canvas, cx, hCy, sc,     PAL_PINK.core);
+                // Cute highlight dot on left lobe
+                canvas.fillCircle(cx - (sc * 44) / 100, hCy - (sc * 26) / 100, 4, 0xFFD6E7u);
+            };
+            drawGlowingHeart(leftCx);
+            drawGlowingHeart(rightCx);
+            break;
+        }
+
+        case Emote::ANGRY: {
+            const int rumbleX = static_cast<int>(roundf(sinf(tSec * 28.0f) * 1.6f));
+            const int gx = static_cast<int>(roundf(sinf(tSec * 2.1f) * 10.0f)) + rumbleX;
+            drawEye(canvas, leftCx + gx,  baseCy + 2, BASE_EYE_W, BASE_EYE_H - 16,
+                    Mood::NORMAL, BatteryTier::ANGRY_RED, false);
+            drawEye(canvas, rightCx + gx, baseCy + 2, BASE_EYE_W, BASE_EYE_H - 16,
+                    Mood::NORMAL, BatteryTier::ANGRY_RED, true);
+            break;
+        }
+
+        case Emote::SURPRISED: {
+            // Wide startled pop-open eyes with initial spring overshoot
+            float pop = 1.0f;
+            if (el < 260UL) {
+                const float f = static_cast<float>(el) / 260.0f;
+                pop = 0.65f + 0.50f * sinf(f * 2.2f);
+            }
+            const int w = static_cast<int>(roundf(94.0f * pop));
+            const int h = static_cast<int>(roundf(134.0f * pop));
+            const int gy = -6 + static_cast<int>(roundf(sinf(tSec * 4.5f) * 2.0f));
+            drawEye(canvas, leftCx,  baseCy + gy, w, h, Mood::NORMAL, BatteryTier::NORMAL, false);
+            drawEye(canvas, rightCx, baseCy + gy, w, h, Mood::NORMAL, BatteryTier::NORMAL, true);
+            // Surprised wide-eye inner pinpoint sparkle when using smooth/matrix styles
+            if (_style != AppConfig::EyeStyle::FPV_HUD && _style != AppConfig::EyeStyle::NEON_HOLO) {
+                canvas.fillCircle(leftCx,  baseCy + gy, 10, EYE_BG);
+                canvas.fillCircle(rightCx, baseCy + gy, 10, EYE_BG);
+                canvas.fillCircle(leftCx - 4,  baseCy + gy - 4, 3, 0xFFFFFFu);
+                canvas.fillCircle(rightCx - 4, baseCy + gy - 4, 3, 0xFFFFFFu);
+            }
+            break;
+        }
+
+        case Emote::SCARED: {
+            const int shX = static_cast<int>(roundf(sinf(tSec * 48.0f) * 2.8f));
+            const int shY = static_cast<int>(roundf(cosf(tSec * 58.0f) * 1.4f));
+            const int dartX = static_cast<int>(roundf(sinf(tSec * 3.4f) * 16.0f));
+            drawEye(canvas, leftCx + dartX + shX,  baseCy + 6 + shY, BASE_EYE_W - 8, BASE_EYE_H - 16,
+                    Mood::NORMAL, BatteryTier::SCARED_RED, false);
+            drawEye(canvas, rightCx + dartX + shX, baseCy + 6 + shY, BASE_EYE_W - 8, BASE_EYE_H - 16,
+                    Mood::NORMAL, BatteryTier::SCARED_RED, true);
+            break;
+        }
+
+        case Emote::SLEEPY: {
+            // Heavy drooping eyelids, slow drowsy sway + floating 'z'
+            const float sway = sinf(tSec * 1.6f);
+            const float droop = 0.44f + 0.16f * (0.5f + 0.5f * sway);
+            const int gy = 8 + static_cast<int>(roundf(sway * 4.0f));
+            const int h = BASE_EYE_H - 16;
+            drawEye(canvas, leftCx,  baseCy + gy, BASE_EYE_W, h, Mood::NORMAL, BatteryTier::NORMAL, false);
+            drawEye(canvas, rightCx, baseCy + gy, BASE_EYE_W, h, Mood::NORMAL, BatteryTier::NORMAL, true);
+            drawTopDroopLid(canvas, leftCx,  baseCy + gy, BASE_EYE_W, h, droop);
+            drawTopDroopLid(canvas, rightCx, baseCy + gy, BASE_EYE_W, h, droop);
+
+            const float zPhase = fmodf(tSec * 0.45f, 1.0f);
+            const int zx = rightCx + 30 + static_cast<int>(zPhase * 28.0f);
+            const int zy = baseCy - 20 - static_cast<int>(zPhase * 52.0f);
+            canvas.setTextDatum(middle_center);
+            canvas.setFont(&fonts::Font4);
+            canvas.setTextColor((zPhase < 0.72f) ? PAL_CYAN.glowMid : PAL_CYAN.glowOut);
+            if (zy > 14 && zx < 306) {
+                canvas.drawString("z", zx, zy);
+            }
+            break;
+        }
+
+        case Emote::THINKING: {
+            // Asymmetric "Hmm..." look + animated pulsing thought dots
+            const int gx = 16 + static_cast<int>(roundf(sinf(tSec * 1.2f) * 8.0f));
+            const int gy = -10 + static_cast<int>(roundf(cosf(tSec * 1.5f) * 3.0f));
+            const int h = BASE_EYE_H - 8;
+            drawEye(canvas, leftCx + gx,  baseCy + gy, BASE_EYE_W - 4, h, Mood::NORMAL, BatteryTier::NORMAL, false);
+            drawEye(canvas, rightCx + gx, baseCy + gy, BASE_EYE_W - 4, h + 6, Mood::NORMAL, BatteryTier::NORMAL, true);
+            // Left eye half-squinted flat
+            drawTopDroopLid(canvas, leftCx + gx, baseCy + gy, BASE_EYE_W - 4, h, 0.36f);
+            canvas.fillRect(leftCx + gx - (BASE_EYE_W / 2) - 4,
+                            baseCy + gy + (h / 2) - 16,
+                            BASE_EYE_W + 8, 22, EYE_BG);
+            // Animated thought dots (• • •) top-right
+            for (int i = 0; i < 3; ++i) {
+                const float ph = sinf(tSec * 4.5f - static_cast<float>(i) * 0.85f);
+                const uint32_t col = (ph > 0.25f) ? PAL_CYAN.core : ((ph > -0.35f) ? PAL_CYAN.glowMid : PAL_CYAN.glowOut);
+                canvas.fillCircle(262 + i * 14, 24 - i * 3, 3 + i, col);
+            }
+            break;
+        }
+
+        case Emote::NONE:
+        default:
+            break;
+    }
+}
+
 void RobotEyes::playSnoozeWake(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
                                uint8_t fromBrightness, uint8_t toBrightness) {
     const BatteryTier tier = classifyBattery(batteryPct, isCharging);
-    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier), _baseColorIdx);
     const uint32_t totalMs = 820UL;
     const uint32_t startMs = millis();
 
@@ -736,6 +1217,8 @@ void RobotEyes::playSnoozeWake(M5Canvas& canvas, int32_t batteryPct, bool isChar
             }
         }
 
+        applyPostStylePass(canvas, nowMs, tier);
+
         if (tier == BatteryTier::SCARED_RED) {
             drawCriticalPct(canvas, batteryPct, nowMs);
         }
@@ -750,7 +1233,7 @@ void RobotEyes::playSnoozeWake(M5Canvas& canvas, int32_t batteryPct, bool isChar
 void RobotEyes::playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
                              uint8_t startBrightness) {
     const BatteryTier tier = classifyBattery(batteryPct, isCharging);
-    const EyePalette* pal = paletteForTier(static_cast<int>(tier));
+    const EyePalette* pal = paletteForTier(static_cast<int>(tier), _baseColorIdx);
     const bool exhausted = (tier == BatteryTier::ANGRY_RED || tier == BatteryTier::SCARED_RED);
     const bool veryTired = (tier == BatteryTier::GRUMPY_YEL);
     const uint32_t totalMs = exhausted ? 1850UL : (veryTired ? 1650UL : 1380UL);
@@ -847,6 +1330,8 @@ void RobotEyes::playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isChargi
             }
         }
 
+        applyPostStylePass(canvas, nowMs, tier);
+
         canvas.pushSprite(0, 0);
         delay(24);
     }
@@ -854,4 +1339,159 @@ void RobotEyes::playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isChargi
     canvas.fillSprite(EYE_BG);
     canvas.pushSprite(0, 0);
     M5.Display.setBrightness(0);
+}
+
+void RobotEyes::applyPostStylePass(M5Canvas& canvas, uint32_t nowMs, BatteryTier tier) const {
+    if (_style == AppConfig::EyeStyle::LED_MATRIX) {
+        applyMatrixPass(canvas, false);
+        return;
+    }
+    if (_style == AppConfig::EyeStyle::DOT_MATRIX) {
+        applyMatrixPass(canvas, true);
+        return;
+    }
+    if (_style == AppConfig::EyeStyle::CRT_SCAN) {
+        // Retro Analog-FPV / CRT horizontal scanlines
+        for (int y = 0; y < 240; y += 3) {
+            canvas.drawFastHLine(0, y, 320, EYE_BG);
+        }
+        // Subtle rolling CRT vertical sync bar
+        const int rollY = static_cast<int>((nowMs / 18UL) % 240UL);
+        canvas.drawFastHLine(0, rollY, 320, 0x0A1A22u);
+
+        // Brief authentic analog FPV static glitch (~90 ms every ~4.2 s)
+        const uint32_t gPhase = nowMs % 4200UL;
+        if (gPhase < 90UL) {
+            const int bandY = 48 + static_cast<int>((nowMs / 7UL) % 140UL);
+            canvas.drawFastHLine(0, bandY, 320, 0x1E3A4Cu);
+            canvas.drawFastHLine(0, bandY + 4, 320, EYE_BG);
+            canvas.drawFastHLine(0, bandY + 7, 320, 0x122634u);
+        }
+
+        // Subtle CRT curved bezel shadow frame
+        canvas.drawRoundRect(0, 0, 320, 240, 18, 0x0C151Du);
+        canvas.drawRoundRect(1, 1, 318, 238, 17, 0x070D14u);
+        return;
+    }
+    if (_style == AppConfig::EyeStyle::FPV_HUD) {
+        const EyePalette* pal = paletteForTier(static_cast<int>(tier), _baseColorIdx);
+        const uint32_t hudCol = pal->glowMid;
+        // 4 clean FPV OSD corner brackets (┌ ┐ └ ┘) + side horizon ticks
+        constexpr int L = 18;
+        canvas.drawFastHLine(8, 8, L, hudCol);
+        canvas.drawFastVLine(8, 8, L, hudCol);
+        canvas.drawFastHLine(312 - L, 8, L, hudCol);
+        canvas.drawFastVLine(311, 8, L, hudCol);
+        canvas.drawFastHLine(8, 231, L, hudCol);
+        canvas.drawFastVLine(8, 232 - L, L, hudCol);
+        canvas.drawFastHLine(312 - L, 231, L, hudCol);
+        canvas.drawFastVLine(311, 232 - L, L, hudCol);
+        // Side artificial-horizon ticks
+        canvas.drawFastHLine(8, 120, 8, pal->glowOut);
+        canvas.drawFastHLine(304, 120, 8, pal->glowOut);
+    }
+}
+
+void RobotEyes::applyMatrixPass(M5Canvas& canvas, bool roundDots) const {
+    // Quantize the 320x240 eye canvas into a crisp 32x24 retro LED or Dot matrix (10x10 px cells)
+    constexpr int CELL = 10;
+    constexpr int COLS = 32;
+    constexpr int ROWS = 24;
+    constexpr uint32_t UNLIT_LED = 0x090C11u;
+
+    static uint32_t cellCol[COLS * ROWS];
+    static uint8_t  cellLit[COLS * ROWS];
+
+    static constexpr int8_t SAMPLE_DX[5] = {5, 2, 7, 2, 7};
+    static constexpr int8_t SAMPLE_DY[5] = {5, 2, 2, 7, 7};
+
+    for (int gy = 0; gy < ROWS; ++gy) {
+        const int oy = gy * CELL;
+        for (int gx = 0; gx < COLS; ++gx) {
+            const int ox = gx * CELL;
+            uint8_t lit = 0;
+            uint8_t bestR = 0, bestG = 0, bestB = 0;
+            uint16_t bestLum = 0;
+
+            for (int s = 0; s < 5; ++s) {
+                const auto px = canvas.readPixelRGB(ox + SAMPLE_DX[s], oy + SAMPLE_DY[s]);
+                const uint16_t lum = static_cast<uint16_t>(px.r) +
+                                     static_cast<uint16_t>(px.g) +
+                                     static_cast<uint16_t>(px.b);
+                if (lum > 48) {
+                    lit++;
+                    if (lum > bestLum) {
+                        bestLum = lum;
+                        bestR = px.r;
+                        bestG = px.g;
+                        bestB = px.b;
+                    }
+                }
+            }
+
+            const int idx = gy * COLS + gx;
+            cellLit[idx] = lit;
+            if (lit == 0) {
+                cellCol[idx] = 0;
+            } else {
+                // Soft hardware LED falloff on partially covered edge tiles
+                uint32_t r = bestR;
+                uint32_t g = bestG;
+                uint32_t b = bestB;
+                if (lit == 1) {
+                    r = (r * 45u) / 100u;
+                    g = (g * 45u) / 100u;
+                    b = (b * 45u) / 100u;
+                } else if (lit == 2) {
+                    r = (r * 74u) / 100u;
+                    g = (g * 74u) / 100u;
+                    b = (b * 74u) / 100u;
+                }
+                cellCol[idx] = (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+
+    canvas.fillSprite(EYE_BG);
+
+    for (int gy = 0; gy < ROWS; ++gy) {
+        const int oy = gy * CELL;
+        for (int gx = 0; gx < COLS; ++gx) {
+            const int ox = gx * CELL;
+            const int idx = gy * COLS + gx;
+            const uint8_t lit = cellLit[idx];
+            if (lit == 0) {
+                if (roundDots) {
+                    canvas.fillCircle(ox + 5, oy + 5, 3, UNLIT_LED);
+                } else {
+                    canvas.fillRoundRect(ox + 1, oy + 1, 8, 8, 2, UNLIT_LED);
+                }
+            } else {
+                const uint32_t col = cellCol[idx];
+                if (roundDots) {
+                    canvas.fillCircle(ox + 5, oy + 5, 4, col);
+                    if (lit >= 3) {
+                        uint32_t r = ((col >> 16) & 0xFFu);
+                        uint32_t g = ((col >> 8) & 0xFFu);
+                        uint32_t b = (col & 0xFFu);
+                        r = r + ((255u - r) * 38u) / 100u;
+                        g = g + ((255u - g) * 38u) / 100u;
+                        b = b + ((255u - b) * 38u) / 100u;
+                        canvas.fillCircle(ox + 5, oy + 5, 2, (r << 16) | (g << 8) | b);
+                    }
+                } else {
+                    canvas.fillRoundRect(ox + 1, oy + 1, 8, 8, 2, col);
+                    if (lit >= 3) {
+                        uint32_t r = ((col >> 16) & 0xFFu);
+                        uint32_t g = ((col >> 8) & 0xFFu);
+                        uint32_t b = (col & 0xFFu);
+                        r = r + ((255u - r) * 35u) / 100u;
+                        g = g + ((255u - g) * 35u) / 100u;
+                        b = b + ((255u - b) * 35u) / 100u;
+                        canvas.fillRoundRect(ox + 3, oy + 3, 4, 4, 1, (r << 16) | (g << 8) | b);
+                    }
+                }
+            }
+        }
+    }
 }
