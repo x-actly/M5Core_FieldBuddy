@@ -87,6 +87,10 @@ enum class PowerSleepState : uint8_t {
 
 PowerSleepState sleepState = PowerSleepState::AWAKE;
 bool wifiPausedForSleep = false;
+bool wifiPausedForBle = false;
+uint32_t lastBleHeartbeatMs = 0;
+uint32_t bleMaxLoopMs = 0;
+uint32_t lastStallLogMs = 0;
 uint32_t touchIgnoreUntilMs = 0;
 
 constexpr uint8_t LOW_BAT_BRIGHTNESS = 80;
@@ -381,6 +385,7 @@ void savePreferences() {
   prefs.putBool("s_ebani", sysCfg.bootAnimEnabled);
   prefs.putBool("s_flip", sysCfg.flipDisplay);
   prefs.putBool("s_otgo", sysCfg.otgAutoOff);
+  prefs.putBool("s_pwble", sysCfg.pauseWifiOnBle);
   prefs.putUChar("s_gsat", sysCfg.gpsTargetSats);
   prefs.putUChar("s_sleep", sysCfg.sleepTimeoutMin);
   prefs.putBool("s_sdlog", sysCfg.sdDebugLog);
@@ -504,6 +509,7 @@ void loadPreferences() {
   sysCfg.bootAnimEnabled = prefs.getBool("s_ebani", true);
   sysCfg.flipDisplay = prefs.getBool("s_flip", false);
   sysCfg.otgAutoOff = prefs.getBool("s_otgo", false);
+  sysCfg.pauseWifiOnBle = prefs.getBool("s_pwble", true);
 
   sysCfg.gpsTargetSats = prefs.getUChar("s_gsat", 12);
   if (sysCfg.gpsTargetSats != 8 && sysCfg.gpsTargetSats != 10 &&
@@ -646,8 +652,11 @@ void applyWifiSetting(AppConfig::WifiMode mode, const char *newSsid,
   }
 
   sysCfg.wifiMode = mode;
+  wifiPausedForBle = false;
   savePreferences();
   wifiWeb.applyMode(mode, savedStaSsid, savedStaPass);
+  bleBridge.setWifiConcurrentHint(mode != AppConfig::WifiMode::OFF &&
+                                  !sysCfg.pauseWifiOnBle);
   wirelessChargingDetected = false;
   resetWirelessChargeBaseline();
   pollPowerState();
@@ -1125,10 +1134,13 @@ void setup() {
   applyOtgPower(otgPowerEnabled);
   delay(100);
 
+  usbHost.setLogger(&sdMgr);
   usbHost.begin();
 
   // Betaflight bridge always runs over BLE (Nordic UART Service)
   bleBridge.begin(&usbHost, &mspTelem, &sdMgr);
+  bleBridge.setWifiConcurrentHint(sysCfg.wifiMode != AppConfig::WifiMode::OFF &&
+                                  !sysCfg.pauseWifiOnBle);
 
   // Optional Wi-Fi Web Interaction Menu (Hotspot or Existing Wi-Fi Network)
   WifiWebCallbacks webCb;
@@ -1162,11 +1174,14 @@ void setup() {
     sysCfg.bootAnimEnabled = c.bootAnimEnabled;
     sysCfg.flipDisplay = c.flipDisplay;
     sysCfg.otgAutoOff = c.otgAutoOff;
+    sysCfg.pauseWifiOnBle = c.pauseWifiOnBle;
     sysCfg.gpsTargetSats = c.gpsTargetSats;
     sysCfg.sleepTimeoutMin = c.sleepTimeoutMin;
     sysCfg.brightness = c.brightness;
     sysCfg.sdDebugLog = c.sdDebugLog;
     sdMgr.setDebugLogEnabled(sysCfg.sdDebugLog);
+    bleBridge.setWifiConcurrentHint(wifiWeb.isActive() &&
+                                    !sysCfg.pauseWifiOnBle);
     ui.applyEyeSettings(sysCfg);
     if (rotChanged) {
       ui.setRotationFlipped(sysCfg.flipDisplay);
@@ -1334,6 +1349,7 @@ void setup() {
 }
 
 void loop() {
+  const uint32_t loopStartMs = millis();
   const bool bblBusy = blackboxDl.isBusy();
 
   // 1. High-priority USB <-> BLE forwarding or USB <-> SD Blackbox transfer
@@ -1381,13 +1397,71 @@ void loop() {
     mspTelem.reset();
   }
   if (prevBleConnected && !bleConnected) {
+    sdMgr.logf("DIAG",
+               "BLE-End VBUS=%dmV VBAT=%dmV OTG=%d Heap=%u(min=%u) maxLoop=%lums usbDrop=%luB usbErr=%lu bleDropN=%lu bleDropW=%luB",
+               static_cast<int>(M5.Power.getVBUSVoltage()),
+               static_cast<int>(M5.Power.getBatteryVoltage()),
+               otgPowerEnabled ? 1 : 0,
+               static_cast<unsigned>(ESP.getFreeHeap()),
+               static_cast<unsigned>(ESP.getMinFreeHeap()),
+               static_cast<unsigned long>(bleMaxLoopMs),
+               static_cast<unsigned long>(usbHost.getRxDropBytes()),
+               static_cast<unsigned long>(usbHost.getUsbErrorCount()),
+               static_cast<unsigned long>(bleBridge.getNotifyDrops()),
+               static_cast<unsigned long>(bleBridge.getWriteDrops()));
     usbHost.resetCounters();
+    sdMgr.flushLogs(false);
+
+    if (wifiPausedForBle) {
+      wifiPausedForBle = false;
+      if (sysCfg.wifiMode != AppConfig::WifiMode::OFF) {
+        sdMgr.logf("WIFI", "Wi-Fi nach BLE-Session wieder aktiv (mode=%u)",
+                   static_cast<unsigned>(sysCfg.wifiMode));
+        wifiWeb.applyMode(sysCfg.wifiMode, savedStaSsid, savedStaPass);
+        uiDirty = true;
+      }
+    }
   }
   if (!prevBleConnected && bleConnected) {
     usbHost.resetCounters();
+    bleMaxLoopMs = 0;
+    lastBleHeartbeatMs = nowMs;
+    sdMgr.logf("DIAG",
+               "BLE-Start VBUS=%dmV VBAT=%dmV OTG=%d Heap=%u(min=%u,blk=%u) WiFi=%u pauseWifi=%d",
+               static_cast<int>(M5.Power.getVBUSVoltage()),
+               static_cast<int>(M5.Power.getBatteryVoltage()),
+               otgPowerEnabled ? 1 : 0,
+               static_cast<unsigned>(ESP.getFreeHeap()),
+               static_cast<unsigned>(ESP.getMinFreeHeap()),
+               static_cast<unsigned>(ESP.getMaxAllocHeap()),
+               static_cast<unsigned>(wifiWeb.getMode()),
+               sysCfg.pauseWifiOnBle ? 1 : 0);
+
+    if (sysCfg.pauseWifiOnBle && wifiWeb.isActive()) {
+      wifiPausedForBle = true;
+      wifiWeb.applyMode(AppConfig::WifiMode::OFF, nullptr, nullptr);
+      sdMgr.logf("WIFI", "Wi-Fi fuer BLE-Session pausiert");
+      uiDirty = true;
+    }
   }
   prevFcConnected = fcConnected;
   prevBleConnected = bleConnected;
+
+  // Periodic lightweight diagnostic heartbeat during active BLE session (every 20s)
+  if (bleConnected && (nowMs - lastBleHeartbeatMs >= 20000UL)) {
+    lastBleHeartbeatMs = nowMs;
+    sdMgr.logf("DIAG",
+               "BLE-HB VBUS=%dmV VBAT=%dmV Heap=%u RSSI=%d MTU=%u RX=%luB TX=%luB maxLoop=%lums WiFi=%u",
+               static_cast<int>(M5.Power.getVBUSVoltage()),
+               static_cast<int>(M5.Power.getBatteryVoltage()),
+               static_cast<unsigned>(ESP.getFreeHeap()),
+               static_cast<int>(bleBridge.getRssi()),
+               static_cast<unsigned>(bleBridge.getMtu()),
+               static_cast<unsigned long>(usbHost.getRxBytes()),
+               static_cast<unsigned long>(usbHost.getTxBytes()),
+               static_cast<unsigned long>(bleMaxLoopMs),
+               static_cast<unsigned>(wifiWeb.getMode()));
+  }
 
   if (fcConnected && !bleConnected && !blackboxDl.isBusy()) {
     const bool onGpsScreen = (currentScreen == UiScreen::GPS_WARMUP);
@@ -1404,7 +1478,7 @@ void loop() {
   updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);
 
   if (!blackboxDl.isBusy() && sleepState == PowerSleepState::AWAKE) {
-    sdMgr.flushLogs();
+    sdMgr.flushLogs(bleConnected);
   }
 
   const uint32_t batPollMs =
@@ -1894,6 +1968,21 @@ void loop() {
       uiDirty = false;
       lastUiRefreshMs = nowMs;
       ui.render(buildUiState(nowMs));
+    }
+  }
+
+  const uint32_t loopDurMs = millis() - loopStartMs;
+  if (bleConnected) {
+    if (loopDurMs > bleMaxLoopMs) {
+      bleMaxLoopMs = loopDurMs;
+    }
+    if (loopDurMs >= 45UL && (nowMs - lastStallLogMs >= 1000UL)) {
+      lastStallLogMs = nowMs;
+      sdMgr.logf("PERF", "loop() stall=%lums (traffic=%d wifi=%u screen=%u)",
+                 static_cast<unsigned long>(loopDurMs),
+                 trafficBusy ? 1 : 0,
+                 static_cast<unsigned>(wifiWeb.getMode()),
+                 static_cast<unsigned>(currentScreen));
     }
   }
 

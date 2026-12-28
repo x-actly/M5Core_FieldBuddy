@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.20.1";
+constexpr const char* FW_VERSION = "2.21.0";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {
@@ -64,6 +64,7 @@ struct SystemSettings {
     bool     bootAnimEnabled = true; // Play boot wink & shutdown animations
     bool     flipDisplay     = false;// Rotate display + touch 180 degrees
     bool     otgAutoOff      = false;// Turn off 5V OTG automatically on FC disconnect
+    bool     pauseWifiOnBle  = true; // Pause Wi-Fi during active BLE Betaflight session for max stability
     uint8_t  gpsTargetSats   = 12;   // 8, 10, 12, or 16 target satellites for GPS Warm-Up
     uint8_t  sleepTimeoutMin = 3;    // 0 (OFF), 3, 5, 10 minutes (Snooze power-saving mode)
     bool     sdDebugLog      = true;

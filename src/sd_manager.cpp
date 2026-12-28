@@ -17,7 +17,7 @@ extern "C" {
 
 namespace {
 
-constexpr size_t   LOG_QUEUE_BYTES  = 2048;
+constexpr size_t   LOG_QUEUE_BYTES  = 8192;
 constexpr uint32_t MAX_LOG_BYTES    = 2UL * 1024UL * 1024UL; // Rotate at 2 MB
 constexpr uint32_t LOG_FLUSH_INT_MS = 1200;
 
@@ -335,11 +335,11 @@ bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize) {
 }
 
 void SdManager::logf(const char* tag, const char* fmt, ...) {
-    if (!_debugEnabled || !_logQueue || !tag || !fmt) {
+    if (!tag || !fmt) {
         return;
     }
 
-    char line[192];
+    char line[224];
     const uint32_t ms = millis();
     int prefixLen = snprintf(line, sizeof(line), "[%07lu.%03lu][%s] ",
                              static_cast<unsigned long>(ms / 1000UL),
@@ -361,10 +361,26 @@ void SdManager::logf(const char* tag, const char* fmt, ...) {
     line[total++] = '\n';
     line[total] = '\0';
 
-    xStreamBufferSend(_logQueue, line, total, 0);
+    // Always append to fast RAM ring buffer so live Web-UI diagnostics work even without an SD card
+    portENTER_CRITICAL(&_ringMux);
+    for (size_t i = 0; i < total; ++i) {
+        _ramRing[_ringHead] = line[i];
+        _ringHead = (_ringHead + 1) % RAM_RING_SIZE;
+        if (_ringUsed < RAM_RING_SIZE) {
+            _ringUsed++;
+        }
+    }
+    portEXIT_CRITICAL(&_ringMux);
+
+    if (_debugEnabled && _logQueue) {
+        size_t sent = xStreamBufferSend(_logQueue, line, total, 0);
+        if (sent < total) {
+            _droppedLines++;
+        }
+    }
 }
 
-void SdManager::flushLogs() {
+void SdManager::flushLogs(bool deferForBle) {
     if (!_mounted || !_logQueue || !_debugEnabled) {
         return;
     }
@@ -374,8 +390,13 @@ void SdManager::flushLogs() {
         return;
     }
 
+    // Avoid shared SPI-bus stalls during active BLE sessions unless RAM queue is > 75% full
+    if (deferForBle && avail < (LOG_QUEUE_BYTES * 3 / 4)) {
+        return;
+    }
+
     const uint32_t now = millis();
-    if (avail < 256 && (now - _lastFlushMs) < LOG_FLUSH_INT_MS) {
+    if (!deferForBle && avail < 256 && (now - _lastFlushMs) < LOG_FLUSH_INT_MS) {
         return;
     }
     _lastFlushMs = now;
@@ -393,7 +414,7 @@ void SdManager::flushLogs() {
         return;
     }
 
-    uint8_t buf[256];
+    uint8_t buf[512];
     while (true) {
         size_t n = xStreamBufferReceive(_logQueue, buf, sizeof(buf), 0);
         if (n == 0) {
@@ -405,7 +426,46 @@ void SdManager::flushLogs() {
     f.close();
 }
 
+void SdManager::clearRamLogs() {
+    portENTER_CRITICAL(&_ringMux);
+    _ringHead = 0;
+    _ringUsed = 0;
+    portEXIT_CRITICAL(&_ringMux);
+}
+
+size_t SdManager::copyRecentLogs(char* outBuf, size_t outSize) const {
+    if (!outBuf || outSize == 0) {
+        return 0;
+    }
+    portENTER_CRITICAL(&_ringMux);
+    const size_t avail = _ringUsed;
+    const size_t toCopy = (avail < (outSize - 1)) ? avail : (outSize - 1);
+    size_t start = (_ringHead + RAM_RING_SIZE - toCopy) % RAM_RING_SIZE;
+    const size_t firstPart = (start + toCopy <= RAM_RING_SIZE) ? toCopy : (RAM_RING_SIZE - start);
+    if (firstPart > 0) {
+        memcpy(outBuf, _ramRing + start, firstPart);
+    }
+    const size_t secondPart = toCopy - firstPart;
+    if (secondPart > 0) {
+        memcpy(outBuf + firstPart, _ramRing, secondPart);
+    }
+    outBuf[toCopy] = '\0';
+    portEXIT_CRITICAL(&_ringMux);
+
+    // If wrapped mid-line, advance to first full line for cleaner readability
+    if (avail >= RAM_RING_SIZE && toCopy > 0) {
+        char* nl = strchr(outBuf, '\n');
+        if (nl && nl[1] != '\0') {
+            const size_t rem = toCopy - static_cast<size_t>((nl + 1) - outBuf);
+            memmove(outBuf, nl + 1, rem + 1);
+            return rem;
+        }
+    }
+    return toCopy;
+}
+
 void SdManager::clearDebugLog() {
+    clearRamLogs();
     if (!_mounted) {
         return;
     }
@@ -417,5 +477,5 @@ void SdManager::clearDebugLog() {
     SD.remove("/logs/bridge.old");
     _logSize = 0;
     logf("SD", "Debug-Log geleert");
-    flushLogs();
+    flushLogs(false);
 }

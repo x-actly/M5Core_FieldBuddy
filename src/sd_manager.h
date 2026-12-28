@@ -34,11 +34,15 @@ public:
     bool makeNextBlackboxPath(char* outPath, size_t outSize);
 
     // Thread-safe debug logging (can be called from any task; flushed to SD on main loop)
+    // Also retains the most recent ~6 KB in RAM for live Web-UI viewing even without an SD card.
     void setDebugLogEnabled(bool enabled) { _debugEnabled = enabled; }
     bool isDebugLogEnabled() const { return _debugEnabled; }
     void logf(const char* tag, const char* fmt, ...);
-    void flushLogs();
+    void flushLogs(bool deferForBle = false);
     void clearDebugLog();
+    void clearRamLogs();
+    size_t copyRecentLogs(char* outBuf, size_t outSize) const;
+    uint32_t getDroppedLogLines() const { return _droppedLines; }
 
 private:
     void ensureDirectories();
@@ -54,6 +58,13 @@ private:
     uint16_t _bblCount = 0;
     uint32_t _logSize = 0;
     uint32_t _lastFlushMs = 0;
+    volatile uint32_t _droppedLines = 0;
+
+    static constexpr size_t RAM_RING_SIZE = 6144;
+    mutable portMUX_TYPE _ringMux = portMUX_INITIALIZER_UNLOCKED;
+    char _ramRing[RAM_RING_SIZE] = {};
+    size_t _ringHead = 0;
+    size_t _ringUsed = 0;
 
     char _cardType[12] = "NONE";
     char _lastError[48] = "Keine SD-Karte";

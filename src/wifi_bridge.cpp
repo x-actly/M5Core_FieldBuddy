@@ -157,17 +157,43 @@ int WifiBridge::scanNetworksForUi(WifiScanEntry* outList, int maxCount) {
     }
 
     const AppConfig::WifiMode prevMode = _mode;
+    bool pausedStaReconnect = false;
+
     if (prevMode == AppConfig::WifiMode::OFF) {
         WiFi.persistent(false);
         WiFi.mode(WIFI_STA);
-        WiFi.disconnect(false);
-        delay(60);
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect(false, false);
+        delay(120);
     } else if (prevMode == AppConfig::WifiMode::HOTSPOT) {
         WiFi.mode(WIFI_AP_STA);
-        delay(40);
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect(false, false);
+        delay(100);
+    } else if (prevMode == AppConfig::WifiMode::STATION && !_staConnected) {
+        // ESP32-S3 rejects esp_wifi_scan_start() immediately (-2) while STA is actively connecting!
+        // Pause pending auto-reconnect without erasing STA config so we can cleanly scan.
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect(false, false);
+        pausedStaReconnect = true;
+        delay(150);
     }
 
+    WiFi.scanDelete();
     int rawCount = WiFi.scanNetworks(false, false);
+
+    // Retry once if the ESP32 Wi-Fi driver was still busy switching state (e.g. while connected/roaming)
+    if (rawCount < 0) {
+        if (prevMode == AppConfig::WifiMode::STATION && !pausedStaReconnect) {
+            WiFi.setAutoReconnect(false);
+            WiFi.disconnect(false, false);
+            pausedStaReconnect = true;
+        }
+        delay(200);
+        WiFi.scanDelete();
+        rawCount = WiFi.scanNetworks(false, false);
+    }
+
     int count = 0;
 
     for (int i = 0; i < rawCount; ++i) {
@@ -219,10 +245,13 @@ int WifiBridge::scanNetworksForUi(WifiScanEntry* outList, int maxCount) {
         WiFi.mode(WIFI_OFF);
     } else if (prevMode == AppConfig::WifiMode::HOTSPOT) {
         WiFi.mode(WIFI_AP);
+    } else if (prevMode == AppConfig::WifiMode::STATION && pausedStaReconnect) {
+        WiFi.setAutoReconnect(true);
+        WiFi.reconnect();
     }
 
     if (_sd) {
-        _sd->logf("WIFI", "Touchscreen WLAN-Scan: %d Netzwerke gefunden", count);
+        _sd->logf("WIFI", "Touchscreen WLAN-Scan: %d Netzwerke gefunden (raw=%d)", count, rawCount);
     }
     return count;
 }
@@ -249,6 +278,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/sd/files", HTTP_GET, [this]() { handleSdFilesApi(); });
     _web.on("/api/sd/download", HTTP_GET, [this]() { handleSdDownload(); });
     _web.on("/api/sd/clearlog", HTTP_POST, [this]() { handleSdClearLog(); });
+    _web.on("/api/logs/recent", HTTP_GET, [this]() { handleRecentLogsApi(); });
     _web.on("/api/sd/remount", HTTP_POST, [this]() { handleSdRemount(); });
     _web.on("/api/sd/format", HTTP_POST, [this]() { handleSdFormat(); });
     _web.on("/api/wifi/scan", HTTP_GET, [this]() { handleWifiScan(); });
@@ -350,7 +380,7 @@ void WifiBridge::handleStatusApi() {
         "\"gpsActive\":%s,\"gpsFix\":%u,\"gpsSats\":%u,\"gpsMaxSat\":%u,\"gpsAlt\":%d,\"gpsHdop\":%u,\"gpsPkt\":%lu,\"gpsSec\":%lu,"
         "\"telem\":{\"showFcTemp\":%s,\"showVbat\":%s,\"showCpuLoad\":%s,\"showVtxInfo\":%s,\"showTraffic\":%s},"
         "\"sys\":{\"lang\":%u,\"idle\":%u,\"eyeStyle\":%u,\"eyeColor\":%u,\"eyeSpeed\":%u,\"emoteDur\":%u,"
-        "\"idleBat\":%u,\"showWifi\":%s,\"weatherEyes\":%s,\"batMood\":%s,\"bootAnim\":%s,\"flip\":%s,\"otgAutoOff\":%s,"
+        "\"idleBat\":%u,\"showWifi\":%s,\"weatherEyes\":%s,\"batMood\":%s,\"bootAnim\":%s,\"flip\":%s,\"otgAutoOff\":%s,\"pauseWifiOnBle\":%s,"
         "\"gpsTarget\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s},\"emote\":%u,"
         "\"wxValid\":%s,\"wxTemp\":%.1f,\"wxRating\":%u,\"wxEffect\":%u}",
         AppConfig::FW_VERSION,
@@ -423,6 +453,7 @@ void WifiBridge::handleStatusApi() {
         sCfg.bootAnimEnabled ? "true" : "false",
         sCfg.flipDisplay ? "true" : "false",
         sCfg.otgAutoOff ? "true" : "false",
+        sCfg.pauseWifiOnBle ? "true" : "false",
         static_cast<unsigned>(sCfg.gpsTargetSats),
         static_cast<unsigned>(sCfg.sleepTimeoutMin),
         static_cast<unsigned>(sCfg.brightness),
@@ -505,8 +536,9 @@ void WifiBridge::handleSysSettings() {
         if (_web.hasArg("weatherEyes")) cfg.weatherEyes     = (_web.arg("weatherEyes") == "1");
         if (_web.hasArg("batMood"))     cfg.batMoodEnabled  = (_web.arg("batMood") == "1");
         if (_web.hasArg("bootAnim"))   cfg.bootAnimEnabled = (_web.arg("bootAnim") == "1");
-        if (_web.hasArg("flip"))       cfg.flipDisplay     = (_web.arg("flip") == "1");
-        if (_web.hasArg("otgAutoOff")) cfg.otgAutoOff      = (_web.arg("otgAutoOff") == "1");
+        if (_web.hasArg("flip"))           cfg.flipDisplay     = (_web.arg("flip") == "1");
+        if (_web.hasArg("otgAutoOff"))     cfg.otgAutoOff      = (_web.arg("otgAutoOff") == "1");
+        if (_web.hasArg("pauseWifiOnBle")) cfg.pauseWifiOnBle  = (_web.arg("pauseWifiOnBle") == "1");
         if (_web.hasArg("gpsTarget")) {
             int gt = _web.arg("gpsTarget").toInt();
             if (gt == 8 || gt == 10 || gt == 12 || gt == 16) cfg.gpsTargetSats = static_cast<uint8_t>(gt);
@@ -761,10 +793,25 @@ void WifiBridge::handleSdDownload() {
 }
 
 void WifiBridge::handleSdClearLog() {
-    if (_sd && _sd->isMounted()) {
+    if (_sd) {
         _sd->clearDebugLog();
     }
     _web.send(200, "text/plain", "OK");
+}
+
+void WifiBridge::handleRecentLogsApi() {
+    if (!_sd) {
+        _web.send(200, "text/plain; charset=utf-8", "");
+        return;
+    }
+    char* buf = static_cast<char*>(malloc(6144));
+    if (!buf) {
+        _web.send(500, "text/plain; charset=utf-8", "Kein RAM fuer Log-Abruf");
+        return;
+    }
+    _sd->copyRecentLogs(buf, 6144);
+    _web.send(200, "text/plain; charset=utf-8", buf);
+    free(buf);
 }
 
 void WifiBridge::handleSdRemount() {
@@ -799,10 +846,18 @@ void WifiBridge::handleWifiScan() {
     // Enable AP+STA temporarily if currently in pure AP mode so scanNetworks works cleanly
     if (_mode == AppConfig::WifiMode::HOTSPOT) {
         WiFi.mode(WIFI_AP_STA);
-        delay(40);
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect(false, false);
+        delay(100);
     }
 
+    WiFi.scanDelete();
     int n = WiFi.scanNetworks(false, false);
+    if (n < 0) {
+        delay(180);
+        WiFi.scanDelete();
+        n = WiFi.scanNetworks(false, false);
+    }
     String out = "[";
     int added = 0;
     for (int i = 0; i < n && added < 15; ++i) {

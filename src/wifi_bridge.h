@@ -113,6 +113,7 @@ private:
     void handleSdFilesApi();
     void handleSdDownload();
     void handleSdClearLog();
+    void handleRecentLogsApi();
     void handleSdRemount();
     void handleSdFormat();
     void handleWifiScan();

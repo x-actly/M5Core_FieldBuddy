@@ -7,11 +7,14 @@
 #include <freertos/task.h>
 #include <usb/usb_host.h>
 
+class SdManager;
+
 class UsbCdcHost {
 public:
     UsbCdcHost();
 
     bool begin();
+    void setLogger(SdManager* sdMgr) { _sd = sdMgr; }
 
     bool isConnected() const { return _connected; }
     bool isHostReady() const { return _hostInstalled; }
@@ -36,6 +39,8 @@ public:
     uint32_t getTxBytes() const { return _txBytes; }
     uint32_t getLastRxMs() const { return _lastRxMs; }
     uint32_t getLastTxMs() const { return _lastTxMs; }
+    uint32_t getRxDropBytes() const { return _rxDropBytes; }
+    uint32_t getUsbErrorCount() const { return _inErrCount + _outErrCount + _submitErrCount; }
     void resetCounters();
 
 private:
@@ -112,4 +117,10 @@ private:
     volatile uint32_t _txBytes = 0;
     volatile uint32_t _lastRxMs = 0;
     volatile uint32_t _lastTxMs = 0;
+    volatile uint32_t _rxDropBytes = 0;
+    volatile uint32_t _inErrCount = 0;
+    volatile uint32_t _outErrCount = 0;
+    volatile uint32_t _submitErrCount = 0;
+    uint32_t _lastErrLogMs = 0;
+    SdManager* _sd = nullptr;
 };

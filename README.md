@@ -7,7 +7,7 @@
 A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compatible with Betaflight / MSP).
 
 [![Live Web-Flasher & Interactive Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.20.1-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.21.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
@@ -38,7 +38,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 | **Flight Weather (Open-Meteo)** | Right in the Main Menu — shows weather icon, temperature, **FPV flight rating** (`FLY OK` / `WINDY` / `WARNING`), wind speed & compass direction, gusts, rain probability/precipitation, and a **3-hour forecast** (4-hour in the Web UI). Auto-updates every 20 minutes via free, keyless **Open-Meteo** when joined to Wi-Fi with internet and keeps the last reading cached offline. Send your flying spot from the **Web UI** via city/ZIP search, manual Lat/Lon, **one-click copy from your quad's GPS**, or browser location (saved in NVS). |
 | **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/BF_XXXX.BBL` without ever overwriting earlier flights, while keeping live FC temperature on screen. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
 | **Desktop & Mobile Web UI** | Switch Wi-Fi live without rebooting: **OFF** (max battery), **Hotspot** (`FieldBuddy` / `fieldbuddy`, customizable → `http://192.168.4.1`), or **Join Wi-Fi** (scan & enter password right on the CoreS3 touchscreen → `http://fieldbuddy.local`). Mirrors every touchscreen control plus **Flight Weather**, **Eyes & Behavior** settings (7 eye designs, 6 colors, speed, icon/mood toggles, 180° display rotation, 5V OTG auto-off), clickable **fullscreen Emotions**, SD file downloads, and wireless **Web-OTA** firmware updates. |
-| **MicroSD & Debug Logs** | Automatic SPI clock fallback, on-device **FAT32 formatting** (with confirmation prompt), and optional `/logs/bridge.log` for troubleshooting. |
+| **MicroSD & Live Diagnostics** | Automatic SPI clock fallback, on-device **FAT32 formatting** (with confirmation prompt), BLE-deferred SD flushing (zero SPI stalls during active Betaflight sessions), and rich diagnostics (**BLE HCI disconnect reasons**, last-8 MSP trace, USB transfer errors, VBUS/VBAT/heap/loop-stall metrics) saved to `/logs/bridge.log` and viewable live in the Web UI even without an SD card. Includes an automatic **Pause Wi-Fi during BLE session** toggle (default ON) to eliminate 2.4 GHz radio contention while tuning. |
 | **Idle Mode, Weather Eyes & 3-Min Snooze** | Configurable right on the CoreS3 under **System → Display & Idle**. On the bench, FieldBuddy switches to expressive animated eyes (default **30 s**, configurable `10s / 30s / 60s / OFF`) with **7 switchable eye designs** (**Smooth**, **LED-Matrix**, **Analog-FPV CRT**, **Neon-Outline**, **FPV-HUD Camera Optics**, **Expressive Pupils (WALL-E)**, **Dot-Matrix**), **6 base colors**, and optional **live weather effects** (sunglasses on sunny days, falling raindrops, thunderstorm lightning, drifting snowflakes, and wind streaks across all 7 styles). Eyes reflect battery & charging state (happy green while charging via USB or wireless base, thoughtful in the Web UI when an FC is connected, yellow/orange-red warnings on low battery, and pulsing `%` + auto-dim at ≤ 5%), play a **battery-aware boot wink**, **sleepy snooze wake-up**, and clean **~1 s power-button** or Web UI shutdown, and support **8 interactive fullscreen emotions** (`6s / 15s / 30s / ∞`) from the Web UI. When **Wi-Fi is active**, animated color-coded Wi-Fi arcs appear above the eyes (**purple** = Hotspot, **green** = joined Wi-Fi, **amber** = connecting) while staying awake so the Web UI remains fast. Active **GPS Warm-Up** keeps the display awake. |
 
 ---
@@ -64,7 +64,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 Once FieldBuddy is installed, you don't even need a USB cable for future updates:
 1. On the CoreS3, open **Menu → System → Wi-Fi** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
-3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.20.1.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.21.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
 
 ---
 

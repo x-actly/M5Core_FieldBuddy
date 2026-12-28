@@ -413,6 +413,11 @@ input:focus,select:focus{outline:none;border-color:var(--cy)}
 .wx-slot-i{font-size:1.5rem;margin:4px 0}
 .wx-slot-v{font-size:1.1rem;font-weight:800}
 .wx-slot-m{font-size:.74rem;color:var(--cy);margin-top:3px}
+.log-box{
+  margin:0;padding:10px 12px;border-radius:8px;background:#05080D;border:1px solid var(--bd);
+  color:#CBD5E1;font-family:ui-monospace,Consolas,monospace;font-size:.73rem;line-height:1.45;
+  max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+}
 @media (max-width:600px){
   .sat-tbl th,.sat-tbl td{padding:6px 5px;font-size:.76rem}
   .gnss-pill{min-width:42px;padding:2px 5px;font-size:.66rem}
@@ -890,6 +895,20 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         </div>
 
         <div class="card">
+          <div class="card-h">
+            <span>Live Debug-Log (RAM &amp; Diagnose)</span>
+            <span style="display:flex;gap:6px">
+              <button class="btn sm cy" onclick="loadRecentLogs()">Aktualisieren</button>
+              <button class="btn sm" onclick="copyRecentLogs()">Kopieren</button>
+            </span>
+          </div>
+          <p style="margin:0 0 8px;color:var(--mu);font-size:.78rem">
+            Zeigt die letzten ~6 KB Diagnose-Logs direkt aus dem RAM (BLE-Trenngr&uuml;nde, MSP-Spur, USB-Fehler, VBUS/Heap, Loop-Stalls) &ndash; funktioniert auch ohne SD-Karte.
+          </p>
+          <pre id="liveLogBox" class="log-box">Lade Diagnose-Log...</pre>
+        </div>
+
+        <div class="card">
           <div class="card-h">Alle Dateien (/blackbox &amp; /logs)</div>
           <div id="sdFileList" class="flist"><div class="c-mu" style="font-size:.84rem">Lade Dateiliste...</div></div>
         </div>
@@ -992,6 +1011,10 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
             <div class="sw-list" style="margin-top:10px">
               <div id="sw-otgAutoOff" class="sw-row" onclick="toggleSysBool('otgAutoOff')">
                 <div><div class="sw-lbl">5V OTG Auto-Aus beim Abstecken</div><div class="sw-desc">Schaltet 5V OTG automatisch ab, sobald der FC getrennt wird</div></div>
+                <div class="switch"></div>
+              </div>
+              <div id="sw-pauseWifiOnBle" class="sw-row" onclick="toggleSysBool('pauseWifiOnBle')">
+                <div><div class="sw-lbl">Wi-Fi w&auml;hrend BLE-Session pausieren</div><div class="sw-desc">Verhindert 2,4-GHz-Funkkollisionen in Betaflight &ndash; schaltet Wi-Fi nach dem Trennen sofort wieder ein</div></div>
                 <div class="switch"></div>
               </div>
             </div>
@@ -1267,6 +1290,7 @@ function goTab(tab){
   });
 
   if(tab === 'sd' || tab === 'blackbox') loadSdFiles();
+  if(tab === 'sd') loadRecentLogs();
   if(tab === 'gps') refreshGpsSats();
   if(tab === 'weather') refreshWeather();
   window.scrollTo({top:0, behavior:'instant'});
@@ -2267,7 +2291,7 @@ async function refresh(){
     setSelectSafe('selFlip', s.sys.flip ? 1 : 0);
     setSelectSafe('selGpsTarget', s.sys.gpsTarget || 12);
     setSelectSafe('selSdLog', s.sys.sdLog ? 1 : 0);
-    ['showWifi','weatherEyes','batMood','bootAnim','otgAutoOff'].forEach(k => {
+    ['showWifi','weatherEyes','batMood','bootAnim','otgAutoOff','pauseWifiOnBle'].forEach(k => {
       const row = $('sw-' + k);
       if(row) row.classList.toggle('on', !!s.sys[k]);
     });
@@ -2625,6 +2649,7 @@ async function saveSys(){
     bootAnim: sw('bootAnim'),
     flip: $('selFlip').value,
     otgAutoOff: sw('otgAutoOff'),
+    pauseWifiOnBle: sw('pauseWifiOnBle'),
     gpsTarget: $('selGpsTarget').value,
     sleep: $('selSleep').value,
     bright: $('selBright').value,
@@ -2720,10 +2745,39 @@ async function sdFormat(){
   refresh(); loadSdFiles();
 }
 async function clearDebugLog(){
-  if(!confirm('Debug-Log (/logs/bridge.log) wirklich leeren?')) return;
+  if(!confirm('Debug-Log (RAM & /logs/bridge.log) wirklich leeren?')) return;
   await fetch('/api/sd/clearlog', {method:'POST'});
   showToast('Debug-Log geleert', 'ok');
   loadSdFiles();
+  loadRecentLogs();
+}
+
+async function loadRecentLogs(){
+  const box = $('liveLogBox');
+  if(!box) return;
+  try{
+    const r = await fetch('/api/logs/recent');
+    const txt = await r.text();
+    box.textContent = txt.trim() ? txt : '(Noch keine Diagnose-Einträge seit Boot)';
+    box.scrollTop = box.scrollHeight;
+  }catch(e){
+    box.textContent = 'Fehler beim Laden der RAM-Logs.';
+  }
+}
+
+async function copyRecentLogs(){
+  const box = $('liveLogBox');
+  if(!box) return;
+  try{
+    await navigator.clipboard.writeText(box.textContent || '');
+    showToast('Diagnose-Log kopiert!', 'ok');
+  }catch(e){
+    const r = document.createRange();
+    r.selectNodeContents(box);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+    showToast('Text markiert – jetzt kopieren', 'ok');
+  }
 }
 
 async function scanWifi(){

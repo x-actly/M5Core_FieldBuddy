@@ -1,11 +1,34 @@
 #include "usb_cdc_host.h"
 #include "config.h"
+#include "sd_manager.h"
 
 #include <Arduino.h>
 #include <string.h>
 #include <usb/usb_types_ch9.h>
 
 namespace {
+
+const char* usbStatusStr(usb_transfer_status_t st) {
+    switch (st) {
+        case USB_TRANSFER_STATUS_COMPLETED: return "OK";
+        case USB_TRANSFER_STATUS_ERROR:     return "ERROR";
+        case USB_TRANSFER_STATUS_TIMED_OUT: return "TIMED_OUT";
+        case USB_TRANSFER_STATUS_CANCELED:  return "CANCELED";
+        case USB_TRANSFER_STATUS_STALL:     return "STALL";
+        case USB_TRANSFER_STATUS_NO_DEVICE: return "NO_DEVICE";
+        case USB_TRANSFER_STATUS_OVERFLOW:  return "OVERFLOW";
+        default:                            return "OTHER";
+    }
+}
+
+const char* chipTypeStr(int ct) {
+    switch (ct) {
+        case 1: return "CP210X";
+        case 2: return "CH34X";
+        case 3: return "FTDI";
+        default: return "CDC_ACM";
+    }
+}
 
 constexpr uint8_t DESC_TYPE_INTERFACE = 0x04;
 constexpr uint8_t DESC_TYPE_ENDPOINT  = 0x05;
@@ -102,6 +125,10 @@ void UsbCdcHost::clearBuffers() {
 void UsbCdcHost::resetCounters() {
     _rxBytes = 0;
     _txBytes = 0;
+    _rxDropBytes = 0;
+    _inErrCount = 0;
+    _outErrCount = 0;
+    _submitErrCount = 0;
 }
 
 void UsbCdcHost::usbLibTaskTrampoline(void* arg) {
@@ -553,6 +580,12 @@ void UsbCdcHost::submitNextInitStep() {
     if (done) {
         _connected = true;
         snprintf(_statusText, sizeof(_statusText), "Connected");
+        if (_sd) {
+            _sd->logf("USB", "Init OK: %s (%04X:%04X %s) EP_IN=0x%02X(%u) EP_OUT=0x%02X(%u)",
+                      _deviceName, _vid, _pid, chipTypeStr(static_cast<int>(_chipType)),
+                      _epInAddr, static_cast<unsigned>(_epInMps),
+                      _epOutAddr, static_cast<unsigned>(_epOutMps));
+        }
         submitInTransfer();
         return;
     }
@@ -598,8 +631,16 @@ void UsbCdcHost::submitInTransfer() {
     _inXfer->num_bytes = _epInMps;
 
     _inPending = true;
-    if (usb_host_transfer_submit(_inXfer) != ESP_OK) {
+    esp_err_t err = usb_host_transfer_submit(_inXfer);
+    if (err != ESP_OK) {
         _inPending = false;
+        _submitErrCount++;
+        uint32_t now = millis();
+        if (_sd && (now - _lastErrLogMs >= 1000UL)) {
+            _lastErrLogMs = now;
+            _sd->logf("USB", "IN submit fail err=%d (cnt=%lu)",
+                      static_cast<int>(err), static_cast<unsigned long>(_submitErrCount));
+        }
     }
 }
 
@@ -626,9 +667,29 @@ void UsbCdcHost::inTransferCb(usb_transfer_t* xfer) {
         }
 
         if (len > 0 && self->_rxStream) {
-            xStreamBufferSend(self->_rxStream, data, len, 0);
+            size_t queued = xStreamBufferSend(self->_rxStream, data, len, 0);
+            if (queued < len) {
+                self->_rxDropBytes += static_cast<uint32_t>(len - queued);
+                uint32_t now = millis();
+                if (self->_sd && (now - self->_lastErrLogMs >= 1000UL)) {
+                    self->_lastErrLogMs = now;
+                    self->_sd->logf("USB", "RX stream overflow! drop=%luB totalDrop=%luB",
+                                    static_cast<unsigned long>(len - queued),
+                                    static_cast<unsigned long>(self->_rxDropBytes));
+                }
+            }
             self->_rxBytes += static_cast<uint32_t>(len);
             self->_lastRxMs = millis();
+        }
+    } else if (xfer->status != USB_TRANSFER_STATUS_COMPLETED &&
+               xfer->status != USB_TRANSFER_STATUS_CANCELED) {
+        self->_inErrCount++;
+        uint32_t now = millis();
+        if (self->_sd && (now - self->_lastErrLogMs >= 1000UL)) {
+            self->_lastErrLogMs = now;
+            self->_sd->logf("USB", "IN xfer status=%s(%d) inErr=%lu",
+                            usbStatusStr(xfer->status), static_cast<int>(xfer->status),
+                            static_cast<unsigned long>(self->_inErrCount));
         }
     }
 
@@ -657,8 +718,16 @@ void UsbCdcHost::pumpTxQueue() {
     _outXfer->num_bytes = got;
 
     _outPending = true;
-    if (usb_host_transfer_submit(_outXfer) != ESP_OK) {
+    esp_err_t err = usb_host_transfer_submit(_outXfer);
+    if (err != ESP_OK) {
         _outPending = false;
+        _submitErrCount++;
+        uint32_t now = millis();
+        if (_sd && (now - _lastErrLogMs >= 1000UL)) {
+            _lastErrLogMs = now;
+            _sd->logf("USB", "OUT submit fail err=%d len=%u",
+                      static_cast<int>(err), static_cast<unsigned>(got));
+        }
     }
 }
 
@@ -673,6 +742,16 @@ void UsbCdcHost::outTransferCb(usb_transfer_t* xfer) {
     if (xfer->status == USB_TRANSFER_STATUS_COMPLETED && xfer->actual_num_bytes > 0) {
         self->_txBytes += static_cast<uint32_t>(xfer->actual_num_bytes);
         self->_lastTxMs = millis();
+    } else if (xfer->status != USB_TRANSFER_STATUS_COMPLETED &&
+               xfer->status != USB_TRANSFER_STATUS_CANCELED) {
+        self->_outErrCount++;
+        uint32_t now = millis();
+        if (self->_sd && (now - self->_lastErrLogMs >= 1000UL)) {
+            self->_lastErrLogMs = now;
+            self->_sd->logf("USB", "OUT xfer status=%s(%d) outErr=%lu",
+                            usbStatusStr(xfer->status), static_cast<int>(xfer->status),
+                            static_cast<unsigned long>(self->_outErrCount));
+        }
     }
 
     if (!self->_closing && self->_connected) {
@@ -683,6 +762,15 @@ void UsbCdcHost::outTransferCb(usb_transfer_t* xfer) {
 void UsbCdcHost::handleDeviceGone(usb_device_handle_t devHdl) {
     if (devHdl != _devHdl) {
         return;
+    }
+
+    if (_sd) {
+        _sd->logf("USB", "DEV_GONE (%s %04X:%04X) rx=%luB tx=%luB drop=%luB err=%lu/%lu/%lu",
+                  _deviceName, _vid, _pid,
+                  static_cast<unsigned long>(_rxBytes), static_cast<unsigned long>(_txBytes),
+                  static_cast<unsigned long>(_rxDropBytes),
+                  static_cast<unsigned long>(_inErrCount), static_cast<unsigned long>(_outErrCount),
+                  static_cast<unsigned long>(_submitErrCount));
     }
 
     _connected = false;
