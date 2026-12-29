@@ -54,6 +54,10 @@ public:
     void playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isCharging,
                       uint8_t startBrightness);
 
+    // Expressive Firmware Update / OTA flashing animation (tracks progress bar + celebration/error)
+    void renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
+                   bool done, bool error, const char* subText, uint32_t nowMs);
+
 private:
     enum class Mood : uint8_t {
         NORMAL = 0,

@@ -13,6 +13,7 @@ struct UiStrings {
     const char* hdrBlackbox;
     const char* hdrGps;
     const char* hdrWeather;
+    const char* hdrDiag;
     const char* hdrSdCard;
     const char* hdrTelemetry;
     const char* hdrSystem;
@@ -51,6 +52,7 @@ struct UiStrings {
     const char* menuGpsSub;
     const char* menuWeather;
     const char* menuWeatherSub;
+    const char* menuWifi;
     const char* menuSd;
     const char* menuSdOk;
     const char* menuSdNone;
@@ -58,6 +60,30 @@ struct UiStrings {
     const char* menuTelemSub;
     const char* menuSystem;
     const char* menuSystemSub;
+
+    // Diagnose menu & 6 sub-screens
+    const char* diagBtnTop;
+    const char* diagBtnMain;
+    const char* diagT1;
+    const char* diagT1Sub;
+    const char* diagT2;
+    const char* diagT2Sub;
+    const char* diagT3;
+    const char* diagT3Sub;
+    const char* diagT4;
+    const char* diagT4Sub;
+    const char* diagT5;
+    const char* diagT5Sub;
+    const char* diagT6;
+    const char* diagT6Sub;
+    const char* diagOk;
+    const char* diagHint;
+    const char* diagBlocked;
+    const char* diagCalBtn;
+    const char* diagCalHint;
+    const char* diagCalSent;
+    const char* diagNoFc;
+    const char* diagBleBusy;
 
     // Blackbox screen
     const char* bblFcNone;

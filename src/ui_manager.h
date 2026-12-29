@@ -3,6 +3,7 @@
 #include "blackbox_dl.h"
 #include "config.h"
 #include "i18n.h"
+#include "msp_telemetry.h"
 #include "robot_eyes.h"
 #include "weather_manager.h"
 #include "wifi_bridge.h"
@@ -16,6 +17,13 @@ enum class UiScreen : uint8_t {
     BLACKBOX,
     GPS_WARMUP,
     WEATHER,
+    DIAG_MENU,
+    DIAG_PREFLIGHT,
+    DIAG_RC,
+    DIAG_IMU,
+    DIAG_ACC_CAL,
+    DIAG_PROFILES,
+    DIAG_UART,
     SD_CARD,
     TELEMETRY_CFG,
     SYSTEM_CFG,
@@ -35,6 +43,13 @@ enum class UiAction : uint8_t {
     OPEN_BLACKBOX,
     OPEN_GPS_WARMUP,
     OPEN_WEATHER,
+    OPEN_DIAG_MENU,
+    OPEN_DIAG_PREFLIGHT,
+    OPEN_DIAG_RC,
+    OPEN_DIAG_IMU,
+    OPEN_DIAG_ACC_CAL,
+    OPEN_DIAG_PROFILES,
+    OPEN_DIAG_UART,
     OPEN_SD_CARD,
     OPEN_TELEMETRY_CFG,
     OPEN_SYSTEM_CFG,
@@ -47,6 +62,11 @@ enum class UiAction : uint8_t {
 
     // Weather actions
     WEATHER_REFRESH,
+
+    // Diagnose actions
+    DIAG_CAL_ACC,
+    DIAG_SELECT_PID,
+    DIAG_SELECT_RATE,
 
     // Dashboard controls
     TRIGGER_ELRS_BIND,
@@ -211,6 +231,39 @@ struct UiState {
     WeatherData weather;
     bool weatherHasLoc = false;
     const char* weatherLocName = "";
+
+    // Quad-Diagnose MSP state (Features 1-6)
+    bool diagStatusValid = false;
+    uint32_t diagArmFlags = 0;
+    uint16_t diagSensors = 0;
+    uint16_t diagCycleUs = 0;
+    uint16_t diagI2cErr = 0;
+    uint64_t diagModeFlags = 0;
+    uint8_t diagPidProf = 0;
+    uint8_t diagRateProf = 0;
+    float diagCurrentA = 0.0f;
+    uint16_t diagMah = 0;
+    uint16_t diagRssi = 0;
+    bool diagRcValid = false;
+    uint8_t diagRcCount = 0;
+    const uint16_t* diagRcCh = nullptr;
+    bool diagBoxValid = false;
+    uint8_t diagBoxCount = 0;
+    const uint8_t* diagBoxIds = nullptr;
+    bool diagImuValid = false;
+    int16_t diagGyro[3] = {};
+    bool diagAttValid = false;
+    float diagRollDeg = 0.0f;
+    float diagPitchDeg = 0.0f;
+    int16_t diagYawDeg = 0;
+    bool diagAdvValid = false;
+    uint8_t diagMotorProto = 0;
+    uint8_t diagPidDenom = 1;
+    bool diagRxCfgValid = false;
+    uint8_t diagRxProto = 0;
+    bool diagSerialValid = false;
+    uint8_t diagSerialCount = 0;
+    const SerialPortEntry* diagSerialPorts = nullptr;
 };
 
 class UiManager {
@@ -238,12 +291,14 @@ public:
     void playSnoozeWake(int32_t batteryPct, bool isCharging,
                         uint8_t fromBrightness, uint8_t toBrightness);
     void playShutdown(int32_t batteryPct, bool isCharging, uint8_t startBrightness);
+    void renderOtaEyes(uint32_t bytesWritten, int8_t pct, bool done, bool error, const char* subText);
     void showBanner(const char* title, const char* subtitle, uint32_t accentColor = 0x38BDF8u);
 
     // Process touch input for the currently active screen (call after M5.update())
     UiAction handleTouch(const UiState& state);
     bool wasScreenTapped();
     int getSelectedScanIndex() const { return _selectedScanIdx; }
+    int getSelectedProfileIndex() const { return _selectedProfIdx; }
     char getTypedChar() const { return _typedChar; }
     void resetKeyboardLayer() { _kbLayer = 0; }
 
@@ -263,6 +318,13 @@ private:
     void drawGpsWarmupScreen(const UiState& s);
     void drawWeatherScreen(const UiState& s);
     void drawWeatherIcon(int cx, int cy, uint8_t wmoCode, bool isDay);
+    void drawDiagMenuScreen(const UiState& s);
+    void drawDiagPreflightScreen(const UiState& s);
+    void drawDiagRcScreen(const UiState& s);
+    void drawDiagImuScreen(const UiState& s);
+    void drawDiagAccCalScreen(const UiState& s);
+    void drawDiagProfilesScreen(const UiState& s);
+    void drawDiagUartScreen(const UiState& s);
     void drawSdCardScreen(const UiState& s);
     void drawTelemetryConfigScreen(const UiState& s);
     void drawSystemConfigScreen(const UiState& s);
@@ -283,6 +345,7 @@ private:
     RobotEyes _eyes;
     bool _ready = false;
     int _selectedScanIdx = -1;
+    int _selectedProfIdx = 0;
     char _typedChar = '\0';
     uint8_t _kbLayer = 0; // 0=abc, 1=ABC, 2=123, 3=#+=
 };

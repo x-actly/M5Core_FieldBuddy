@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.21.0";
+constexpr const char* FW_VERSION = "2.24.0";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {

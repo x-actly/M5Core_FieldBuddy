@@ -753,12 +753,62 @@
       background: var(--bg);
       border: 1px solid var(--bd);
       border-radius: 14px;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
       align-items: stretch;
     }
+
+    .flash-buddy-frame {
+      background: linear-gradient(160deg, #1E293B 0%, #0F172A 100%);
+      border: 1.5px solid var(--bd2);
+      border-radius: 14px;
+      padding: 8px 8px 7px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .flash-buddy-screen {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1.5px solid #05080D;
+    }
+    .flash-buddy-screen canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .flash-buddy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 3px 0;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .flash-demo-btn {
+      appearance: none;
+      background: var(--cy-dk);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--ice);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .flash-demo-btn:hover { background: #123E63; border-color: var(--cy); }
+    .flash-demo-btn.running { background: var(--pu-dk); border-color: var(--pu); color: var(--pu); }
 
     esp-web-install-button {
       width: 100%;
@@ -852,7 +902,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.21.0</span>
+            <span class="ver-chip" id="fwVersion">v2.24.0</span>
           </div>
         </div>
       </a>
@@ -918,7 +968,7 @@
 
         <!-- Human Explanation Panel -->
         <div class="tut-info">
-          <div class="step-badge" id="tutStepNum">Schritt 1 von 7</div>
+          <div class="step-badge" id="tutStepNum">Schritt 1 von 8</div>
           <h3 id="tutStepTitle"></h3>
           <p id="tutStepBody"></p>
           <div class="field-tip" id="tutStepTip"></div>
@@ -943,12 +993,22 @@
         </div>
 
         <div class="flash-box">
+          <div class="flash-buddy-frame">
+            <div class="flash-buddy-screen">
+              <canvas id="flashEyes" width="320" height="240"></canvas>
+            </div>
+            <div class="flash-buddy-bar">
+              <span class="mood-pill" id="flashMoodPill"><span class="mood-dot"></span><span id="flashMoodTxt">Bereit zum Flashen</span></span>
+              <button type="button" class="flash-demo-btn" id="btnFlashDemo">▶ Demo</button>
+            </div>
+          </div>
+
           <esp-web-install-button id="installBtn" manifest="./manifest_de.json">
             <button slot="activate" class="btn-flash" id="tFlashBtn">CoreS3 verbinden &amp; flashen</button>
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.21.0.bin" download="fieldbuddy-cores3-ota-v2.21.0.bin">
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.24.0.bin" download="fieldbuddy-cores3-ota-v2.24.0.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1049,6 +1109,13 @@
         precfgPrivacy: "🔒 Alles bleibt lokal in deinem Browser – keine Daten werden an einen Server übertragen.",
         cfgAddedSta: "WLAN",
         cfgAddedAp: "Hotspot",
+        flashReady: "Bereit zum Flashen",
+        flashConnecting: "Verbinde mit CoreS3...",
+        flashWriting: "Flashe Firmware",
+        flashDone: "Geflasht! Neustart...",
+        flashError: "Flash-Fehler",
+        flashDemo: "▶ Demo",
+        flashDemoStop: "■ Stopp",
         flashBtn: "CoreS3 verbinden & flashen",
         otaLink: "↓ Datei für kabelloses Update (Web-OTA)",
         unsupported: "Für Web-Flashing bitte Google Chrome oder Microsoft Edge am PC nutzen.",
@@ -1067,6 +1134,10 @@
           wxWind: "Wind", wxGust: "Böen", wxRain: "Regen", wxLoc: "Flugwiese Nord", wxAge: "Gerade eben",
           wifiTitle: "WI-FI", wifiOff: "AUS", wifiAp: "HOTSPOT", wifiSta: "WLAN",
           wifiOffTxt: "Wi-Fi aus (spart Akku)", wifiApTxt: "Hotspot aktiv · 192.168.4.1", wifiStaTxt: "Verbunden · fieldbuddy.local",
+          diagTitle: "QUAD-DIAGNOSE", diagPreflight: "AMPEL", diagRc: "RC & MODI", diagImu: "GYRO/LAGE",
+          diagAcc: "ACC KAL.", diagProf: "PROFILE", diagUart: "UART/INFO",
+          diagOk: "PRE-FLIGHT OK", diagBlocked: "ARMING BLOCKIERT", diagTapSim: "Antippen = Status testen",
+          diagGyroOk: "GYRO RUHIG (OK)", diagAccCalib: "Kalibriere ACC...", diagAccDone: "ACC kalibriert!",
           otgOn: "AN", otgOff: "AUS"
         },
         steps: [
@@ -1074,7 +1145,7 @@
             tab: "1. Hauptmenü",
             screenName: "Hauptmenü",
             title: "Alles sauber sortiert – direkt beim Start",
-            body: "FieldBuddy startet direkt im Hauptmenü. Von hier aus springst du mit einem Tipp in die Bridge, die Blackbox-Sicherung, das Flugwetter, deine MicroSD-Verwaltung (inkl. FAT32-Formatierung direkt am Gerät), die Telemetrie-Auswahl und die Systemeinstellungen.",
+            body: "FieldBuddy startet direkt im Hauptmenü. Von hier aus springst du mit einem Tipp in die Bridge, die Blackbox-Sicherung, das Flugwetter, das GPS-Vorwärmen, direkt ins Wi-Fi-Menü oder in die Systemeinstellungen (mit Display & Idle, Telemetrie und SD-Karte).",
             tipTitle: "Tipp für unterwegs",
             tip: "Klicke links einfach direkt auf eine der Kacheln im Display, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
           },
@@ -1084,18 +1155,26 @@
             title: "Drohne anstecken – kabellos in Betaflight",
             body: "Sobald du deinen Quad per USB-C ansteckst und die Bridge öffnest, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Vom Smartphone aus verbindest du dich per Bluetooth einfach mit „FieldBuddy“ – ganz ohne Kabelsalat am Handy.",
             tipTitle: "Direkt ausprobieren (links im Display)",
-            tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „GPS“ fürs Vorwärmen oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
+            tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „QUAD DIAGNOSE“ für den Vorflug-Check oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
           },
           {
-            tab: "3. GPS Warm-Up",
+            tab: "3. Quad-Diagnose",
+            screenName: "Quad-Diagnose",
+            title: "Pre-Flight-Check & Crash-Diagnose – 100 % Props-On-sicher",
+            body: "Direkt aus der Bridge öffnest du die 6 Diagnose-Werkzeuge – komplett ohne Motoren zu drehen: Pre-Flight-Ampel mit Arming-Blockern im Klartext (inkl. VTX Pit-Mode), Live RC-Sticks & Modi, Künstlicher Horizont & Gyro-Ruhetest nach einem Crash, 1-Tap ACC-Kalibrierung, PID-/Rate-Profil-Umschalter ohne Neustart sowie die UART- & Setup-Übersicht.",
+            tipTitle: "Alle 6 Kacheln direkt testbar",
+            tip: "Klicke links einfach auf eine der 6 Diagnose-Kacheln (z. B. AMPEL, RC & MODI, GYRO/LAGE oder PROFILE), um die jeweiligen Live-Ansichten auf dem CoreS3 auszuprobieren."
+          },
+          {
+            tab: "4. GPS Warm-Up",
             screenName: "GPS Warm-Up",
             title: "Satelliten sammeln, bevor der Flugakku leidet",
-            body: "Wer kennt es nicht: Der LiPo hängt schon dran, der VTX wird warm und das GPS sucht noch. Mit FieldBuddy wärmst du das GPS entspannt vor – er zeigt dir live aktuelle und maximal gefundene Satelliten, HDOP, Pakete und die FC-Temperatur an.",
+            body: "Wer kennt es nicht: Der LiPo hängt schon dran, der VTX wird warm und das GPS sucht noch. Mit FieldBuddy wärmst du das GPS entspannt vor – er zeigt dir live aktuelle und maximal gefundene Satelliten, HDOP, Pakete und die FC-Temperatur an (und im Webinterface sogar jeden einzelnen Satelliten wie in Betaflight).",
             tipTitle: "Läuft einfach weiter",
-            tip: "Wenn du das Warm-Up startest und über „< ZUR.“ zurück in die Bridge gehst, läuft der Timer samt Satelliten-Anzeige im Hintergrund auf dem GPS-Button weiter."
+            tip: "Wenn du das Warm-Up startest und über „< ZUR.“ ins Hauptmenü zurückgehst, läuft der Timer samt Satelliten-Anzeige im Hintergrund auf der GPS-Kachel weiter."
           },
           {
-            tab: "4. Flugwetter",
+            tab: "5. Flugwetter",
             screenName: "Flugwetter",
             title: "Kurz checken, ob sich der Weg zum Spot lohnt",
             body: "Im Hauptmenü findest du das Flugwetter. Ist FieldBuddy in einem WLAN mit Internet, holt er sich alle 20 Minuten die aktuellen Werte von Open-Meteo – Temperatur, Wind, Böen und Regenwahrscheinlichkeit – und sagt dir mit FLUG OK, WINDIG oder WARNUNG direkt, wie es fürs Fliegen aussieht. Dazu gibt’s eine kleine Vorschau für die nächsten Stunden.",
@@ -1103,7 +1182,7 @@
             tip: "Den Ort legst du im Webinterface fest: Stadt oder PLZ suchen, Koordinaten eintragen oder mit einem Klick die GPS-Position deines Quads übernehmen. Klick links ruhig mehrmals auf „AKTUALISIEREN“, um verschiedene Wetterlagen durchzuspielen."
           },
           {
-            tab: "5. Blackbox → SD",
+            tab: "6. Blackbox → SD",
             screenName: "Blackbox",
             title: "Blackbox-Logs sichern für Autotune & PID-Tuning",
             body: "Nach einem Testflug ziehst du deine Blackbox-Daten mit einem Tipp direkt aus dem Flight Controller auf die MicroSD-Karte. Bestehende Logs werden dabei nie überschrieben (BF_0001.BBL, BF_0002.BBL …), und die FC-Temperatur bleibt die ganze Zeit gut sichtbar.",
@@ -1111,7 +1190,7 @@
             tip: "Über das Webinterface überträgst du die .BBL-Dateien anschließend ganz ohne Kabel aufs Handy, Tablet oder den PC – super praktisch für Betaflight Autotune oder eigenes Rate- und PID-Tuning. Probier links mal „AUF SD LADEN“ aus!"
           },
           {
-            tab: "6. WLAN & Web-UI",
+            tab: "7. WLAN & Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot auf dem Feld, Heim-WLAN in der Werkstatt",
             body: "Wenn du deine Blackbox-Dateien herunterladen, Einstellungen bequem am großen Bildschirm ändern oder ein Firmware-Update einspielen willst, schaltest du einfach Wi-Fi ein – ohne Neustart. Unterwegs spannt FieldBuddy seinen eigenen Hotspot auf, zu Hause wählt er sich direkt in dein bestehendes WLAN ein.",
@@ -1119,12 +1198,12 @@
             tip: "Das Webinterface passt sich automatisch an PC-Browser und Smartphone an und spiegelt alles, was du auch am Touchscreen steuern kannst – klick links gern mal zwischen AUS, HOTSPOT und WLAN hin und her."
           },
           {
-            tab: "7. Idle-Modus",
+            tab: "8. Idle-Modus",
             screenName: "Idle-Modus",
             title: "Kleiner Tisch-Buddy mit eigenem Kopf",
             body: "Liegt FieldBuddy gerade einfach nur auf dem Tisch, schaltet er auf sein lebendiges Gesicht um. Du siehst sofort an den Augen, wie es ihm geht: entspannt eisblau bei vollem Akku, fröhlich grün beim Laden, nachdenklich am Flight Controller – und wenn es mal eng wird, gelb bis ängstlich rot. Auch das Wetter spiegelt sich wider: Bei Sonne setzt er seine Sonnenbrille auf, bei Regen, Schnee oder Wind ziehen Tropfen, Flocken oder Windstreifen vorbei.",
-            tipTitle: "7 Designs, Farben & 3-Min-Schlummermodus",
-            tip: "Unter „System → Display & Idle“ (und noch ausführlicher im Webinterface inkl. Vollbild-Emotionen) wählst du aus 7 Augendesigns und 6 Farben. Hängt weder Drohne noch Bluetooth oder WLAN dran, legt er sich nach 3 Minuten in den sparsamen Schlummermodus (80 MHz) und wacht beim ersten Antippen sofort wieder auf."
+            tipTitle: "7 Designs, Flash-Augen & 3-Min-Schlummermodus",
+            tip: "Unter „System → Display & Idle“ (und noch ausführlicher im Webinterface inkl. Vollbild-Emotionen) wählst du aus 7 Augendesigns und 6 Farben. Selbst beim Firmware-Flashen verfolgen die Augen neugierig den Ladebalken und jubeln bei 100 %!"
           }
         ]
       },
@@ -1164,6 +1243,13 @@
         precfgPrivacy: "🔒 Stays 100% local in your browser — nothing is ever sent to any server.",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "Hotspot",
+        flashReady: "Ready to flash",
+        flashConnecting: "Connecting to CoreS3...",
+        flashWriting: "Flashing firmware",
+        flashDone: "Flashed! Rebooting...",
+        flashError: "Flash error",
+        flashDemo: "▶ Demo",
+        flashDemoStop: "■ Stop",
         flashBtn: "Connect & Flash CoreS3",
         otaLink: "↓ Download wireless update file (Web-OTA)",
         unsupported: "Please use Google Chrome or Microsoft Edge on a desktop PC.",
@@ -1182,6 +1268,10 @@
           wxWind: "Wind", wxGust: "Gusts", wxRain: "Rain", wxLoc: "North Field", wxAge: "Just now",
           wifiTitle: "WI-FI", wifiOff: "OFF", wifiAp: "HOTSPOT", wifiSta: "WI-FI",
           wifiOffTxt: "Wi-Fi off (saves battery)", wifiApTxt: "Hotspot active · 192.168.4.1", wifiStaTxt: "Connected · fieldbuddy.local",
+          diagTitle: "QUAD DIAGNOSE", diagPreflight: "PRE-FLIGHT", diagRc: "RC & MODES", diagImu: "GYRO/LEVEL",
+          diagAcc: "ACC CAL.", diagProf: "PROFILES", diagUart: "UART/INFO",
+          diagOk: "PRE-FLIGHT OK", diagBlocked: "ARMING BLOCKED", diagTapSim: "Tap to toggle demo state",
+          diagGyroOk: "GYRO CALM (OK)", diagAccCalib: "Calibrating ACC...", diagAccDone: "ACC calibrated!",
           otgOn: "ON", otgOff: "OFF"
         },
         steps: [
@@ -1189,7 +1279,7 @@
             tab: "1. Main Menu",
             screenName: "Main Menu",
             title: "Everything neatly organized right at startup",
-            body: "FieldBuddy boots straight into the Main Menu. From here you are one tap away from Bridge, Blackbox backup, flight weather, MicroSD management (including on-device FAT32 formatting), telemetry toggles, and system settings.",
+            body: "FieldBuddy boots straight into the Main Menu. From here you are one tap away from Bridge, Blackbox backup, flight weather, GPS warm-up, Wi-Fi, and System settings (with Display & Idle, Telemetry, and MicroSD).",
             tipTitle: "Interactive preview",
             tip: "Click any of the six tiles on the simulated CoreS3 screen to jump straight to that feature – just like on the real hardware."
           },
@@ -1199,18 +1289,26 @@
             title: "Plug in your quad – open Betaflight wirelessly",
             body: "Plug your quad in via USB-C and open Bridge to see Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. On your phone, simply connect over Bluetooth to “FieldBuddy” – no dangling OTG cables.",
             tipTitle: "Try clicking the screen on the left",
-            tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “GPS” to warm up satellites, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
+            tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “QUAD DIAGNOSE” for your pre-flight checks, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
           },
           {
-            tab: "3. GPS Warm-Up",
+            tab: "3. Quad Diagnose",
+            screenName: "Quad Diagnose",
+            title: "Pre-flight check & crash diagnosis – 100% props-on safe",
+            body: "Open 6 dedicated diagnostic tools straight from Bridge without ever spinning a motor: Pre-Flight traffic light with plain-text arming blockers (including VTX Pit-Mode), live RC sticks & Betaflight modes, live artificial horizon & post-crash gyro noise check, 1-tap Acc calibration, reboot-free PID/Rate profile switching, and a full UART & setup overview.",
+            tipTitle: "Try all 6 tiles on the left",
+            tip: "Click any tile inside the simulated CoreS3 screen (e.g. PRE-FLIGHT, RC & MODES, GYRO/LEVEL, or PROFILES) to explore the live views."
+          },
+          {
+            tab: "4. GPS Warm-Up",
             screenName: "GPS Warm-Up",
             title: "Lock satellites before your flight pack heats up",
-            body: "No more sitting on a fresh LiPo while your VTX cooks waiting for a GPS lock. Warm up your GPS comfortably while watching live and peak satellite counts, HDOP, packet rate, and FC temperature.",
+            body: "No more sitting on a fresh LiPo while your VTX cooks waiting for a GPS lock. Warm up your GPS comfortably while watching live and peak satellite counts, HDOP, packet rate, and FC temperature (plus a full Betaflight-style satellite breakdown in the Web UI).",
             tipTitle: "Keeps running in the background",
-            tip: "Start the warm-up and head back to Bridge with “< BACK” – the timer and live satellite count stay active right on the bottom GPS button."
+            tip: "Start the warm-up and head back to the Main Menu with “< BACK” – the timer and live satellite count stay active right on the GPS tile."
           },
           {
-            tab: "4. Flight Weather",
+            tab: "5. Flight Weather",
             screenName: "Weather",
             title: "A quick check before you drive to the spot",
             body: "The main menu has a flight weather screen. When FieldBuddy is on a Wi-Fi network with internet, it pulls fresh Open-Meteo data every 20 minutes – temperature, wind, gusts, and rain probability – and sums it up as FLY OK, WINDY, or WARNING, plus a short forecast for the next few hours.",
@@ -1218,7 +1316,7 @@
             tip: "Set your spot in the web interface: search a city or ZIP code, type in coordinates, or copy your quad's GPS position with one click. Tap “REFRESH” on the left a few times to cycle through different weather situations."
           },
           {
-            tab: "5. Blackbox → SD",
+            tab: "6. Blackbox → SD",
             screenName: "Blackbox",
             title: "Grab Blackbox logs for Autotune & PID tuning",
             body: "After a test pack, pull Blackbox logs straight from your FC onto the MicroSD card with one tap. Previous files are never overwritten (BF_0001.BBL, BF_0002.BBL…), and live FC temperature stays visible the whole time.",
@@ -1226,7 +1324,7 @@
             tip: "Open the web interface afterwards to download the .BBL files wirelessly to your phone or PC for Betaflight Autotune or custom rate & PID tuning. Try clicking “SAVE TO SD” on the left!"
           },
           {
-            tab: "6. Wi-Fi & Web-UI",
+            tab: "7. Wi-Fi & Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot in the field, home Wi-Fi on the bench",
             body: "Need to grab logs, tweak settings on a bigger screen, or flash a wireless update? Turn on Wi-Fi without rebooting. In the field FieldBuddy creates its own hotspot; at home it joins your existing Wi-Fi network.",
@@ -1234,12 +1332,12 @@
             tip: "The web UI automatically adapts to desktop browsers and smartphones and mirrors every touchscreen control. Try switching between OFF, HOTSPOT, and WI-FI on the left."
           },
           {
-            tab: "7. Idle Mode",
+            tab: "8. Idle Mode",
             screenName: "Idle Mode",
             title: "A desk companion with personality",
             body: "When idle on your bench, FieldBuddy switches to its expressive eyes. One glance tells you its state: relaxed ice-blue when charged, happy green while charging, thoughtful when hooked to an FC, and yellow to nervous red when battery gets low. It reflects the weather too: sunglasses on sunny days, drifting raindrops, snowflakes, or wind streaks otherwise.",
-            tipTitle: "7 eye designs, colors & 3-min snooze",
-            tip: "Pick from 7 eye designs and 6 base colors under “System → Display & Idle” (or trigger fullscreen emotions in the Web UI). If no FC, Bluetooth client, or Wi-Fi is active for 3 minutes, it dims into a calm snooze mode (80 MHz, low-power BLE) and wakes instantly on tap."
+            tipTitle: "7 eye designs, flash eyes & 3-min snooze",
+            tip: "Pick from 7 eye designs and 6 base colors under “System → Display & Idle” (or trigger fullscreen emotions in the Web UI). Even during firmware flashing, the eyes curiously track the progress bar and celebrate with green sparkles at 100%!"
           }
         ]
       },
@@ -1279,6 +1377,13 @@
         precfgPrivacy: "🔒 Todo se procesa localmente en tu navegador — nada se envía a servidores.",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "Hotspot",
+        flashReady: "Listo para flashear",
+        flashConnecting: "Conectando con CoreS3...",
+        flashWriting: "Flasheando firmware",
+        flashDone: "¡Listo! Reiniciando...",
+        flashError: "Error de flash",
+        flashDemo: "▶ Demo",
+        flashDemoStop: "■ Parar",
         flashBtn: "Conectar y flashear CoreS3",
         otaLink: "↓ Archivo para actualización inalámbrica (Web-OTA)",
         unsupported: "Usa Google Chrome o Microsoft Edge en un ordenador.",
@@ -1297,6 +1402,10 @@
           wxWind: "Viento", wxGust: "Rachas", wxRain: "Lluvia", wxLoc: "Campo Norte", wxAge: "Ahora",
           wifiTitle: "WI-FI", wifiOff: "NO", wifiAp: "HOTSPOT", wifiSta: "RED",
           wifiOffTxt: "Wi-Fi apagado (ahorra batería)", wifiApTxt: "Hotspot activo · 192.168.4.1", wifiStaTxt: "Conectado · fieldbuddy.local",
+          diagTitle: "DIAGNÓSTICO", diagPreflight: "SEMÁFORO", diagRc: "RC Y MODOS", diagImu: "GIRO/NIVEL",
+          diagAcc: "CAL. ACC", diagProf: "PERFILES", diagUart: "UART/INFO",
+          diagOk: "PRE-FLIGHT OK", diagBlocked: "ARMADO BLOQUEADO", diagTapSim: "Toca para probar estado",
+          diagGyroOk: "GIRO ESTABLE (OK)", diagAccCalib: "Calibrando ACC...", diagAccDone: "¡ACC calibrado!",
           otgOn: "SÍ", otgOff: "NO"
         },
         steps: [
@@ -1304,7 +1413,7 @@
             tab: "1. Menú",
             screenName: "Menú Principal",
             title: "Todo ordenado nada más encender",
-            body: "FieldBuddy arranca directamente en el Menú Principal. Desde aquí accedes con un toque a Bridge, Blackbox, el clima de vuelo, gestión de la tarjeta MicroSD (con formateo FAT32 integrado), telemetría y ajustes del sistema.",
+            body: "FieldBuddy arranca directamente en el Menú Principal. Desde aquí accedes con un toque a Bridge, Blackbox, el clima de vuelo, GPS Warm-Up, Wi-Fi y ajustes del sistema (con Pantalla & Idle, Telemetría y SD).",
             tipTitle: "Haz clic en las tarjetas",
             tip: "Toca cualquier tarjeta en la pantalla simulada de la izquierda para saltar directamente a esa sección."
           },
@@ -1314,18 +1423,26 @@
             title: "Conecta el dron y abre Betaflight sin cables",
             body: "Al enchufar el dron por USB-C y abrir Bridge verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Desde el móvil te conectas por Bluetooth a «FieldBuddy».",
             tipTitle: "Pruébalo en la pantalla de la izquierda",
-            tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «GPS» para calentar satélites y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
+            tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «QUAD DIAGNOSE» para el chequeo previo al vuelo y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
           },
           {
-            tab: "3. GPS Warm-Up",
+            tab: "3. Diagnóstico",
+            screenName: "Diagnóstico",
+            title: "Chequeo previo al vuelo y tras golpes – 100 % seguro con hélices",
+            body: "Desde Bridge abres 6 herramientas de diagnóstico sin girar motores: semáforo Pre-Flight con bloqueos de armado en texto claro (incl. VTX Pit-Mode), canales RC y modos en vivo, horizonte artificial y ruido del giroscopio tras un golpe, calibración ACC en 1 toque, cambio de perfiles PID/Rate sin reiniciar y resumen de UARTs.",
+            tipTitle: "Prueba las 6 tarjetas",
+            tip: "Pulsa cualquiera de las 6 tarjetas en la pantalla izquierda (SEMÁFORO, RC Y MODOS, GIRO/NIVEL, PERFILES…) para ver las vistas interactivas."
+          },
+          {
+            tab: "4. GPS Warm-Up",
             screenName: "GPS Warm-Up",
             title: "Consigue satélites sin calentar el dron",
-            body: "Calienta el GPS con calma antes de conectar tu batería de vuelo. Verás satélites actuales y máximos detectados, HDOP, paquetes y temperatura del FC en tiempo real.",
+            body: "Calienta el GPS con calma antes de conectar tu batería de vuelo. Verás satélites actuales y máximos detectados, HDOP, paquetes y temperatura del FC en tiempo real (y en la Web UI el desglose completo por satélite).",
             tipTitle: "Sigue en segundo plano",
-            tip: "Si inicias el Warm-Up y vuelves a Bridge con «< ATRÁS», el temporizador y el contador de satélites siguen activos en el botón inferior."
+            tip: "Si inicias el Warm-Up y vuelves al Menú Principal con «< ATRÁS», el temporizador y el contador de satélites siguen activos en la tarjeta GPS."
           },
           {
-            tab: "4. Clima de vuelo",
+            tab: "5. Clima de vuelo",
             screenName: "Clima",
             title: "Comprueba si merece la pena ir al spot",
             body: "En el menú principal tienes el clima de vuelo. Si FieldBuddy está en un Wi-Fi con Internet, consulta Open-Meteo cada 20 minutos – temperatura, viento, rachas y probabilidad de lluvia – y lo resume como APTO, VIENTO o AVISO, con una pequeña previsión de las próximas horas.",
@@ -1333,7 +1450,7 @@
             tip: "Fija tu spot en la interfaz web: busca una ciudad o código postal, escribe coordenadas o copia la posición GPS de tu dron con un clic. Pulsa varias veces «ACTUALIZAR» a la izquierda para ver distintas situaciones."
           },
           {
-            tab: "5. Blackbox → SD",
+            tab: "6. Blackbox → SD",
             screenName: "Blackbox",
             title: "Guarda tus logs para Autotune y ajuste PID",
             body: "Tras el vuelo, descarga el flash Blackbox del FC directamente a la MicroSD con un toque. Nunca sobrescribe vuelos anteriores y mantiene visible la temperatura del FC.",
@@ -1341,7 +1458,7 @@
             tip: "Luego entra en la interfaz web para pasar los .BBL a tu móvil o PC sin cables y analizarlos para Betaflight Autotune o ajustar tus rates y PID. ¡Prueba «GUARDAR SD» a la izquierda!"
           },
           {
-            tab: "6. Wi-Fi y Web-UI",
+            tab: "7. Wi-Fi y Web-UI",
             screenName: "Wi-Fi Web-UI",
             title: "Hotspot en el campo, tu Wi-Fi en casa",
             body: "Activa el Wi-Fi sin reiniciar cuando necesites descargar logs o actualizar el firmware: crea su propio punto de acceso en el campo o se conecta al router de tu casa.",
@@ -1349,12 +1466,12 @@
             tip: "La interfaz web se adapta tanto al navegador del PC como al teléfono. Prueba a cambiar entre NO, HOTSPOT y RED en la pantalla simulada."
           },
           {
-            tab: "7. Modo Idle",
+            tab: "8. Modo Idle",
             screenName: "Modo Idle",
             title: "Un compañero con personalidad propia",
             body: "Cuando descansa en la mesa, FieldBuddy muestra sus ojos animados según su estado: azul hielo si está listo, verde feliz cargando, pensativo al conectar un FC y amarillo o rojo si queda poca batería. También refleja el tiempo: gafas de sol cuando hace sol, y gotas, copos o ráfagas de viento cuando no.",
-            tipTitle: "7 diseños, colores y reposo a los 3 minutos",
-            tip: "Elige entre 7 diseños de ojos y 6 colores en «Sistema → Pantalla & Idle» (o lanza emociones a pantalla completa en la Web UI). Sin dron, Bluetooth ni Wi-Fi activos, pasa al modo reposo tenue (80 MHz) a los 3 minutos y despierta al instante al tocarlo."
+            tipTitle: "7 diseños, ojos de flash y reposo a los 3 minutos",
+            tip: "Elige entre 7 diseños de ojos y 6 colores en «Sistema → Pantalla & Idle» (o lanza emociones a pantalla completa en la Web UI). Incluso al flashear firmware, los ojos siguen la barra de progreso y celebran al llegar al 100 %."
           }
         ]
       },
@@ -1394,6 +1511,13 @@
         precfgPrivacy: "🔒 全程在本地浏览器中生成固件配置，不会上传任何密码到服务器。",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "热点",
+        flashReady: "准备就绪",
+        flashConnecting: "正在连接 CoreS3...",
+        flashWriting: "正在刷写固件",
+        flashDone: "刷写完成！正在重启...",
+        flashError: "刷写失败",
+        flashDemo: "▶ 动画预览",
+        flashDemoStop: "■ 停止",
         flashBtn: "连接并刷写 CoreS3",
         otaLink: "↓ 下载无线升级包 (Web-OTA)",
         unsupported: "请在电脑上使用 Google Chrome 或 Microsoft Edge 浏览器。",
@@ -1412,6 +1536,10 @@
           wxWind: "风速", wxGust: "阵风", wxRain: "降水", wxLoc: "北郊飞场", wxAge: "刚刚",
           wifiTitle: "WI-FI", wifiOff: "关", wifiAp: "热点", wifiSta: "Wi-Fi",
           wifiOffTxt: "Wi-Fi 已关闭 (省电)", wifiApTxt: "热点已开启 · 192.168.4.1", wifiStaTxt: "已连接 · fieldbuddy.local",
+          diagTitle: "穿越机诊断", diagPreflight: "起飞检查", diagRc: "通道/模式", diagImu: "陀螺/姿态",
+          diagAcc: "校准ACC", diagProf: "配置切换", diagUart: "串口/概览",
+          diagOk: "起飞就绪 OK", diagBlocked: "解锁受阻", diagTapSim: "点击切换演示状态",
+          diagGyroOk: "陀螺静止正常", diagAccCalib: "正在校准 ACC...", diagAccDone: "ACC 校准完成!",
           otgOn: "开", otgOff: "关"
         },
         steps: [
@@ -1419,7 +1547,7 @@
             tab: "1. 主菜单",
             screenName: "主菜单",
             title: "开机直达主菜单，常用工具一目了然",
-            body: "FieldBuddy 开机后直接进入主菜单。一键即可进入无线桥接、黑匣子导出、飞行天气、MicroSD 卡管理（支持本机直接格式化 FAT32）、遥测显示开关和系统设置。",
+            body: "FieldBuddy 开机后直接进入主菜单。一键即可进入无线桥接、黑匣子导出、飞行天气、GPS 预热、Wi-Fi 与系统设置（含显示与待机、遥测开关与 MicroSD 管理）。",
             tipTitle: "点击屏幕磁贴",
             tip: "你可以直接点击左侧模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
           },
@@ -1429,18 +1557,26 @@
             title: "插上飞机，手机蓝牙直连 Betaflight",
             body: "用 USB-C 连上飞控并进入无线桥接后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。打开手机 Betaflight App 搜索并连接蓝牙 “FieldBuddy”，彻底告别拖着线调参。",
             tipTitle: "直接点击左侧屏幕试试",
-            tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“GPS”预热搜星，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
+            tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“QUAD DIAGNOSE”进入起飞前诊断，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
           },
           {
-            tab: "3. GPS 预热",
+            tab: "3. 穿越机诊断",
+            screenName: "穿越机诊断",
+            title: "带桨安全诊断——起飞前与炸机后一键体检",
+            body: "在无线桥接底部即可进入 6 项不转电机的安全诊断工具：起飞红绿灯与明文解锁阻断原因（含图传 Pit-Mode 提醒）、实时遥控通道与模式、人工地平线与炸机后陀螺静止噪声检测、一键加速度计校准、免重启切换 PID/Rate 配置，以及完整串口与协议概览。",
+            tipTitle: "6 个磁贴均可点击体验",
+            tip: "点击左侧模拟屏幕中的任意诊断磁贴（起飞检查、通道/模式、陀螺/姿态、配置切换等）即可预览实时界面。"
+          },
+          {
+            tab: "4. GPS 预热",
             screenName: "GPS 预热",
             title: "起飞前轻松搜星，不白烧图传和电池",
-            body: "不用再插着动力电池干等搜星，让图传发烫。在这里可以实时看到当前卫星数、曾搜到的最高卫星数、HDOP、数据包以及飞控温度。",
+            body: "不用再插着动力电池干等搜星，让图传发烫。在这里可以实时看到当前卫星数、曾搜到的最高卫星数、HDOP、数据包以及飞控温度（网页端还可查看类似 Betaflight 的逐颗卫星信号柱状图）。",
             tipTitle: "后台持续运行",
-            tip: "开始预热后点击“< 返回”回到主界面，计时器和卫星数量会继续在底部的 GPS 按钮上实时刷新。"
+            tip: "开始预热后点击“< 返回”回到主菜单，计时器和卫星数量会继续在 GPS 磁贴上实时刷新。"
           },
           {
-            tab: "4. 飞行天气",
+            tab: "5. 飞行天气",
             screenName: "飞行天气",
             title: "出发前先看看飞场天气",
             body: "主菜单中新增了飞行天气。FieldBuddy 连入可上网的 Wi-Fi 后，每 20 分钟从 Open-Meteo 获取气温、风速、阵风和降水概率，并直接给出“适飞”、“有风”或“警示”的评估，还附带未来几小时的简要预报。",
@@ -1448,7 +1584,7 @@
             tip: "在网页端设置飞场位置：搜索城市或邮编、手动填写经纬度，或一键使用飞机 GPS 的当前位置。多点几次左侧“刷新天气”可以体验不同的天气情况。"
           },
           {
-            tab: "5. 黑匣子备份",
+            tab: "6. 黑匣子备份",
             screenName: "黑匣子",
             title: "一键存日志，轻松做 Autotune 与 PID 精调",
             body: "飞完一轮后，一键把飞控里的黑匣子闪存保存到 MicroSD 卡上。每次自动递增编号永不覆盖旧记录，下载过程中还能随时盯着飞控温度。",
@@ -1456,7 +1592,7 @@
             tip: "随后打开网页端即可把 .BBL 日志无线下载到手机或电脑，用来做 Betaflight Autotune 或手调 Rate/PID 非常顺手。点一下左侧“保存到SD卡”试试看！"
           },
           {
-            tab: "6. Wi-Fi 网页端",
+            tab: "7. Wi-Fi 网页端",
             screenName: "Wi-Fi 网页",
             title: "户外自建热点，在家连入现有 Wi-Fi",
             body: "想传黑匣子文件、在大屏上改设置或无线更新固件时，随时开启 Wi-Fi（无需重启）。户外可自建热点，在家则直接连入现有路由器。",
@@ -1464,12 +1600,12 @@
             tip: "网页端自动适配电脑浏览器与手机屏幕，几乎涵盖所有触屏功能。点击左侧按钮可切换关闭、热点与 Wi-Fi 状态。"
           },
           {
-            tab: "7. 待机模式",
+            tab: "8. 待机模式",
             screenName: "待机模式",
             title: "有表情、懂省电的桌面小搭档",
             body: "闲置时 FieldBuddy 会切换到动态表情：电量充足是冰蓝色，充电时开心变绿，连上飞控会进入思考表情，低电量则会变黄变红提醒你充电。它还会反映天气：晴天戴上墨镜，下雨、下雪或大风时会有雨滴、雪花或风线飘过。",
-            tipTitle: "7 种眼睛样式、配色与 3 分钟休眠省电",
-            tip: "在“系统设置 → 显示与待机”中可切换 7 种眼睛样式和 6 种配色（网页端还能触发全屏表情）。没有连接飞控、蓝牙或 Wi-Fi 时，3 分钟后自动降频至 80 MHz 进入安心打盹模式，轻点屏幕瞬间唤醒。"
+            tipTitle: "7 种眼睛样式、刷机动画与 3 分钟休眠省电",
+            tip: "在“系统设置 → 显示与待机”中可切换 7 种眼睛样式和 6 种配色（网页端还能触发全屏表情）。刷写固件时眼睛还会好奇地跟着进度条移动，完成时绽放绿色星星庆祝！"
           }
         ]
       }
@@ -1477,9 +1613,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.21.0";
-    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.21.0.bin";
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.21.0.bin";
+    let loadedFwVersion = "2.24.0";
+    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.24.0.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.24.0.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -1630,7 +1766,12 @@
       bblDone: false,
       wifiMode: 2, // 0=OFF, 1=HOTSPOT, 2=STATION
       wxIdx: 0,
-      wxLoading: false
+      wxLoading: false,
+      diagView: "menu", // menu | preflight | rc | imu | prof | uart
+      diagWarn: false,
+      diagPidProf: 1,
+      diagRateProf: 1,
+      diagAccBannerUntil: 0
     };
 
     // Simulated weather situations for the tutorial (cycled via REFRESH)
@@ -1665,6 +1806,13 @@
       let thinkSide = 1;
       let lastT = performance.now();
       let nextGaze = lastT + 800, nextBlink = lastT + 1800;
+      let flashState = ""; // "" | "connecting" | "flashing" | "done" | "error"
+      let flashPct = -1;   // -1 = indeterminate wave, 0..100 = explicit %
+
+      function setFlashState(state, pct) {
+        flashState = state || "";
+        flashPct = (typeof pct === "number" && !Number.isNaN(pct)) ? Math.max(-1, Math.min(100, pct)) : -1;
+      }
 
       if (followMouse) {
         window.addEventListener("pointermove", (e) => {
@@ -1852,6 +2000,135 @@
         }
       }
 
+      function drawFlashAnim(ctx, now) {
+        const tSec = now * 0.001;
+        const lcx0 = 160 - 48, rcx0 = 160 + 48;
+
+        if (flashState === "error") {
+          const shX = Math.sin(tSec * 42) * 5.0;
+          const shY = Math.cos(tSec * 52) * 2.0;
+          const palErr = MODES[4];
+          drawEye(ctx, lcx0 + shX, 108 + shY, 76, 98, palErr, "scared", false);
+          drawEye(ctx, rcx0 + shX, 108 + shY, 76, 98, palErr, "scared", true);
+          ctx.fillStyle = "#EF4444";
+          ctx.font = "bold 16px system-ui, sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("FLASH ERROR", 160, 206);
+          return;
+        }
+
+        if (flashState === "done") {
+          const bounce = Math.sin(tSec * 9.0) * 6.0;
+          const palOk = MODES[2];
+          const oldMood = mood; mood = "happy";
+          drawEye(ctx, lcx0, 104 + bounce, 86, 110, palOk, "charging", false);
+          drawEye(ctx, rcx0, 104 + bounce, 86, 110, palOk, "charging", true);
+          mood = oldMood;
+
+          const spCols = ["#4ADE80", "#FEF08A", "#8CE8FF", "#FFFFFF"];
+          for (let i = 0; i < 8; i++) {
+            const ang = tSec * 2.4 + i * (Math.PI / 4);
+            const rad = 84 + Math.sin(tSec * 5 + i * 1.3) * 14;
+            const sx = 160 + Math.cos(ang) * (rad * 1.25);
+            const sy = 104 + Math.sin(ang) * (rad * 0.68);
+            const pulse = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 8 + i * 1.7));
+            const r = 3.5 + pulse * 4.5;
+            ctx.save();
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = spCols[i % spCols.length];
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.35, sy - r * 0.35);
+            ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.35, sy + r * 0.35);
+            ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.35, sy + r * 0.35);
+            ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.35, sy - r * 0.35);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = "#4ADE80";
+          ctx.font = "bold 16px system-ui, sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("FLASH OK!", 160, 206);
+          return;
+        }
+
+        if (flashState === "connecting") {
+          const scanX = Math.sin(tSec * 3.1) * 32;
+          const scanY = -6 + Math.cos(tSec * 4.2) * 5;
+          const palNorm = MODES[0];
+          const pan = scanX / 40;
+          drawEye(ctx, lcx0 + scanX, 106 + scanY, 78 * (1 - pan * 0.06), 104, palNorm, "normal", false);
+          drawEye(ctx, rcx0 + scanX, 106 + scanY, 78 * (1 + pan * 0.06), 104, palNorm, "normal", true);
+          for (let i = 0; i < 3; i++) {
+            const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 6.5 - i * 0.9));
+            ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#38BDF8";
+            ctx.beginPath(); ctx.arc(140 + i * 20, 198, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          return;
+        }
+
+        // 'flashing': falling cyan/purple data packets + curious eyes tracking progress bar
+        const sparkCols = ["#38BDF8", "#A78BFA", "#8CE8FF"];
+        for (let i = 0; i < 14; i++) {
+          const spd = 95 + (i % 4) * 32;
+          const sy = ((tSec * spd + i * 29) % 196) - 14;
+          const sx = 18 + ((i * 23 + 11) % 284);
+          const len = 8 + (i % 3) * 5;
+          ctx.fillStyle = sparkCols[i % sparkCols.length];
+          ctx.globalAlpha = 0.55;
+          rrPath(ctx, sx, sy, 3, len, 1.5); ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
+
+        const hasPct = flashPct >= 0;
+        const effPct = hasPct ? flashPct : ((Math.sin(tSec * 2.2) * 0.5 + 0.5) * 100);
+        const trackX = -32 + (effPct / 100) * 64;
+        const trackY = 12 + Math.sin(tSec * 5.2) * 3.5;
+        const cyc = now % 2900;
+        let fOpen = 1.0;
+        if (cyc < 70) fOpen = 1.0 - 0.9 * (cyc / 70);
+        else if (cyc < 110) fOpen = 0.1;
+        else if (cyc < 190) fOpen = 0.1 + 0.9 * ((cyc - 110) / 80);
+
+        const palNorm = MODES[0];
+        const pan = trackX / 42;
+        const lw = 76 * (1 - pan * 0.06);
+        const rw = 76 * (1 + pan * 0.06);
+        const lh = 96 * (1 - pan * 0.04 + (pan < -0.15 ? 0.07 : 0)) * fOpen;
+        const rh = 96 * (1 + pan * 0.04 + (pan > 0.15 ? 0.07 : 0)) * fOpen;
+        const oldMood = mood; mood = "curious";
+        drawEye(ctx, lcx0 + trackX, 96 + trackY, lw, lh, palNorm, "normal", false);
+        drawEye(ctx, rcx0 + trackX, 96 + trackY, rw, rh, palNorm, "normal", true);
+        mood = oldMood;
+
+        const bx = 36, by = 180, bw = 248, bh = 14;
+        ctx.fillStyle = "#0F172A";
+        rrPath(ctx, bx, by, bw, bh, 7); ctx.fill();
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5;
+        rrPath(ctx, bx, by, bw, bh, 7); ctx.stroke();
+
+        const grad = ctx.createLinearGradient(bx, by, bx + bw, by);
+        grad.addColorStop(0, "#38BDF8"); grad.addColorStop(1, "#A78BFA");
+        ctx.fillStyle = grad;
+        if (hasPct) {
+          const fw = Math.max(10, Math.round((bw - 4) * (flashPct / 100)));
+          rrPath(ctx, bx + 2, by + 2, fw, bh - 4, 5); ctx.fill();
+          ctx.fillStyle = "#E0F2FE";
+          ctx.beginPath(); ctx.arc(bx + 2 + fw - 3, by + bh / 2, 4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const segW = 72;
+          const pos = bx + 2 + ((bw - 4 - segW) * (effPct / 100));
+          rrPath(ctx, pos, by + 2, segW, bh - 4, 5); ctx.fill();
+          ctx.fillStyle = "#E0F2FE";
+          ctx.beginPath(); ctx.arc(pos + segW / 2, by + bh / 2, 4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = "#8CE8FF";
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(hasPct ? ("FLASHING · " + Math.round(flashPct) + "%") : "FLASHING...", 160, 214);
+      }
+
       function tick(now) {
         const canvas = document.getElementById(canvasId);
         if (canvas && canvas.offsetParent !== null) {
@@ -1865,7 +2142,9 @@
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, 320, 240);
 
-          if (key === "snooze") {
+          if (flashState) {
+            drawFlashAnim(ctx, now);
+          } else if (key === "snooze") {
             drawSnooze(ctx, now, pal);
           } else {
             if (!followMouse && now >= nextGaze) scheduleGaze(now, key);
@@ -1944,10 +2223,149 @@
       }
 
       requestAnimationFrame(tick);
-      return { setMode, cycle, getIndex: () => modeIdx, getMode: () => MODES[modeIdx] };
+      return { setMode, setFlashState, cycle, getIndex: () => modeIdx, getMode: () => MODES[modeIdx] };
     }
 
     const heroEyes = createEyesController("heroEyes", { followMouse: true });
+    const flashEyes = createEyesController("flashEyes", { followMouse: true });
+
+    let currentFlashVisual = "";
+    let currentFlashPct = -1;
+    let flashDemoTimer = null;
+    let flashResetTimer = null;
+
+    function updateFlashVisualUi() {
+      const t = I18N[currentLang] || I18N.de;
+      const pill = document.getElementById("flashMoodPill");
+      const txt = document.getElementById("flashMoodTxt");
+      const demoBtn = document.getElementById("btnFlashDemo");
+      if (demoBtn) {
+        demoBtn.textContent = flashDemoTimer ? t.flashDemoStop : t.flashDemo;
+        demoBtn.classList.toggle("running", !!flashDemoTimer);
+      }
+      if (!pill || !txt) return;
+      if (currentFlashVisual === "connecting") {
+        txt.textContent = t.flashConnecting;
+        pill.style.color = "#F59E0B";
+      } else if (currentFlashVisual === "flashing") {
+        txt.textContent = (currentFlashPct >= 0) ? `${t.flashWriting} (${Math.round(currentFlashPct)}%)` : `${t.flashWriting}...`;
+        pill.style.color = "#38BDF8";
+      } else if (currentFlashVisual === "done") {
+        txt.textContent = t.flashDone;
+        pill.style.color = "#22C55E";
+      } else if (currentFlashVisual === "error") {
+        txt.textContent = t.flashError;
+        pill.style.color = "#EF4444";
+      } else {
+        txt.textContent = t.flashReady;
+        pill.style.color = "#8CE8FF";
+      }
+    }
+
+    function setGlobalFlashVisual(state, pct) {
+      currentFlashVisual = state || "";
+      currentFlashPct = (typeof pct === "number") ? pct : -1;
+      flashEyes.setFlashState(currentFlashVisual, currentFlashPct);
+      heroEyes.setFlashState(currentFlashVisual, currentFlashPct);
+      updateFlashVisualUi();
+    }
+
+    function stopFlashDemo() {
+      if (flashDemoTimer) { clearInterval(flashDemoTimer); flashDemoTimer = null; }
+      if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
+      setGlobalFlashVisual("", -1);
+    }
+
+    document.getElementById("btnFlashDemo").addEventListener("click", () => {
+      if (flashDemoTimer) {
+        stopFlashDemo();
+        return;
+      }
+      if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
+      let phase = 0; // 0..6 = connecting, 7..56 = flashing 0..100%, 57.. = done
+      setGlobalFlashVisual("connecting", -1);
+      flashDemoTimer = setInterval(() => {
+        phase++;
+        if (phase < 8) {
+          setGlobalFlashVisual("connecting", -1);
+        } else if (phase <= 58) {
+          const pct = Math.min(100, (phase - 8) * 2);
+          setGlobalFlashVisual("flashing", pct);
+        } else {
+          clearInterval(flashDemoTimer);
+          flashDemoTimer = null;
+          setGlobalFlashVisual("done", 100);
+          flashResetTimer = setTimeout(() => {
+            flashResetTimer = null;
+            setGlobalFlashVisual("", -1);
+          }, 3200);
+        }
+      }, 95);
+    });
+
+    // Automatically animate Flash-Buddy eyes during real ESP Web Tools USB flashing
+    (function hookEspWebToolsLifecycle() {
+      const installBtn = document.getElementById("installBtn");
+      let dialogPoll = null;
+      let sawDone = false;
+
+      if (installBtn) {
+        installBtn.addEventListener("click", () => {
+          if (flashDemoTimer) stopFlashDemo();
+          sawDone = false;
+          setGlobalFlashVisual("connecting", -1);
+        });
+        installBtn.addEventListener("state-changed", (ev) => {
+          const st = (ev && ev.detail && ev.detail.state) ? String(ev.detail.state).toLowerCase() : "";
+          if (st.includes("install") || st.includes("eras") || st.includes("writ")) setGlobalFlashVisual("flashing", -1);
+          else if (st.includes("finish") || st.includes("done")) { sawDone = true; setGlobalFlashVisual("done", 100); }
+          else if (st.includes("error")) setGlobalFlashVisual("error", -1);
+        });
+      }
+
+      function inspectDialog(dlg) {
+        try {
+          const root = dlg.shadowRoot || dlg;
+          const text = (root.textContent || "").toLowerCase();
+          const mPct = text.match(/(\d{1,3})\s*%/);
+          const pct = mPct ? Math.min(100, parseInt(mPct[1], 10)) : -1;
+          if (text.includes("installation complete") || text.includes("installed!") || text.includes("erfolgreich")) {
+            sawDone = true;
+            setGlobalFlashVisual("done", 100);
+          } else if (text.includes("failed") || text.includes("error") || text.includes("fehler")) {
+            setGlobalFlashVisual("error", -1);
+          } else if (text.includes("installing") || text.includes("erasing") || text.includes("writing") || pct >= 0) {
+            setGlobalFlashVisual("flashing", pct);
+          } else if (text.includes("connecting") || text.includes("preparing")) {
+            setGlobalFlashVisual("connecting", -1);
+          }
+        } catch (_) {}
+      }
+
+      const mo = new MutationObserver(() => {
+        const dlg = document.querySelector("ewt-install-dialog");
+        if (dlg && !dialogPoll) {
+          if (flashDemoTimer) stopFlashDemo();
+          sawDone = false;
+          setGlobalFlashVisual("connecting", -1);
+          dialogPoll = setInterval(() => {
+            const liveDlg = document.querySelector("ewt-install-dialog");
+            if (!liveDlg) {
+              clearInterval(dialogPoll);
+              dialogPoll = null;
+              if (sawDone) {
+                flashResetTimer = setTimeout(() => { flashResetTimer = null; setGlobalFlashVisual("", -1); }, 3600);
+              } else {
+                setGlobalFlashVisual("", -1);
+              }
+              return;
+            }
+            inspectDialog(liveDlg);
+          }, 250);
+        }
+      });
+      mo.observe(document.body, { childList: true });
+    })();
 
     const tutEyes = createEyesController("tutEyesCanvas", {
       onMoodChange: (idx) => {
@@ -1988,7 +2406,7 @@
       const s = t.sim;
 
       if (currentStep === 0) {
-        // Main Menu 3x2 (Startup screen! Weather tile replaces GPS - GPS stays on Bridge)
+        // Main Menu 3x2 (Startup screen! Bridge, Blackbox, Weather, GPS, Wi-Fi, System)
         const wxNow = SIM_WX[simState.wxIdx];
         const wxTileCls = wxNow.rating === "good" ? "gn" : (wxNow.rating === "caution" ? "am" : "rd");
         const wxTileSub = wxNow.rating === "good" ? "OK" : (wxNow.rating === "caution" ? "!" : "!!");
@@ -1998,11 +2416,11 @@
             <div class="sim-body">
               <div class="sim-menu">
                 <button class="sim-tile cy" type="button" onclick="setStep(1)"><span class="mt">BRIDGE</span><span class="ms">Live Status</span></button>
-                <button class="sim-tile gn" type="button" onclick="setStep(4)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
-                <button class="sim-tile ${wxTileCls}" type="button" onclick="setStep(3)"><span class="mt">${s.wxTitle}</span><span class="ms">${wxNow.temp.split(".")[0]}°C ${wxTileSub}</span></button>
-                <button class="sim-tile am" type="button" onclick="setStep(4)"><span class="mt">SD-KARTE</span><span class="ms">FAT32 OK</span></button>
-                <button class="sim-tile pu" type="button" onclick="setStep(5)"><span class="mt">WI-FI</span><span class="ms">Web-UI</span></button>
-                <button class="sim-tile sl" type="button" onclick="setStep(6)"><span class="mt">BUDDY</span><span class="ms">Idle / Sleep</span></button>
+                <button class="sim-tile gn" type="button" onclick="setStep(5)"><span class="mt">BLACKBOX</span><span class="ms">FC → SD</span></button>
+                <button class="sim-tile ${wxTileCls}" type="button" onclick="setStep(4)"><span class="mt">${s.wxTitle}</span><span class="ms">${wxNow.temp.split(".")[0]}°C ${wxTileSub}</span></button>
+                <button class="sim-tile ice" type="button" onclick="setStep(3)"><span class="mt">GPS</span><span class="ms">${simState.gpsActive ? "9 SATS" : "Warm-Up"}</span></button>
+                <button class="sim-tile pu" type="button" onclick="setStep(6)"><span class="mt">WI-FI</span><span class="ms">${simState.wifiMode === 2 ? s.wifiSta : (simState.wifiMode === 1 ? s.wifiAp : s.wifiOff)}</span></button>
+                <button class="sim-tile sl" type="button" onclick="setStep(7)"><span class="mt">SYSTEM</span><span class="ms">Setup &amp; SD</span></button>
               </div>
             </div>
           </div>`;
@@ -2010,12 +2428,10 @@
         // Bridge Dashboard
         const bindCls = simState.elrsBinding ? "gn" : "pu";
         const bindMain = simState.elrsBinding ? "BINDING" : "BIND";
-        const gpsCls = simState.gpsActive ? "gn" : "ice";
-        const gpsTop = simState.gpsActive ? `GPS ${fmtMinSec(simState.gpsSec)}` : "GPS";
-        const gpsMain = simState.gpsActive ? "9 SATS!" : "Warm-Up";
         const otgCls = simState.otgOn ? "am" : "";
         const otgMain = simState.otgOn ? s.otgOn : s.otgOff;
         const showBanner = Date.now() < simState.elrsBannerUntil;
+        const diagBtnCls = simState.diagWarn ? "rd" : "gn";
 
         box.innerHTML = `
           <div class="sim-root">
@@ -2045,8 +2461,8 @@
                 <button class="sim-btn ${bindCls}" type="button" onclick="simTriggerBind()">
                   <span class="t">ELRS</span><span class="m">${bindMain}</span>
                 </button>
-                <button class="sim-btn ${gpsCls}" type="button" onclick="setStep(2)">
-                  <span class="t">${gpsTop}</span><span class="m">${gpsMain}</span>
+                <button class="sim-btn ${diagBtnCls}" type="button" onclick="simState.diagView='menu';setStep(2)">
+                  <span class="t">QUAD</span><span class="m">DIAGNOSE</span>
                 </button>
                 <button class="sim-btn ${otgCls}" type="button" onclick="simToggleOtg()">
                   <span class="t">5V OTG OUT</span><span class="m">${otgMain}</span>
@@ -2062,12 +2478,164 @@
               </div>` : ""}
           </div>`;
       } else if (currentStep === 2) {
+        // Quad-Diagnose (6-tile menu + interactive sub-screens!)
+        const dv = simState.diagView || "menu";
+        const showAccBanner = Date.now() < simState.diagAccBannerUntil;
+        if (dv === "menu") {
+          const pfCls = simState.diagWarn ? "rd" : "gn";
+          const pfSub = simState.diagWarn ? "RXLOSS!" : "OK";
+          box.innerHTML = `
+            <div class="sim-root">
+              ${simHeader(s.diagTitle, false, 1)}
+              <div class="sim-body">
+                <div class="sim-menu">
+                  <button class="sim-tile ${pfCls}" type="button" onclick="simSetDiag('preflight')"><span class="mt">${s.diagPreflight}</span><span class="ms">${pfSub}</span></button>
+                  <button class="sim-tile cy" type="button" onclick="simSetDiag('rc')"><span class="mt">${s.diagRc}</span><span class="ms">1500 · ANGLE</span></button>
+                  <button class="sim-tile pu" type="button" onclick="simSetDiag('imu')"><span class="mt">${s.diagImu}</span><span class="ms">0.4° · OK</span></button>
+                  <button class="sim-tile am" type="button" onclick="simTriggerAccCal()"><span class="mt">${s.diagAcc}</span><span class="ms">1-Tap</span></button>
+                  <button class="sim-tile ice" type="button" onclick="simSetDiag('prof')"><span class="mt">${s.diagProf}</span><span class="ms">PID ${simState.diagPidProf} · R${simState.diagRateProf}</span></button>
+                  <button class="sim-tile sl" type="button" onclick="simSetDiag('uart')"><span class="mt">${s.diagUart}</span><span class="ms">DSHOT600</span></button>
+                </div>
+              </div>
+              ${showAccBanner ? `
+                <div class="sim-banner" onclick="simState.diagAccBannerUntil=0;renderSim()">
+                  <div class="sim-banner-box">
+                    <strong>${s.diagAccDone}</strong>
+                    <span>MSP_ACC_CALIBRATION · OK</span>
+                  </div>
+                </div>` : ""}
+            </div>`;
+        } else if (dv === "preflight") {
+          const warn = simState.diagWarn;
+          box.innerHTML = `
+            <div class="sim-root">
+              <div class="sim-hdr">
+                <div class="sim-hdr-left">
+                  <button class="sim-nav-btn back" type="button" onclick="simSetDiag('menu')">${s.back}</button>
+                  <span class="sim-hdr-title">${s.diagPreflight}</span>
+                </div>
+                <div class="sim-hdr-right"><span class="sim-sd">SD</span></div>
+              </div>
+              <div class="sim-body">
+                <div class="sim-card ${warn ? "rd" : "gn"}" style="flex:1;cursor:pointer;justify-content:space-between;" onclick="simState.diagWarn=!simState.diagWarn;renderSim()">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="sim-pill ${warn ? "rd" : "gn"}">${warn ? s.diagBlocked : s.diagOk}</span>
+                    <span class="sim-sub-txt" style="color:#8CE8FF">${s.diagTapSim}</span>
+                  </div>
+                  <div class="sim-main-txt" style="color:${warn ? "#EF4444" : "#22C55E"};font-size:11px;">
+                    ${warn ? "Blocker: RXLOSS · VTX PIT-MODE" : "Sensors: GYRO + ACC + BARO + GPS"}
+                  </div>
+                  <div class="sim-strip" style="grid-template-columns:repeat(3,1fr);">
+                    <div class="sim-cell"><div class="lbl">LIPO</div><div class="val" style="color:#22C55E">4S 15.8V</div></div>
+                    <div class="sim-cell"><div class="lbl">VTX</div><div class="val" style="color:${warn ? "#EF4444" : "#38BDF8"}">${warn ? "PIT!" : "R1 200mW"}</div></div>
+                    <div class="sim-cell"><div class="lbl">BBL</div><div class="val" style="color:#22C55E">40%</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        } else if (dv === "rc") {
+          const chs = [["R", 50, "1500"], ["P", 52, "1508"], ["Y", 49, "1496"], ["T", 10, "1000"]];
+          box.innerHTML = `
+            <div class="sim-root">
+              <div class="sim-hdr">
+                <div class="sim-hdr-left">
+                  <button class="sim-nav-btn back" type="button" onclick="simSetDiag('menu')">${s.back}</button>
+                  <span class="sim-hdr-title">${s.diagRc}</span>
+                </div>
+                <div class="sim-hdr-right"><span class="sim-pill gn" style="margin:0;padding:1px 5px">ANGLE</span></div>
+              </div>
+              <div class="sim-body">
+                <div class="sim-card cy" style="flex:1;justify-content:space-around;">
+                  ${chs.map(c => `
+                    <div style="display:grid;grid-template-columns:16px 1fr 34px;gap:6px;align-items:center;">
+                      <span style="font-weight:800;color:#8CE8FF;font-size:9.5px">${c[0]}</span>
+                      <div class="sim-bar-bg" style="margin:0;height:8px"><div class="sim-bar-fill cy" style="width:${c[1]}%"></div></div>
+                      <span style="font-size:9px;color:#CBD5E1;text-align:right;font-weight:700">${c[2]}</span>
+                    </div>`).join("")}
+                </div>
+              </div>
+            </div>`;
+        } else if (dv === "imu") {
+          box.innerHTML = `
+            <div class="sim-root">
+              <div class="sim-hdr">
+                <div class="sim-hdr-left">
+                  <button class="sim-nav-btn back" type="button" onclick="simSetDiag('menu')">${s.back}</button>
+                  <span class="sim-hdr-title">${s.diagImu}</span>
+                </div>
+                <div class="sim-hdr-right"><span class="sim-pill gn" style="margin:0;padding:1px 5px">OK</span></div>
+              </div>
+              <div class="sim-body">
+                <div class="sim-cards2" style="flex:1">
+                  <div class="sim-card pu" style="align-items:center;justify-content:center;gap:4px;">
+                    <div style="width:62px;height:62px;border-radius:50%;border:2px solid #A78BFA;overflow:hidden;position:relative;background:linear-gradient(#0C2D48 50%, #3D2605 50%);">
+                      <div style="position:absolute;top:50%;left:6px;right:6px;height:2px;background:#FACC15;transform:translateY(-1px);"></div>
+                    </div>
+                    <div class="sim-sub-txt cy">R +0.4° · P -0.2°</div>
+                  </div>
+                  <div class="sim-card gn" style="justify-content:space-between;">
+                    <span class="sim-pill gn">${s.diagGyroOk}</span>
+                    <div class="sim-sub-txt" style="color:#F8FAFC">Noise: 0.8 °/s</div>
+                    <div class="sim-sub-txt">GX: 0 · GY: 1 · GZ: 0</div>
+                    <div class="sim-sub-txt" style="color:#22C55E">ACC Z: 1.00 g</div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        } else if (dv === "prof") {
+          box.innerHTML = `
+            <div class="sim-root">
+              <div class="sim-hdr">
+                <div class="sim-hdr-left">
+                  <button class="sim-nav-btn back" type="button" onclick="simSetDiag('menu')">${s.back}</button>
+                  <span class="sim-hdr-title">${s.diagProf}</span>
+                </div>
+                <div class="sim-hdr-right"><span class="sim-sd">EEPROM</span></div>
+              </div>
+              <div class="sim-body" style="justify-content:space-between;">
+                <div class="sim-card ice" style="gap:5px;">
+                  <div class="sim-c-top"><span>PID PROFILE</span><span class="v">#${simState.diagPidProf}</span></div>
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+                    ${[1,2,3].map(n => `<button class="sim-btn ${simState.diagPidProf===n?"cy":""}" style="padding:5px" type="button" onclick="simState.diagPidProf=${n};renderSim()"><span class="m">PID ${n}</span></button>`).join("")}
+                  </div>
+                </div>
+                <div class="sim-card pu" style="gap:5px;">
+                  <div class="sim-c-top"><span>RATE PROFILE</span><span class="v">#${simState.diagRateProf}</span></div>
+                  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+                    ${[1,2,3,4].map(n => `<button class="sim-btn ${simState.diagRateProf===n?"pu":""}" style="padding:5px" type="button" onclick="simState.diagRateProf=${n};renderSim()"><span class="m">R${n}</span></button>`).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        } else {
+          // uart
+          box.innerHTML = `
+            <div class="sim-root">
+              <div class="sim-hdr">
+                <div class="sim-hdr-left">
+                  <button class="sim-nav-btn back" type="button" onclick="simSetDiag('menu')">${s.back}</button>
+                  <span class="sim-hdr-title">${s.diagUart}</span>
+                </div>
+                <div class="sim-hdr-right"><span class="sim-sd">BF 4.5</span></div>
+              </div>
+              <div class="sim-body">
+                <div class="sim-card cy" style="flex:1;justify-content:space-between;">
+                  <div class="sim-main-txt">DSHOT600 · 4.0 kHz · CRSF</div>
+                  <div class="sim-sub-txt" style="color:#F8FAFC">UART1: MSP DisplayPort (HD)</div>
+                  <div class="sim-sub-txt" style="color:#22C55E">UART2: Serial RX (ELRS)</div>
+                  <div class="sim-sub-txt" style="color:#8CE8FF">UART4: GPS (115200)</div>
+                  <div class="sim-sub-txt" style="color:#A78BFA">UART6: VTX SmartAudio</div>
+                </div>
+              </div>
+            </div>`;
+        }
+      } else if (currentStep === 3) {
         // GPS Warm-Up
         const active = simState.gpsActive;
         const sats = active ? 9 : 0;
         box.innerHTML = `
           <div class="sim-root">
-            ${simHeader(s.gpsTitle, false, 1)}
+            ${simHeader(s.gpsTitle, false, 0)}
             <div class="sim-body">
               <div class="sim-card ${active ? "gn" : ""}" style="flex:1;justify-content:space-between;">
                 <div class="sim-split" style="flex:1;">
@@ -2092,7 +2660,7 @@
               </button>
             </div>
           </div>`;
-      } else if (currentStep === 3) {
+      } else if (currentStep === 4) {
         // Flight Weather (Open-Meteo)
         const w = SIM_WX[simState.wxIdx];
         const rCls = w.rating === "good" ? "gn" : (w.rating === "caution" ? "am" : "rd");
@@ -2132,7 +2700,7 @@
               </button>
             </div>
           </div>`;
-      } else if (currentStep === 4) {
+      } else if (currentStep === 5) {
         // Blackbox -> SD
         const dl = simState.bblDownloading;
         const done = simState.bblDone;
@@ -2168,7 +2736,7 @@
               </div>
             </div>
           </div>`;
-      } else if (currentStep === 5) {
+      } else if (currentStep === 6) {
         // Wi-Fi Web-UI
         const wm = simState.wifiMode;
         const cardCls = wm === 2 ? "gn" : (wm === 1 ? "pu" : "");
@@ -2191,7 +2759,7 @@
             </div>
           </div>`;
       } else {
-        // Step 6: Live Eyes & Snooze inside same frame
+        // Step 7: Live Eyes & Snooze inside same frame
         box.innerHTML = `<canvas id="tutEyesCanvas" width="320" height="240" style="display:block;width:100%;height:100%;cursor:pointer;" onclick="tutEyes.cycle()"></canvas>`;
       }
     }
@@ -2199,6 +2767,12 @@
     function simToggleOtg() { simState.otgOn = !simState.otgOn; renderSim(); }
     function simToggleGps() { simState.gpsActive = !simState.gpsActive; renderSim(); }
     function simSetWifi(m) { simState.wifiMode = m; renderSim(); }
+    function simSetDiag(v) { simState.diagView = v; renderSim(); }
+    function simTriggerAccCal() {
+      simState.diagAccBannerUntil = Date.now() + 1800;
+      renderSim();
+      setTimeout(() => { if (currentStep === 2) renderSim(); }, 1850);
+    }
     function simRefreshWx() {
       if (simState.wxLoading) return;
       simState.wxLoading = true;
@@ -2206,7 +2780,7 @@
       setTimeout(() => {
         simState.wxLoading = false;
         simState.wxIdx = (simState.wxIdx + 1) % SIM_WX.length;
-        if (currentStep === 3 || currentStep === 0) renderSim();
+        if (currentStep === 4 || currentStep === 0) renderSim();
       }, 900);
     }
     function simTriggerBind() {
@@ -2229,14 +2803,14 @@
           simState.bblDone = true;
           simState.bblPct = 100;
         }
-        if (currentStep === 4) renderSim();
+        if (currentStep === 5) renderSim();
       }, 240);
     }
 
     setInterval(() => {
       if (simState.gpsActive) {
         simState.gpsSec++;
-        if (currentStep === 1 || currentStep === 2) renderSim();
+        if (currentStep === 0 || currentStep === 3) renderSim();
       }
     }, 1000);
 
@@ -2257,7 +2831,7 @@
       document.getElementById("btnNext").textContent = t.next;
 
       const moodBar = document.getElementById("tutMoodBar");
-      if (currentStep === 6) {
+      if (currentStep === 7) {
         moodBar.classList.add("show");
         moodBar.innerHTML = t.moods.map((lbl, i) =>
           `<button class="mood-chip ${i === tutEyes.getIndex() ? "active" : ""}" type="button" onclick="tutEyes.setMode(${i})">${lbl}</button>`
@@ -2272,6 +2846,7 @@
       currentStep = ((idx % len) + len) % len;
       renderTutorialText();
       renderSim();
+      updateFlashVisualUi();
     }
 
     document.getElementById("btnPrev").addEventListener("click", () => setStep(currentStep - 1));
@@ -2331,6 +2906,7 @@
 
       renderTutorialText();
       renderSim();
+      updateFlashVisualUi();
 
       const alertBox = document.getElementById("envAlert");
       if (window.location.protocol === "file:") {

@@ -73,7 +73,16 @@ bool gpsWarmupActive = false;
 uint32_t gpsWarmupStartMs = 0;
 uint32_t gpsWarmupFrozenSec = 0;
 int32_t cachedBatteryPct = 100;
+int16_t cachedVbatMv = 0;
+int16_t cachedVbusMv = 0;
 bool cachedIsCharging = false;
+uint8_t cachedCpuLoadPct = 0;
+uint16_t cachedMaxLoopMs = 0;
+uint16_t cachedLoopHz = 0;
+uint32_t perfWindowStartMs = 0;
+uint32_t perfBusyUsAcc = 0;
+uint32_t perfMaxLoopUs = 0;
+uint16_t perfLoopCount = 0;
 bool wirelessChargingDetected = false;
 bool eyesModeActive = false;
 bool emoteForcedEyes = false;
@@ -103,13 +112,24 @@ constexpr uint8_t SNOOZE_BRIGHTNESS = 50;
 int16_t vbatRestMv = 0;
 uint8_t wirelessRiseStreak = 0;
 int16_t wirelessLatchPeakMv = 0;
+int32_t wirelessLatchPeakBatPct = -1;
+uint32_t wirelessLastRiseMs = 0;
+uint32_t wirelessChargeInhibitUntilMs = 0;
 uint8_t wirelessDropStreak = 0;
 
-void resetWirelessChargeBaseline() {
+void resetWirelessChargeBaseline(uint32_t cooldownMs = 0) {
   vbatRestMv = 0;
   wirelessRiseStreak = 0;
   wirelessDropStreak = 0;
   wirelessLatchPeakMv = 0;
+  wirelessLatchPeakBatPct = -1;
+  wirelessLastRiseMs = 0;
+  if (cooldownMs > 0) {
+    uint32_t target = millis() + cooldownMs;
+    if (static_cast<int32_t>(target - wirelessChargeInhibitUntilMs) > 0) {
+      wirelessChargeInhibitUntilMs = target;
+    }
+  }
 }
 
 uint8_t getEffectiveBrightness() {
@@ -124,9 +144,12 @@ uint8_t getEffectiveBrightness() {
 }
 
 void pollPowerState() {
+  const uint32_t nowMs = millis();
   cachedBatteryPct = M5.Power.getBatteryLevel();
   const int16_t vbusMv = M5.Power.getVBUSVoltage();
   const int16_t vbatMv = M5.Power.getBatteryVoltage();
+  cachedVbusMv = vbusMv;
+  cachedVbatMv = vbatMv;
 
   const bool axpCharging =
       (M5.Power.isCharging() == m5::Power_Class::is_charging_t::is_charging);
@@ -134,23 +157,42 @@ void pollPowerState() {
 
   if (axpCharging || extVbusPower) {
     wirelessChargingDetected = false;
-    resetWirelessChargeBaseline();
+    // Wait 15s after unplugging USB/VBUS so freshly charged 4.2V resting cell
+    // doesn't immediately false-trigger wireless dock detection
+    resetWirelessChargeBaseline(15000UL);
+  } else if (otgPowerEnabled) {
+    // Heavy 5V OTG boost load sags VBAT deeply; disable wireless heuristic
+    // while OTG is ON and for 15s after turning OFF so load-release rebound
+    // settles completely before capturing the resting baseline.
+    if (wirelessChargingDetected) {
+      wirelessChargingDetected = false;
+      sdMgr.logf("PWR", "Wireless/Base charging cleared (5V OTG active)");
+    }
+    resetWirelessChargeBaseline(15000UL);
+  } else if (wirelessChargeInhibitUntilMs != 0 &&
+             static_cast<int32_t>(nowMs - wirelessChargeInhibitUntilMs) < 0) {
+    // Cooldown after load/power transitions (OTG off, FC unplug, Wi-Fi scan, USB unplug)
+    wirelessChargingDetected = false;
+    resetWirelessChargeBaseline(0);
   } else if (vbatMv > 2500 && vbatMv < 4600) {
+    wirelessChargeInhibitUntilMs = 0;
     if (vbatRestMv == 0) {
       vbatRestMv = vbatMv;
     }
 
     if (!wirelessChargingDetected) {
-      // Require a sustained lift ABOVE resting VBAT (+55 mV) or float voltage
-      // (>=4190 mV) for 2 consecutive samples (4 s) so Wi-Fi/BLE load rebounds
+      // Require a sustained lift ABOVE resting VBAT (+55 mV) or active CV float
+      // (>=4210 mV) for 2 consecutive samples (4 s) so Wi-Fi/BLE load rebounds
       // never false-trigger.
       const bool strongRise = (vbatMv >= vbatRestMv + 55);
-      const bool nearFullFloat = (vbatMv >= 4190);
+      const bool nearFullFloat = (vbatMv >= 4210);
       if (strongRise || nearFullFloat) {
         wirelessRiseStreak++;
         if (wirelessRiseStreak >= 2) {
           wirelessChargingDetected = true;
           wirelessLatchPeakMv = vbatMv;
+          wirelessLatchPeakBatPct = cachedBatteryPct;
+          wirelessLastRiseMs = nowMs;
           wirelessDropStreak = 0;
           sdMgr.logf("PWR",
                      "Wireless/Base charging detected (VBAT=%dmV, rest=%dmV)",
@@ -175,10 +217,29 @@ void pollPowerState() {
     } else {
       if (vbatMv > wirelessLatchPeakMv) {
         wirelessLatchPeakMv = vbatMv;
+        wirelessLastRiseMs = nowMs;
         wirelessDropStreak = 0;
+      }
+      if (cachedBatteryPct > wirelessLatchPeakBatPct) {
+        wirelessLatchPeakBatPct = cachedBatteryPct;
+        wirelessLastRiseMs = nowMs;
+      }
+
+      if (cachedBatteryPct >= 0 && wirelessLatchPeakBatPct >= 0 &&
+          cachedBatteryPct < wirelessLatchPeakBatPct) {
+        // Real charger never loses % while idle; unlatch immediately on drop
+        const int32_t peakPct = wirelessLatchPeakBatPct;
+        wirelessChargingDetected = false;
+        resetWirelessChargeBaseline(6000UL);
+        vbatRestMv = vbatMv;
+        sdMgr.logf("PWR",
+                   "Wireless/Base charging ended (Bat drop %ld%%->%ld%%, VBAT=%dmV)",
+                   static_cast<long>(peakPct),
+                   static_cast<long>(cachedBatteryPct),
+                   static_cast<int>(vbatMv));
       } else if ((wirelessLatchPeakMv - vbatMv) >= 40) {
         wirelessChargingDetected = false;
-        resetWirelessChargeBaseline();
+        resetWirelessChargeBaseline(4000UL);
         vbatRestMv = vbatMv;
         sdMgr.logf("PWR", "Wireless/Base charging ended (VBAT=%dmV)",
                    static_cast<int>(vbatMv));
@@ -186,11 +247,19 @@ void pollPowerState() {
         wirelessDropStreak++;
         if (wirelessDropStreak >= 2) {
           wirelessChargingDetected = false;
-          resetWirelessChargeBaseline();
+          resetWirelessChargeBaseline(4000UL);
           vbatRestMv = vbatMv;
           sdMgr.logf("PWR", "Wireless/Base charging ended (sag VBAT=%dmV)",
                      static_cast<int>(vbatMv));
         }
+      } else if (vbatMv < 4165 &&
+                 (nowMs - wirelessLastRiseMs) >= 90000UL) {
+        // No upward VBAT or % progress for 90s while below float voltage
+        wirelessChargingDetected = false;
+        resetWirelessChargeBaseline(6000UL);
+        vbatRestMv = vbatMv;
+        sdMgr.logf("PWR", "Wireless/Base charging ended (plateau VBAT=%dmV)",
+                   static_cast<int>(vbatMv));
       } else {
         wirelessDropStreak = 0;
       }
@@ -623,7 +692,8 @@ bool applyOtgPower(bool enable) {
     M5.Power.setUsbOutput(false);
     M5.Power.setExtOutput(false);
   }
-  resetWirelessChargeBaseline();
+  wirelessChargingDetected = false;
+  resetWirelessChargeBaseline(15000UL);
   sdMgr.logf("PWR", "5V OTG -> %s", otgPowerEnabled ? "ON" : "OFF");
   return true;
 }
@@ -1086,6 +1156,43 @@ UiState buildUiState(uint32_t nowMs) {
   s.weather = weatherMgr.getSnapshot();
   s.weatherHasLoc = weatherMgr.hasLocation();
   s.weatherLocName = weatherMgr.getLocationName();
+
+  s.diagStatusValid = mspTelem.hasValidRxState(nowMs);
+  s.diagArmFlags = mspTelem.getArmingDisableFlags();
+  s.diagSensors = mspTelem.getActiveSensorsMask();
+  s.diagCycleUs = mspTelem.getCycleTimeUs();
+  s.diagI2cErr = mspTelem.getI2cErrors();
+  s.diagModeFlags = mspTelem.getFlightModeFlags();
+  s.diagPidProf = mspTelem.getPidProfile();
+  s.diagRateProf = mspTelem.getRateProfile();
+  s.diagCurrentA = mspTelem.getCurrentA();
+  s.diagMah = mspTelem.getMahDrawn();
+  s.diagRssi = mspTelem.getRssiRaw();
+  s.diagRcValid = mspTelem.hasValidRc(nowMs);
+  s.diagRcCount = mspTelem.getRcChannelCount();
+  s.diagRcCh = mspTelem.getRcChannels();
+  s.diagBoxValid = mspTelem.hasBoxIds();
+  s.diagBoxCount = mspTelem.getBoxIdCount();
+  s.diagBoxIds = mspTelem.getBoxIds();
+  s.diagImuValid = mspTelem.hasValidImu(nowMs);
+  if (s.diagImuValid) {
+    const int16_t* g = mspTelem.getGyroRaw();
+    s.diagGyro[0] = g[0];
+    s.diagGyro[1] = g[1];
+    s.diagGyro[2] = g[2];
+  }
+  s.diagAttValid = mspTelem.hasValidAttitude(nowMs);
+  s.diagRollDeg = mspTelem.getRollDeg();
+  s.diagPitchDeg = mspTelem.getPitchDeg();
+  s.diagYawDeg = mspTelem.getYawDeg();
+  s.diagAdvValid = mspTelem.hasAdvConfig();
+  s.diagMotorProto = mspTelem.getMotorProtocol();
+  s.diagPidDenom = mspTelem.getPidDenom();
+  s.diagRxCfgValid = mspTelem.hasRxConfig();
+  s.diagRxProto = mspTelem.getSerialRxProvider();
+  s.diagSerialValid = mspTelem.hasSerialConfig();
+  s.diagSerialCount = mspTelem.getSerialPortCount();
+  s.diagSerialPorts = mspTelem.getSerialPorts();
   return s;
 }
 
@@ -1254,6 +1361,10 @@ void setup() {
   webCb.showBanner = [](const char *title, const char *subtitle, uint32_t col) {
     ui.showBanner(title, subtitle, col);
   };
+  webCb.renderOtaEyes = [](uint32_t bytesWritten, int8_t pct, bool done,
+                           bool err, const char *sub) {
+    ui.renderOtaEyes(bytesWritten, pct, done, err, sub);
+  };
   webCb.requestUiRefresh = []() { uiDirty = true; };
   webCb.requestShutdown = []() {
     if (!blackboxDl.isBusy() && !wifiWeb.isOtaInProgress()) {
@@ -1327,6 +1438,15 @@ void setup() {
     }
     return 200;
   };
+  webCb.getDevicePerf = []() -> DevicePerfSnapshot {
+    DevicePerfSnapshot s;
+    s.cpuLoadPct = cachedCpuLoadPct;
+    s.maxLoopMs = cachedMaxLoopMs;
+    s.loopHz = cachedLoopHz;
+    s.vbatMv = cachedVbatMv;
+    s.vbusMv = cachedVbusMv;
+    return s;
+  };
 
   wifiWeb.init(&usbHost, &bleBridge, &mspTelem, &sdMgr, &blackboxDl, &weatherMgr,
                webCb);
@@ -1350,6 +1470,7 @@ void setup() {
 
 void loop() {
   const uint32_t loopStartMs = millis();
+  const uint32_t loopStartUs = micros();
   const bool bblBusy = blackboxDl.isBusy();
 
   // 1. High-priority USB <-> BLE forwarding or USB <-> SD Blackbox transfer
@@ -1387,7 +1508,7 @@ void loop() {
                usbHost.getDeviceName(), usbHost.getVid(), usbHost.getPid());
   }
   if (prevFcConnected && !fcConnected) {
-    resetWirelessChargeBaseline();
+    resetWirelessChargeBaseline(12000UL);
     resetElrsBindState();
     if (sysCfg.otgAutoOff && otgPowerEnabled) {
       applyOtgPower(false);
@@ -1463,16 +1584,27 @@ void loop() {
                static_cast<unsigned>(wifiWeb.getMode()));
   }
 
+  const bool onDiagScreen =
+      (currentScreen == UiScreen::DIAG_MENU ||
+       currentScreen == UiScreen::DIAG_PREFLIGHT ||
+       currentScreen == UiScreen::DIAG_RC ||
+       currentScreen == UiScreen::DIAG_IMU ||
+       currentScreen == UiScreen::DIAG_ACC_CAL ||
+       currentScreen == UiScreen::DIAG_PROFILES ||
+       currentScreen == UiScreen::DIAG_UART);
+
   if (fcConnected && !bleConnected && !blackboxDl.isBusy()) {
     const bool onGpsScreen = (currentScreen == UiScreen::GPS_WARMUP);
     const bool webGpsView = wifiWeb.isGpsViewActive(nowMs);
+    const bool webDiagView = wifiWeb.isDiagViewActive(nowMs);
     const bool pollGps = gpsWarmupActive || onGpsScreen || webGpsView;
     const bool gpsFocus = onGpsScreen || webGpsView;
     const bool bindFocus = (elrsBindState == ElrsBindState::BINDING);
     mspTelem.pollIdle(
         usbHost, nowMs,
         currentScreen == UiScreen::BLACKBOX || wifiWeb.isConnected(), pollGps,
-        gpsFocus, bindFocus, webGpsView || gpsWarmupActive);
+        gpsFocus, bindFocus, webGpsView || gpsWarmupActive,
+        webDiagView || onDiagScreen);
   }
 
   updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);
@@ -1644,6 +1776,66 @@ void loop() {
           }
           break;
 
+        case UiAction::OPEN_DIAG_MENU:
+          currentScreen = UiScreen::DIAG_MENU;
+          break;
+
+        case UiAction::OPEN_DIAG_PREFLIGHT:
+          currentScreen = UiScreen::DIAG_PREFLIGHT;
+          break;
+
+        case UiAction::OPEN_DIAG_RC:
+          currentScreen = UiScreen::DIAG_RC;
+          break;
+
+        case UiAction::OPEN_DIAG_IMU:
+          currentScreen = UiScreen::DIAG_IMU;
+          break;
+
+        case UiAction::OPEN_DIAG_ACC_CAL:
+          currentScreen = UiScreen::DIAG_ACC_CAL;
+          break;
+
+        case UiAction::OPEN_DIAG_PROFILES:
+          currentScreen = UiScreen::DIAG_PROFILES;
+          break;
+
+        case UiAction::OPEN_DIAG_UART:
+          currentScreen = UiScreen::DIAG_UART;
+          if (fcConnected && !bleConnected) {
+            mspTelem.requestDiagStaticInfo(usbHost);
+          }
+          break;
+
+        case UiAction::DIAG_CAL_ACC:
+          if (fcConnected && !bleConnected) {
+            mspTelem.sendAccCalibration(usbHost);
+            sdMgr.logf("DIAG", "Acc-Kalibrierung vom Touchscreen gestartet");
+            ui.showBanner(tr.diagT4, tr.diagCalSent, 0x38BDF8u);
+            delay(1500);
+          }
+          break;
+
+        case UiAction::DIAG_SELECT_PID:
+          if (fcConnected && !bleConnected) {
+            int p = ui.getSelectedProfileIndex();
+            if (p >= 0 && p <= 2) {
+              mspTelem.sendSelectPidProfile(usbHost, static_cast<uint8_t>(p));
+              sdMgr.logf("DIAG", "PID-Profil -> %d (Touchscreen)", p + 1);
+            }
+          }
+          break;
+
+        case UiAction::DIAG_SELECT_RATE:
+          if (fcConnected && !bleConnected) {
+            int r = ui.getSelectedProfileIndex();
+            if (r >= 0 && r <= 3) {
+              mspTelem.sendSelectRateProfile(usbHost, static_cast<uint8_t>(r));
+              sdMgr.logf("DIAG", "Rate-Profil -> %d (Touchscreen)", r + 1);
+            }
+          }
+          break;
+
         case UiAction::OPEN_SD_CARD:
           currentScreen = UiScreen::SD_CARD;
           if (sdMgr.isMounted()) {
@@ -1655,7 +1847,7 @@ void loop() {
         case UiAction::OPEN_TELEMETRY_CFG:
           telemReturnScreen = (currentScreen == UiScreen::DASHBOARD)
                                   ? UiScreen::DASHBOARD
-                                  : UiScreen::MENU;
+                                  : UiScreen::SYSTEM_CFG;
           currentScreen = UiScreen::TELEMETRY_CFG;
           break;
 
@@ -1680,13 +1872,24 @@ void loop() {
             currentScreen = UiScreen::WIFI_SCAN;
           } else if (currentScreen == UiScreen::WIFI_SCAN) {
             currentScreen = UiScreen::WIFI_CFG;
-          } else if (currentScreen == UiScreen::WIFI_CFG ||
-                     currentScreen == UiScreen::DISPLAY_IDLE_CFG) {
+          } else if (currentScreen == UiScreen::WIFI_CFG) {
+            currentScreen = UiScreen::MENU;
+          } else if (currentScreen == UiScreen::DISPLAY_IDLE_CFG ||
+                     currentScreen == UiScreen::SD_CARD) {
             currentScreen = UiScreen::SYSTEM_CFG;
-          } else if (currentScreen == UiScreen::GPS_WARMUP) {
-            currentScreen = gpsReturnScreen;
           } else if (currentScreen == UiScreen::TELEMETRY_CFG) {
             currentScreen = telemReturnScreen;
+          } else if (currentScreen == UiScreen::DIAG_PREFLIGHT ||
+                     currentScreen == UiScreen::DIAG_RC ||
+                     currentScreen == UiScreen::DIAG_IMU ||
+                     currentScreen == UiScreen::DIAG_ACC_CAL ||
+                     currentScreen == UiScreen::DIAG_PROFILES ||
+                     currentScreen == UiScreen::DIAG_UART) {
+            currentScreen = UiScreen::DIAG_MENU;
+          } else if (currentScreen == UiScreen::DIAG_MENU) {
+            currentScreen = UiScreen::DASHBOARD;
+          } else if (currentScreen == UiScreen::GPS_WARMUP) {
+            currentScreen = gpsReturnScreen;
           } else if (currentScreen == UiScreen::MENU) {
             currentScreen = UiScreen::DASHBOARD;
           } else {
@@ -1813,7 +2016,7 @@ void loop() {
           ui.showBanner(tr.wifiScanTitle, tr.wifiScanningSub, 0x38BDF8u);
           wifiScanCount =
               wifiWeb.scanNetworksForUi(wifiScanList, MAX_WIFI_SCAN);
-          resetWirelessChargeBaseline();
+          resetWirelessChargeBaseline(8000UL);
           wifiScanPage = 0;
           currentScreen = UiScreen::WIFI_SCAN;
           break;
@@ -1952,23 +2155,50 @@ void loop() {
     }
   }
 
-  // 4. Display refresh (~7 FPS in SNOOZE, ~33 FPS awake eyes)
+  // 4. Display refresh (~7 FPS in SNOOZE, ~16-18 FPS awake eyes with guaranteed SPI rest gap)
   if (eyesModeActive) {
-    const uint32_t eyeIntervalMs =
+    const uint32_t eyeGapMs =
         (sleepState == PowerSleepState::SNOOZE) ? 140UL : 30UL;
-    if (nowMs - lastUiRefreshMs >= eyeIntervalMs) {
-      lastUiRefreshMs = nowMs;
+    if (nowMs - lastUiRefreshMs >= eyeGapMs) {
       ui.renderEyes(nowMs, cachedBatteryPct, cachedIsCharging,
                     sleepState == PowerSleepState::SNOOZE,
                     getEyesWifiIndicator());
+      // Stamp AFTER SPI push so at least eyeGapMs of genuine CPU/bus rest
+      // happens between frames (prevents 320x240 SPI saturation).
+      lastUiRefreshMs = millis();
     }
   } else {
-    const uint32_t uiIntervalMs = trafficBusy ? 250 : 120;
+    const bool fastDiagUi =
+        (currentScreen == UiScreen::DIAG_RC || currentScreen == UiScreen::DIAG_IMU);
+    const uint32_t uiIntervalMs = trafficBusy ? 250 : (fastDiagUi ? 75 : 120);
     if (uiDirty || (nowMs - lastUiRefreshMs >= uiIntervalMs)) {
       uiDirty = false;
-      lastUiRefreshMs = nowMs;
       ui.render(buildUiState(nowMs));
+      lastUiRefreshMs = millis();
     }
+  }
+
+  const uint32_t loopBusyUs = micros() - loopStartUs;
+  perfBusyUsAcc += loopBusyUs;
+  if (loopBusyUs > perfMaxLoopUs) {
+    perfMaxLoopUs = loopBusyUs;
+  }
+  if (perfLoopCount < 65000U) {
+    perfLoopCount++;
+  }
+  if (perfWindowStartMs == 0) {
+    perfWindowStartMs = nowMs;
+  } else if (nowMs - perfWindowStartMs >= 1000UL) {
+    const uint32_t winUs = (nowMs - perfWindowStartMs) * 1000UL;
+    uint32_t pct = (winUs > 0) ? ((perfBusyUsAcc * 100UL) / winUs) : 0;
+    if (pct > 100UL) pct = 100UL;
+    cachedCpuLoadPct = static_cast<uint8_t>(pct);
+    cachedMaxLoopMs = static_cast<uint16_t>((perfMaxLoopUs + 500UL) / 1000UL);
+    cachedLoopHz = perfLoopCount;
+    perfWindowStartMs = nowMs;
+    perfBusyUsAcc = 0;
+    perfMaxLoopUs = 0;
+    perfLoopCount = 0;
   }
 
   const uint32_t loopDurMs = millis() - loopStartMs;
@@ -1988,6 +2218,8 @@ void loop() {
 
   if (sleepState == PowerSleepState::SNOOZE) {
     vTaskDelay(pdMS_TO_TICKS(25));
+  } else if (!trafficBusy && !bleConnected) {
+    vTaskDelay(pdMS_TO_TICKS(eyesModeActive ? 5 : 4));
   } else if (!trafficBusy) {
     vTaskDelay(1);
   } else {

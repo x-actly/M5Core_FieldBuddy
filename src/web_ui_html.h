@@ -298,6 +298,21 @@ button,input,select{font-family:inherit}
 .pbar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cy),var(--gn));transition:width .25s ease}
 .pbar-fill.cy{background:linear-gradient(90deg,var(--cy),var(--ice))}
 .pbar-fill.pu{background:linear-gradient(90deg,var(--pu),var(--cy))}
+.pbar-fill.am{background:linear-gradient(90deg,var(--am),#FBBF24)}
+.pbar-fill.rd{background:linear-gradient(90deg,var(--rd),#F87171)}
+
+/* Device Load / Resource Monitor */
+.dev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dev-stat{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.dev-stat-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.dev-stat-lbl{font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+.dev-stat-val{font-size:1.05rem;font-weight:800}
+.dev-stat-sub{font-size:.73rem;color:var(--mu);margin-top:5px}
+.dev-mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.dev-mini{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:8px 10px}
+.dev-mini .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:700}
+.dev-mini .v{font-size:.92rem;font-weight:800;margin-top:2px}
+@media(max-width:720px){.dev-grid{grid-template-columns:1fr}.dev-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Toggle Switches (CoreS3 Cyan/Green style) */
 .sw-list{display:flex;flex-direction:column;gap:8px}
@@ -418,6 +433,38 @@ input:focus,select:focus{outline:none;border-color:var(--cy)}
   color:#CBD5E1;font-family:ui-monospace,Consolas,monospace;font-size:.73rem;line-height:1.45;
   max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;
 }
+.dg-pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dg-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  font-size:.74rem;font-weight:700;background:var(--bg);border:1px solid var(--bd);color:var(--mu);
+}
+.dg-pill.ok{background:var(--gn-dk);border-color:var(--gn);color:var(--gn)}
+.dg-pill.am{background:var(--am-dk);border-color:var(--am);color:var(--am)}
+.dg-pill.rd{background:var(--rd-dk);border-color:var(--rd);color:var(--rd)}
+.dg-pill.cy{background:var(--cy-dk);border-color:var(--cy);color:var(--ice)}
+.dg-pill.pu{background:var(--pu-dk);border-color:var(--pu);color:var(--pu)}
+.rc-list{display:flex;flex-direction:column;gap:7px}
+.rc-row{display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:8px;font-size:.8rem}
+.rc-lbl{font-weight:700;color:var(--mu)}
+.rc-track{position:relative;height:14px;background:#05080D;border:1px solid var(--bd);border-radius:99px;overflow:hidden}
+.rc-mid{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#475569;z-index:2}
+.rc-fill{height:100%;background:linear-gradient(90deg,#0284C7,#38BDF8);transition:width .08s linear}
+.rc-fill.aux{background:linear-gradient(90deg,#7E22CE,#A78BFA)}
+.rc-val{font-family:ui-monospace,Consolas,monospace;font-weight:700;text-align:right;font-size:.78rem}
+.horiz-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.horiz-cv{width:170px;height:132px;border-radius:10px;border:1px solid var(--bd);background:#05080D;flex-shrink:0}
+.prof-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.prof-btn{
+  flex:1 1 70px;min-height:38px;border-radius:8px;border:1px solid var(--bd);
+  background:var(--bg);color:var(--mu);font-weight:800;font-size:.84rem;cursor:pointer;transition:all .14s;
+}
+.prof-btn:hover{border-color:var(--cy);color:var(--tx)}
+.prof-btn.active{background:var(--cy-dk);border-color:var(--cy);color:var(--ice);box-shadow:0 0 0 1px rgba(56,189,248,.35)}
+.prof-btn.rate.active{background:var(--pu-dk);border-color:var(--pu);color:var(--pu);box-shadow:0 0 0 1px rgba(167,139,250,.35)}
+.uart-tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+.uart-tbl th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);padding:6px 8px;border-bottom:1px solid var(--bd)}
+.uart-tbl td{padding:7px 8px;border-bottom:1px solid rgba(30,45,66,.55);vertical-align:middle}
+.uart-tbl tr:last-child td{border-bottom:none}
 @media (max-width:600px){
   .sat-tbl th,.sat-tbl td{padding:6px 5px;font-size:.76rem}
   .gnss-pill{min-width:42px;padding:2px 5px;font-size:.66rem}
@@ -554,6 +601,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         <span>Bridge &amp; Übersicht</span>
       </button>
+      <button class="nav-item" data-tab="diag" onclick="goTab('diag')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Quad-Diagnose</span>
+        <span id="nbDiag" class="nav-badge">--</span>
+      </button>
       <button class="nav-item" data-tab="gps" onclick="goTab('gps')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
         <span>GPS Warm-Up</span>
@@ -596,6 +648,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
 
       <!-- ============== TAB 1: BRIDGE & DASHBOARD ============== -->
       <section id="view-bridge" class="view active">
+        <div class="subtabs">
+          <button class="subtab active" onclick="goTab('bridge')">Bridge &amp; Übersicht</button>
+          <button class="subtab" onclick="goTab('diag')">Quad-Diagnose</button>
+        </div>
+
         <div class="page-head">
           <div>
             <h1>Bridge &amp; Übersicht</h1>
@@ -674,6 +731,121 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
             <div class="kv"><span class="k">FieldBuddy Akku</span><span id="batVal" class="v">-</span></div>
             <div class="kv"><span class="k">5V OTG Ausgang</span><span id="otgState" class="v">-</span></div>
             <div class="kv"><span class="k">MicroSD</span><span id="sdSummary" class="v">-</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== TAB 1B: QUAD-DIAGNOSE (MSP PRE-FLIGHT) ============== -->
+      <section id="view-diag" class="view">
+        <div class="subtabs">
+          <button class="subtab" onclick="goTab('bridge')">Bridge &amp; Übersicht</button>
+          <button class="subtab active" onclick="goTab('diag')">Quad-Diagnose</button>
+        </div>
+
+        <div class="page-head">
+          <div>
+            <h1>Quad-Diagnose &amp; Pre-Flight Check</h1>
+            <p>100 % sicher mit montierten Props &ndash; Arming-Blocker, RC-Schalter, Crash-Check, Acc-Kalibrierung, Profile &amp; UARTs</p>
+          </div>
+          <span id="dgAmpelBadge" class="chip">Kein FC</span>
+        </div>
+
+        <!-- 1. PRE-FLIGHT AMPEL & ARMING-BLOCKER -->
+        <div class="card">
+          <div class="card-h">1. Pre-Flight Ampel &amp; Arming-Blocker <span id="dgFcMeta" class="subh">Warte auf FC...</span></div>
+          <div style="font-size:.76rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em">Arming-Status</div>
+          <div id="dgBlockerPills" class="dg-pill-list">
+            <span class="dg-pill">Kein Flight Controller verbunden</span>
+          </div>
+          <div class="grid-4" style="margin-top:12px;margin-bottom:0">
+            <div class="kpi">
+              <div class="kpi-lbl">Sensoren</div>
+              <div id="dgSens" class="kpi-val c-mu" style="font-size:1rem">--</div>
+              <div id="dgSensSub" class="kpi-sub">Gyro / Acc / Baro / GPS</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Akku / Ruhestrom</div>
+              <div id="dgBat" class="kpi-val c-mu" style="font-size:1.15rem">-- V</div>
+              <div id="dgBatSub" class="kpi-sub">-- A &middot; -- mAh</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">VTX Status</div>
+              <div id="dgVtx" class="kpi-val c-mu" style="font-size:1.15rem">--</div>
+              <div id="dgVtxSub" class="kpi-sub">Band / Power / Pit</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blackbox Flash</div>
+              <div id="dgFlash" class="kpi-val c-mu" style="font-size:1.15rem">--%</div>
+              <div id="dgFlashSub" class="kpi-sub">Speicherbelegung</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. LIVE RC & BETAFLIGHT MODI + 3/4. CRASH-CHECK & ACC-KALIBRIERUNG -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h">2. Live Empf&auml;nger &amp; Modi <span id="dgRssiTxt" class="subh">RSSI: --</span></div>
+            <div style="font-size:.74rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em">Aktive Betaflight-Modi (Schalter testen)</div>
+            <div id="dgModePills" class="dg-pill-list" style="margin-bottom:12px">
+              <span class="dg-pill">Keine aktiven Modi</span>
+            </div>
+            <div id="dgRcList" class="rc-list">
+              <div class="c-mu" style="font-size:.82rem">Warte auf RC-Kan&auml;le (<code>MSP_RC</code>)...</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">3 &amp; 4. Crash-Check (Lage / Gyro) &amp; Acc-Kalibrierung <span id="dgGyroBadge" class="chip" style="font-size:.7rem">--</span></div>
+            <div class="horiz-wrap">
+              <canvas id="diagHoriz" class="horiz-cv" width="170" height="132"></canvas>
+              <div style="flex:1;min-width:140px">
+                <div class="kv"><span class="k">Roll / Pitch</span><span id="dgAttRP" class="v">--&deg; / --&deg;</span></div>
+                <div class="kv"><span class="k">Yaw (Kurs)</span><span id="dgAttY" class="v">--&deg;</span></div>
+                <div class="kv"><span class="k">Gyro (X/Y/Z)</span><span id="dgGyroXYZ" class="v" style="font-family:ui-monospace,Consolas,monospace;font-size:.78rem">--</span></div>
+                <div class="kv"><span class="k">Gyro-Ruhe (Spread)</span><span id="dgGyroSpread" class="v">--</span></div>
+              </div>
+            </div>
+            <div class="actions" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd);justify-content:space-between;align-items:center">
+              <span style="font-size:.76rem;color:var(--mu)">Quad eben &amp; still hinstellen</span>
+              <button id="btnCalAcc" class="btn cy" onclick="diagCalAcc()">Acc kalibrieren</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. PID- & RATE-PROFIL + 6. UART- & SETUP-ÜBERSICHT -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h">5. Aktives PID- &amp; Rate-Profil <span class="subh">1-Tipp Wechsel (speichert ohne Reboot)</span></div>
+            <div style="font-size:.76rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em">PID-Profil</div>
+            <div class="prof-row" style="margin-bottom:12px">
+              <button class="prof-btn" data-pid="0" onclick="diagSetProfile('pid',0)">PID 1</button>
+              <button class="prof-btn" data-pid="1" onclick="diagSetProfile('pid',1)">PID 2</button>
+              <button class="prof-btn" data-pid="2" onclick="diagSetProfile('pid',2)">PID 3</button>
+            </div>
+            <div style="font-size:.76rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em">Rate-Profil</div>
+            <div class="prof-row">
+              <button class="prof-btn rate" data-rate="0" onclick="diagSetProfile('rate',0)">Rate 1</button>
+              <button class="prof-btn rate" data-rate="1" onclick="diagSetProfile('rate',1)">Rate 2</button>
+              <button class="prof-btn rate" data-rate="2" onclick="diagSetProfile('rate',2)">Rate 3</button>
+              <button class="prof-btn rate" data-rate="3" onclick="diagSetProfile('rate',3)">Rate 4</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">6. UART- &amp; Setup-&Uuml;bersicht <span id="dgLoopMeta" class="subh">--</span></div>
+            <div id="dgSetupPills" class="dg-pill-list" style="margin-bottom:10px">
+              <span class="dg-pill">Warte auf FC-Setup...</span>
+            </div>
+            <div class="sat-tbl-wrap">
+              <table class="uart-tbl">
+                <thead>
+                  <tr><th>Port</th><th>Belegte Funktionen</th></tr>
+                </thead>
+                <tbody id="dgUartBody">
+                  <tr><td colspan="2" class="sat-empty">Warte auf UART-Konfiguration...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -925,6 +1097,41 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
           <div>
             <h1>Display &amp; System</h1>
             <p>Synchronisiert in Echtzeit mit dem FieldBuddy-Touchscreen (gespeichert im NVS)</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <span>Ger&auml;te-Auslastung (CoreS3 / ESP32-S3)</span>
+            <span id="devBadge" class="chip cy">240 MHz &middot; 00:00:00</span>
+          </div>
+          <div class="dev-grid">
+            <div class="dev-stat">
+              <div class="dev-stat-top"><span class="dev-stat-lbl">CPU / Loop-Last</span><span id="devCpuVal" class="dev-stat-val c-cy">--%</span></div>
+              <div class="pbar-bg" style="height:9px"><div id="devCpuBar" class="pbar-fill cy"></div></div>
+              <div id="devCpuSub" class="dev-stat-sub">Takt -- MHz &middot; Max-Loop -- ms &middot; -- Hz</div>
+            </div>
+            <div class="dev-stat">
+              <div class="dev-stat-top"><span class="dev-stat-lbl">Interner RAM (Heap)</span><span id="devRamVal" class="dev-stat-val c-cy">--%</span></div>
+              <div class="pbar-bg" style="height:9px"><div id="devRamBar" class="pbar-fill cy"></div></div>
+              <div id="devRamSub" class="dev-stat-sub">-- / -- KB belegt &middot; Min frei: -- KB</div>
+            </div>
+            <div class="dev-stat">
+              <div class="dev-stat-top"><span class="dev-stat-lbl">PSRAM (Extern)</span><span id="devPsramVal" class="dev-stat-val c-pu">--%</span></div>
+              <div class="pbar-bg" style="height:9px"><div id="devPsramBar" class="pbar-fill pu"></div></div>
+              <div id="devPsramSub" class="dev-stat-sub">-- / -- MB belegt</div>
+            </div>
+            <div class="dev-stat">
+              <div class="dev-stat-top"><span class="dev-stat-lbl">Flash (App-Slot)</span><span id="devFlashVal" class="dev-stat-val c-ok">--%</span></div>
+              <div class="pbar-bg" style="height:9px"><div id="devFlashBar" class="pbar-fill"></div></div>
+              <div id="devFlashSub" class="dev-stat-sub">-- / -- MB belegt</div>
+            </div>
+          </div>
+          <div class="dev-mini-grid">
+            <div class="dev-mini"><div class="k">ESP32-S3 Temp</div><div id="devTempVal" class="v c-ok">-- &deg;C</div></div>
+            <div class="dev-mini"><div class="k">CoreS3 Akku (VBAT)</div><div id="devVbatVal" class="v c-ok">-- V</div></div>
+            <div class="dev-mini"><div class="k">USB / VBUS</div><div id="devVbusVal" class="v c-mu">-- V</div></div>
+            <div class="dev-mini"><div class="k">WLAN-Signal</div><div id="devRssiVal" class="v c-cy">--</div></div>
           </div>
         </div>
 
@@ -1284,7 +1491,7 @@ function goTab(tab){
   document.querySelectorAll('.nav-item').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
-  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : tab;
+  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : (tab === 'diag' ? 'bridge' : tab);
   document.querySelectorAll('.bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.mtab === mKey);
   });
@@ -1293,6 +1500,7 @@ function goTab(tab){
   if(tab === 'sd') loadRecentLogs();
   if(tab === 'gps') refreshGpsSats();
   if(tab === 'weather') refreshWeather();
+  if(tab === 'diag') startDiagLoop(); else stopDiagLoop();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
@@ -1345,6 +1553,7 @@ const FieldBuddyEyes = (() => {
   let eyeColor = 0, eyeSpeed = 1, emoteDurSec = 6, idleBatMode = 0, showWifiIcon = true, weatherEyesEnabled = true, batMoodEnabled = true;
   let weatherEffect = 0;
   let activeEmote = 0, emoteStart = 0, emoteUntil = 0, emotePerm = false;
+  let otaMode = '', otaPct = 0, otaStart = 0, otaClearTimer = null;
   const EMOTE_NAMES = {
     1:'Fröhlich!', 2:'Zwinkert', 3:'Verliebt ♥', 4:'Wütend!',
     5:'Überrascht!', 6:'Ängstlich!', 7:'Müde...', 8:'Nachdenklich...'
@@ -1405,6 +1614,33 @@ const FieldBuddyEyes = (() => {
     syncEmoteButtons(activeEmote);
   }
 
+  function setOtaState(mode, pct){
+    const prev = otaMode;
+    otaMode = mode || '';
+    otaPct = Math.max(0, Math.min(100, Number(pct) || 0));
+    if(otaMode !== prev) otaStart = performance.now();
+    if(otaClearTimer){ clearTimeout(otaClearTimer); otaClearTimer = null; }
+    if(otaMode === 'error'){
+      otaClearTimer = setTimeout(() => { otaMode = ''; }, 4200);
+    } else if(otaMode === 'done'){
+      otaClearTimer = setTimeout(() => { otaMode = ''; }, 7000);
+    }
+    const sm = $('sideMood'), mm = $('mobMood');
+    if(otaMode === 'flashing'){
+      const t = 'Flashe Firmware ' + otaPct + '%';
+      if(sm){ sm.textContent = t; sm.className = 'bot-mood c-cy'; }
+      if(mm){ mm.textContent = t; mm.className = 'mob-bot-mood c-cy'; }
+    } else if(otaMode === 'done'){
+      const t = 'Update OK! Neustart...';
+      if(sm){ sm.textContent = t; sm.className = 'bot-mood c-ok'; }
+      if(mm){ mm.textContent = t; mm.className = 'mob-bot-mood c-ok'; }
+    } else if(otaMode === 'error'){
+      const t = 'Update Fehler!';
+      if(sm){ sm.textContent = t; sm.className = 'bot-mood c-rd'; }
+      if(mm){ mm.textContent = t; mm.className = 'mob-bot-mood c-rd'; }
+    }
+  }
+
   function setState(pct, chg, fcConn, fcName, wMode, wConn, sysObj, srvEmote, wxFx){
     const prevFc = fcConnected;
     batPct = (typeof pct === 'number') ? pct : 100;
@@ -1441,18 +1677,20 @@ const FieldBuddyEyes = (() => {
       nextGaze = performance.now() + 120;
     }
 
-    const tier = getTier();
-    const p = PAL[tier];
-    const liveE = getLiveEmote(performance.now());
-    let moodTxt = p.mood;
-    if(liveE > 0 && EMOTE_NAMES[liveE]){
-      moodTxt = EMOTE_NAMES[liveE];
-    } else if(isThinking(tier)){
-      moodTxt = 'Nachdenklich' + (fcLabel ? (' · ' + fcLabel) : ' (FC aktiv)');
+    if(!otaMode){
+      const tier = getTier();
+      const p = PAL[tier];
+      const liveE = getLiveEmote(performance.now());
+      let moodTxt = p.mood;
+      if(liveE > 0 && EMOTE_NAMES[liveE]){
+        moodTxt = EMOTE_NAMES[liveE];
+      } else if(isThinking(tier)){
+        moodTxt = 'Nachdenklich' + (fcLabel ? (' · ' + fcLabel) : ' (FC aktiv)');
+      }
+      const sm = $('sideMood'), mm = $('mobMood');
+      if(sm){ sm.textContent = moodTxt; sm.className = 'bot-mood ' + p.cls; }
+      if(mm){ mm.textContent = moodTxt; mm.className = 'mob-bot-mood ' + p.cls; }
     }
-    const sm = $('sideMood'), mm = $('mobMood');
-    if(sm){ sm.textContent = moodTxt; sm.className = 'bot-mood ' + p.cls; }
-    if(mm){ mm.textContent = moodTxt; mm.className = 'mob-bot-mood ' + p.cls; }
   }
 
   function scheduleGaze(now, tier){
@@ -1853,6 +2091,111 @@ const FieldBuddyEyes = (() => {
     }
   }
 
+  function drawOtaCanvas(ctx, now){
+    const tSec = now * 0.001;
+    const lcx0 = 160 - 48, rcx0 = 160 + 48;
+
+    if(otaMode === 'error'){
+      const shX = Math.sin(tSec * 42) * 5.0;
+      const shY = Math.cos(tSec * 52) * 2.0;
+      drawOneEye(ctx, lcx0 + shX, 108 + shY, 76, 98, 'scared', false, false);
+      drawOneEye(ctx, rcx0 + shX, 108 + shY, 76, 98, 'scared', false, true);
+      ctx.fillStyle = '#EF4444';
+      ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('UPDATE FEHLER', 160, 206);
+      return;
+    }
+
+    if(otaMode === 'done'){
+      const bounce = Math.sin(tSec * 9.0) * 6.0;
+      const oldMood = mood; mood = 'happy';
+      drawOneEye(ctx, lcx0, 104 + bounce, 86, 110, 'charging', false, false);
+      drawOneEye(ctx, rcx0, 104 + bounce, 86, 110, 'charging', false, true);
+      mood = oldMood;
+
+      // Celebration sparkles around the happy eyes
+      const spCols = ['#4ADE80', '#FEF08A', '#8CE8FF', '#FFFFFF'];
+      for(let i = 0; i < 8; i++){
+        const ang = tSec * 2.4 + i * (Math.PI / 4);
+        const rad = 84 + Math.sin(tSec * 5 + i * 1.3) * 14;
+        const sx = 160 + Math.cos(ang) * (rad * 1.25);
+        const sy = 104 + Math.sin(ang) * (rad * 0.68);
+        const pulse = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 8 + i * 1.7));
+        const r = 3.5 + pulse * 4.5;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = spCols[i % spCols.length];
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.35, sy - r * 0.35);
+        ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.35, sy + r * 0.35);
+        ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.35, sy + r * 0.35);
+        ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.35, sy - r * 0.35);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#4ADE80';
+      ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('UPDATE OK!', 160, 206);
+      return;
+    }
+
+    // 'flashing': falling cyan/purple data packets + curious progress-tracking eyes
+    const sparkCols = ['#38BDF8', '#A78BFA', '#8CE8FF'];
+    for(let i = 0; i < 14; i++){
+      const spd = 95 + (i % 4) * 32;
+      const sy = ((tSec * spd + i * 29) % 196) - 14;
+      const sx = 18 + ((i * 23 + 11) % 284);
+      const len = 8 + (i % 3) * 5;
+      ctx.fillStyle = sparkCols[i % sparkCols.length];
+      ctx.globalAlpha = 0.55;
+      roundRectPath(ctx, sx, sy, 3, len, 1.5); ctx.fill();
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Eyes track the progress bar fill tip from left to right
+    const trackX = -32 + (otaPct / 100) * 64;
+    const trackY = 12 + Math.sin(tSec * 5.2) * 3.5;
+    const cyc = now % 2900;
+    let otaOpen = 1.0;
+    if(cyc < 70) otaOpen = 1.0 - 0.9 * (cyc / 70);
+    else if(cyc < 110) otaOpen = 0.1;
+    else if(cyc < 190) otaOpen = 0.1 + 0.9 * ((cyc - 110) / 80);
+
+    const pan = trackX / 42;
+    const lw = 76 * (1 - pan * 0.06);
+    const rw = 76 * (1 + pan * 0.06);
+    const lh = 96 * (1 - pan * 0.04 + (pan < -0.15 ? 0.07 : 0)) * otaOpen;
+    const rh = 96 * (1 + pan * 0.04 + (pan > 0.15 ? 0.07 : 0)) * otaOpen;
+    const oldMood = mood; mood = 'curious';
+    drawOneEye(ctx, lcx0 + trackX, 96 + trackY, lw, lh, 'normal', false, false);
+    drawOneEye(ctx, rcx0 + trackX, 96 + trackY, rw, rh, 'normal', false, true);
+    mood = oldMood;
+
+    // Progress bar + % label
+    const bx = 36, by = 180, bw = 248, bh = 14;
+    ctx.fillStyle = '#0F172A';
+    roundRectPath(ctx, bx, by, bw, bh, 7); ctx.fill();
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    roundRectPath(ctx, bx, by, bw, bh, 7); ctx.stroke();
+
+    const fw = Math.max(10, Math.round((bw - 4) * (otaPct / 100)));
+    const grad = ctx.createLinearGradient(bx, by, bx + bw, by);
+    grad.addColorStop(0, '#38BDF8'); grad.addColorStop(1, '#A78BFA');
+    ctx.fillStyle = grad;
+    roundRectPath(ctx, bx + 2, by + 2, fw, bh - 4, 5); ctx.fill();
+
+    // Bright scanning highlight at tip
+    ctx.fillStyle = '#E0F2FE';
+    ctx.beginPath(); ctx.arc(bx + 2 + fw - 3, by + bh / 2, 4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#8CE8FF';
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('FLASHING · ' + otaPct + '%', 160, 214);
+  }
+
   function renderToCanvas(canvas, now, tier){
     if(!canvas || canvas.offsetParent === null) return;
     const ctx = canvas.getContext('2d');
@@ -1862,7 +2205,9 @@ const FieldBuddyEyes = (() => {
     const hasWifi = showWifiIcon && wifiInd > 0;
     const liveE = getLiveEmote(now);
 
-    if(liveE > 0){
+    if(otaMode){
+      drawOtaCanvas(ctx, now);
+    } else if(liveE > 0){
       drawEmoteCanvas(ctx, now, liveE, hasWifi);
       if(hasWifi) drawWifiWaves(ctx, 160, 42, now);
     } else {
@@ -2005,7 +2350,7 @@ const FieldBuddyEyes = (() => {
 
     // Idle battery % overlay (respects idleBatMode: 0=only <=5%, 1=always, 2=off)
     const isCritBat = (!charging && batPct >= 0 && batPct <= 5);
-    if(batPct >= 0 && idleBatMode !== 2 && (idleBatMode === 1 || isCritBat)){
+    if(!otaMode && batPct >= 0 && idleBatMode !== 2 && (idleBatMode === 1 || isCritBat)){
       const txt = (charging && idleBatMode === 1) ? ('+' + batPct + '%') : (batPct + '%');
       let col = getNormalPal().mid;
       if(isCritBat) col = (Math.floor(now / 450) % 2 === 0) ? '#FF453A' : '#7A1814';
@@ -2067,7 +2412,7 @@ const FieldBuddyEyes = (() => {
   }
 
   requestAnimationFrame(tick);
-  return { setState, triggerLocalEmote, setDurationLocal, getDuration };
+  return { setState, setOtaState, triggerLocalEmote, setDurationLocal, getDuration };
 })();
 
 function syncEmoteButtons(activeId){
@@ -2273,6 +2618,81 @@ async function refresh(){
     $('sdBadge').textContent = s.sdMounted ? ('FAT32 · ' + s.sdFreeMb + ' MB frei') : 'Nicht gemountet';
     $('sdBadge').className = 'chip ' + (s.sdMounted ? 'ok' : 'warn');
 
+    // Device Load / Resource Monitor (System Tab)
+    if(s.dev && $('devCpuVal')){
+      const d = s.dev;
+      const fmtUp = (sec) => {
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), sc = sec % 60;
+        return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(sc).padStart(2,'0');
+      };
+      const loadBarCls = (p) => (p >= 85 ? 'rd' : (p >= 65 ? 'am' : 'cy'));
+      const loadTxtCls = (p) => (p >= 85 ? 'c-rd' : (p >= 65 ? 'c-am' : 'c-cy'));
+
+      $('devBadge').textContent = d.mhz + ' MHz · Uptime ' + fmtUp(d.uptime || 0);
+
+      const cpuP = Math.max(0, Math.min(100, d.cpu || 0));
+      $('devCpuVal').textContent = cpuP + '%';
+      $('devCpuVal').className = 'dev-stat-val ' + loadTxtCls(cpuP);
+      $('devCpuBar').style.width = cpuP + '%';
+      $('devCpuBar').className = 'pbar-fill ' + loadBarCls(cpuP);
+      $('devCpuSub').textContent = d.mhz + ' MHz · Max-Loop ' + (d.maxLoop || 0) + ' ms · ' + (d.loopHz || 0) + ' Hz';
+
+      const hTot = d.heapTot || 1, hUsed = Math.max(0, hTot - (d.heapFree || 0));
+      const ramP = Math.min(100, Math.round((hUsed / hTot) * 100));
+      $('devRamVal').textContent = ramP + '%';
+      $('devRamVal').className = 'dev-stat-val ' + loadTxtCls(ramP);
+      $('devRamBar').style.width = ramP + '%';
+      $('devRamBar').className = 'pbar-fill ' + loadBarCls(ramP);
+      $('devRamSub').textContent = Math.round(hUsed / 1024) + ' / ' + Math.round(hTot / 1024) + ' KB belegt · Min frei: ' + Math.round((d.heapMin || 0) / 1024) + ' KB (Blk ' + Math.round((d.heapBlk || 0) / 1024) + ' KB)';
+
+      if(d.psramTot > 0){
+        const pUsed = Math.max(0, d.psramTot - (d.psramFree || 0));
+        const pPct = Math.min(100, Math.round((pUsed / d.psramTot) * 100));
+        $('devPsramVal').textContent = pPct + '%';
+        $('devPsramBar').style.width = pPct + '%';
+        $('devPsramSub').textContent = (pUsed / 1048576).toFixed(2) + ' / ' + (d.psramTot / 1048576).toFixed(1) + ' MB belegt';
+      } else {
+        $('devPsramVal').textContent = '--';
+        $('devPsramBar').style.width = '0%';
+        $('devPsramSub').textContent = 'Kein PSRAM aktiv';
+      }
+
+      const fTot = d.flashTot || 1, fUsed = d.flashUsed || 0;
+      const fPct = Math.min(100, Math.round((fUsed / fTot) * 100));
+      $('devFlashVal').textContent = fPct + '%';
+      $('devFlashBar').style.width = fPct + '%';
+      $('devFlashSub').textContent = (fUsed / 1048576).toFixed(2) + ' / ' + (fTot / 1048576).toFixed(2) + ' MB belegt (OTA-Slot)';
+
+      const ct = Number(d.chipTemp || 0);
+      $('devTempVal').textContent = ct.toFixed(1) + ' °C';
+      $('devTempVal').className = 'v ' + (ct >= 72 ? 'c-rd' : (ct >= 58 ? 'c-am' : 'c-ok'));
+
+      $('devVbatVal').textContent = d.vbatMv > 0 ? ((d.vbatMv / 1000).toFixed(2) + ' V (' + s.battery + '%)') : (s.battery + '%');
+      $('devVbatVal').className = 'v ' + (s.charging ? 'c-ok' : (s.battery <= 15 ? 'c-rd' : 'c-ice'));
+
+      if(s.otgPower){
+        $('devVbusVal').textContent = '5V OTG aktiv';
+        $('devVbusVal').className = 'v c-am';
+      } else if(d.vbusMv > 4300){
+        $('devVbusVal').textContent = (d.vbusMv / 1000).toFixed(2) + ' V (USB-In)';
+        $('devVbusVal').className = 'v c-ok';
+      } else {
+        $('devVbusVal').textContent = 'Kein USB-In';
+        $('devVbusVal').className = 'v c-mu';
+      }
+
+      if(s.wifiMode === 2 && d.rssi !== 0){
+        $('devRssiVal').textContent = d.rssi + ' dBm';
+        $('devRssiVal').className = 'v ' + (d.rssi >= -62 ? 'c-ok' : (d.rssi >= -75 ? 'c-am' : 'c-rd'));
+      } else if(s.wifiMode === 1){
+        $('devRssiVal').textContent = 'AP · ' + (d.apClients || 0) + ' Client' + ((d.apClients || 0) === 1 ? '' : 's');
+        $('devRssiVal').className = 'v c-pu';
+      } else {
+        $('devRssiVal').textContent = '--';
+        $('devRssiVal').className = 'v c-mu';
+      }
+    }
+
     // Sync Settings without clobbering open dropdowns
     ['showFcTemp','showVbat','showCpuLoad','showVtxInfo','showTraffic'].forEach(k => {
       const row = $('sw-' + k);
@@ -2470,6 +2890,333 @@ async function refreshWeatherNow(){
   const txt = await r.text();
   showToast(txt, r.ok ? 'ok' : 'err');
   if(r.ok) setTimeout(refreshWeather, 1400);
+}
+
+/* ================= QUAD-DIAGNOSE (FEATURES 1-6) ================= */
+let diagTimer = null;
+let diagInFlight = false;
+const gyroHist = [];
+
+const ARM_FLAGS = [
+  [0,  'NO_GYRO',      'Kein Gyro erkannt',      'rd'],
+  [1,  'FAILSAFE',     'Failsafe aktiv',         'rd'],
+  [2,  'RXLOSS',       'Kein RC-Empfang',        'am'],
+  [3,  'BAD_RX_REC',   'RX-Recovery',            'am'],
+  [4,  'BOXFAILSAFE',  'Failsafe-Schalter',      'am'],
+  [5,  'RUNAWAY',      'Runaway Takeoff',        'rd'],
+  [6,  'CRASH',        'Crash erkannt',          'rd'],
+  [7,  'THROTTLE',     'Gas nicht auf 0',        'am'],
+  [8,  'ANGLE',        'Quad steht zu schräg',   'am'],
+  [9,  'BOOTGRACE',    'FC bootet noch',         'cy'],
+  [10, 'NOPREARM',     'Pre-Arm fehlt',          'am'],
+  [11, 'LOAD',         'CPU-Last zu hoch',       'rd'],
+  [12, 'CALIBRATING',  'Kalibrierung läuft',     'cy'],
+  [13, 'CLI',          'CLI aktiv',              'cy'],
+  [14, 'CMS',          'OSD-Menü offen',         'cy'],
+  [15, 'BST',          'BST aktiv',              'cy'],
+  [16, 'MSP',          'USB/MSP aktiv (normal)', 'cy'],
+  [17, 'PARALYZE',     'Paralyze aktiv',         'rd'],
+  [18, 'GPS',          'Warte auf GPS-Fix',      'am'],
+  [19, 'RESC',         'GPS-Rescue aktiv',       'am'],
+  [20, 'RPMFILTER',    'RPM-Filter / DShot',     'rd'],
+  [21, 'REBOOT_REQ',   'FC-Neustart nötig',      'am'],
+  [22, 'DSHOT_BB',     'DShot Bitbang',          'rd'],
+  [23, 'NO_ACC_CAL',   'Acc nicht kalibriert',   'am'],
+  [24, 'MOTOR_PROTO',  'Kein Motor-Protokoll',   'rd'],
+  [25, 'ARM_SWITCH',   'Arm-Schalter schon AN',  'am']
+];
+
+const BOX_NAMES = {
+  0:'ARM', 1:'ANGLE', 2:'HORIZON', 13:'BEEPER', 19:'OSD OFF', 26:'BLACKBOX',
+  27:'FAILSAFE', 28:'AIRMODE', 30:'FPV ANGLE MIX', 35:'TURTLE MODE',
+  36:'PREARM', 39:'VTX PIT MODE', 46:'GPS RESCUE', 47:'ACRO TRAINER',
+  49:'LAUNCH CTRL', 53:'CRASH RECOVERY'
+};
+
+const MOTOR_PROTOS = ['PWM','OneShot125','OneShot42','MultiShot','Brushed','DShot150','DShot300','DShot600','ProShot1000','Disabled'];
+const RX_PROTOS = ['SPEK1024','SPEK2048','SBUS','SUMD','SUMH','XB_B','XB_RJ01','IBUS','JETI','CRSF / ELRS','SRXL','CUSTOM','FPORT','SRXL2','GHST'];
+
+function portName(id){
+  if(id === 20) return 'USB VCP';
+  if(id >= 0 && id < 10) return 'UART ' + (id + 1);
+  if(id >= 30 && id <= 35) return 'SOFTSERIAL ' + (id - 29);
+  return 'PORT ' + id;
+}
+
+function decodePortFuncs(m){
+  const list = [];
+  if(m & (1<<0))  list.push(['MSP','cy']);
+  if(m & (1<<1))  list.push(['GPS','ok']);
+  if(m & (1<<2))  list.push(['Telem FrSky','pu']);
+  if(m & (1<<3))  list.push(['Telem HoTT','pu']);
+  if(m & (1<<4))  list.push(['Telem LTM','pu']);
+  if(m & (1<<5))  list.push(['SmartPort','pu']);
+  if(m & (1<<6))  list.push(['Serial RX','ok']);
+  if(m & (1<<7))  list.push(['Blackbox','am']);
+  if(m & (1<<9))  list.push(['MAVLink','pu']);
+  if(m & (1<<10)) list.push(['ESC Telem','am']);
+  if(m & (1<<11)) list.push(['SmartAudio VTX','pu']);
+  if(m & (1<<12)) list.push(['Telem iBus','pu']);
+  if(m & (1<<13)) list.push(['Tramp VTX','pu']);
+  if(m & (1<<14)) list.push(['RunCam/Cam','cy']);
+  if(m & (1<<15)) list.push(['LiDAR','cy']);
+  if(m & (1<<17)) list.push(['MSP DisplayPort','pu']);
+  return list;
+}
+
+function drawHorizon(rollDeg, pitchDeg, valid){
+  const cv = $('diagHoriz');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, cx = w/2, cy = h/2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#05080D';
+  ctx.fillRect(0, 0, w, h);
+  if(!valid){
+    ctx.fillStyle = '#64748B'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Warte auf IMU...', cx, cy + 4);
+    return;
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-rollDeg * Math.PI) / 180);
+  const py = Math.max(-45, Math.min(45, pitchDeg * 1.1));
+  ctx.fillStyle = '#0C2D48'; ctx.fillRect(-140, -140, 280, 140 + py);
+  ctx.fillStyle = '#291D12'; ctx.fillRect(-140, py, 280, 140);
+  ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-140, py); ctx.lineTo(140, py); ctx.stroke();
+  ctx.strokeStyle = 'rgba(248,250,252,.45)'; ctx.lineWidth = 1;
+  [-22, 22].forEach(dy => {
+    ctx.beginPath(); ctx.moveTo(-24, py + dy); ctx.lineTo(24, py + dy); ctx.stroke();
+  });
+  ctx.restore();
+  // Fixed center quad marker
+  ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, cy); ctx.lineTo(cx - 8, cy);
+  ctx.moveTo(cx + 8, cy);  ctx.lineTo(cx + 26, cy);
+  ctx.moveTo(cx, cy - 6);  ctx.lineTo(cx, cy + 6);
+  ctx.stroke();
+}
+
+function startDiagLoop(){
+  stopDiagLoop();
+  refreshDiag();
+  diagTimer = setInterval(refreshDiag, 360);
+}
+function stopDiagLoop(){
+  if(diagTimer){ clearInterval(diagTimer); diagTimer = null; }
+}
+
+async function refreshDiag(){
+  if(diagInFlight || activeTab !== 'diag') return;
+  diagInFlight = true;
+  try{
+    const r = await fetch('/api/diag');
+    const d = await r.json();
+
+    const nb = $('nbDiag');
+    const badge = $('dgAmpelBadge');
+    const canAct = d.fc && !d.bleBusy;
+    if($('btnCalAcc')) $('btnCalAcc').disabled = !canAct;
+    document.querySelectorAll('.prof-btn').forEach(b => b.disabled = !canAct);
+
+    if(!d.fc){
+      badge.textContent = 'Kein FC'; badge.className = 'chip warn';
+      if(nb){ nb.textContent = '--'; nb.className = 'nav-badge'; }
+      $('dgFcMeta').textContent = 'Kein Flight Controller per USB-C verbunden';
+      $('dgBlockerPills').innerHTML = '<span class="dg-pill am">Quad per USB-C anstecken (ohne LiPo ggf. 5V OTG einschalten)</span>';
+      drawHorizon(0, 0, false);
+      return;
+    }
+    if(d.bleBusy){
+      badge.textContent = 'BLE aktiv'; badge.className = 'chip cy';
+      $('dgFcMeta').textContent = 'Betaflight-App verbunden – Diagnose pausiert';
+      return;
+    }
+
+    $('dgFcMeta').textContent = [d.fcTarget, d.fcVer, d.fcMcu].filter(Boolean).join(' · ') || 'FC verbunden';
+
+    // 1. Arming blockers & Pre-Flight Ampel
+    const activeFlags = [];
+    let hardBlock = 0, softBlock = 0;
+    if(d.statusValid){
+      ARM_FLAGS.forEach(([bit, name, desc, cls]) => {
+        if((d.armFlags & (1 << bit)) !== 0){
+          activeFlags.push({ name, desc, cls, isMsp: (bit === 16) });
+          if(bit !== 16 && bit !== 9 && bit !== 12){
+            if(cls === 'rd') hardBlock++; else softBlock++;
+          }
+        }
+      });
+    }
+
+    const vtxPitWarn = d.vtxValid && d.vtxPit;
+    const flashPct = (d.flashSup && d.flashTotal > 0) ? Math.round((d.flashUsed / d.flashTotal) * 100) : 0;
+    const flashFull = d.flashSup && flashPct >= 90;
+    const perCell = (d.vbatValid && d.cells > 0 && d.vbat > 1.0) ? (d.vbat / d.cells) : 0;
+    const lowLiPo = (perCell > 0.5 && perCell < 3.68);
+
+    if(!d.statusValid){
+      badge.textContent = 'Lese FC...'; badge.className = 'chip';
+    } else if(hardBlock > 0 || vtxPitWarn || lowLiPo){
+      badge.textContent = hardBlock > 0 ? 'ARMING BLOCKIERT' : 'ACHTUNG PRÜFEN';
+      badge.className = 'chip ' + (hardBlock > 0 ? 'err' : 'warn');
+      if(nb){ nb.textContent = '!'; nb.className = 'nav-badge am'; }
+    } else if(softBlock > 0 || flashFull){
+      badge.textContent = 'HINWEISE'; badge.className = 'chip warn';
+      if(nb){ nb.textContent = '!'; nb.className = 'nav-badge am'; }
+    } else {
+      badge.textContent = 'PRE-FLIGHT OK'; badge.className = 'chip ok';
+      if(nb){ nb.textContent = 'OK'; nb.className = 'nav-badge on'; }
+    }
+
+    if(!d.statusValid){
+      $('dgBlockerPills').innerHTML = '<span class="dg-pill">Lese Arming-Flags...</span>';
+    } else if(activeFlags.length === 0){
+      $('dgBlockerPills').innerHTML = '<span class="dg-pill ok">✓ Keine Arming-Blocker aktiv</span>';
+    } else {
+      $('dgBlockerPills').innerHTML = activeFlags.map(f =>
+        '<span class="dg-pill ' + f.cls + '" title="' + esc(f.desc) + '">' + esc(f.name) + ' &middot; ' + esc(f.desc) + '</span>'
+      ).join('');
+    }
+
+    // Sensor check
+    const sm = d.sensors || 0;
+    const sensArr = [
+      ['GYRO', (sm & 32) !== 0],
+      ['ACC',  (sm & 1)  !== 0],
+      ['BARO', (sm & 2)  !== 0],
+      ['MAG',  (sm & 4)  !== 0],
+      ['GPS',  (sm & 8)  !== 0]
+    ];
+    const okSens = sensArr.filter(x => x[1]).map(x => x[0]);
+    $('dgSens').textContent = okSens.length ? okSens.join(' · ') : 'Keine';
+    $('dgSens').className = 'kpi-val ' + ((sm & 32) ? 'c-ok' : 'c-rd');
+    $('dgSensSub').textContent = 'I2C Err: ' + d.i2cErr + ' · CPU: ' + d.cpu + '%';
+
+    // Battery & Idle Current
+    if(d.vbatValid && d.vbat > 0.5){
+      $('dgBat').textContent = d.vbat.toFixed(2) + ' V' + (d.cells > 0 ? (' (' + d.cells + 'S)') : '');
+      $('dgBat').className = 'kpi-val ' + (lowLiPo ? 'c-rd' : (perCell >= 3.85 ? 'c-ok' : 'c-am'));
+      $('dgBatSub').textContent = (perCell > 0 ? (perCell.toFixed(2) + ' V/Z · ') : '') + d.amps.toFixed(2) + ' A · ' + d.mah + ' mAh';
+    } else {
+      $('dgBat').textContent = 'Nur USB';
+      $('dgBat').className = 'kpi-val c-mu';
+      $('dgBatSub').textContent = 'Kein Flugakku angesteckt';
+    }
+
+    // VTX
+    $('dgVtx').textContent = d.vtxValid ? d.vtx : '--';
+    $('dgVtx').className = 'kpi-val ' + (vtxPitWarn ? 'c-rd' : (d.vtxValid ? 'c-pu' : 'c-mu'));
+    $('dgVtxSub').textContent = vtxPitWarn ? 'ACHTUNG: VTX im PIT-MODE!' : (d.vtxValid ? 'VTX aktiv' : 'Kein SmartAudio/Tramp');
+
+    // Flash
+    if(d.flashSup && d.flashTotal > 0){
+      $('dgFlash').textContent = flashPct + '%';
+      $('dgFlash').className = 'kpi-val ' + (flashFull ? 'c-am' : 'c-ok');
+      $('dgFlashSub').textContent = fmtBytes(d.flashUsed) + ' / ' + fmtBytes(d.flashTotal);
+    } else {
+      $('dgFlash').textContent = 'N/A';
+      $('dgFlash').className = 'kpi-val c-mu';
+      $('dgFlashSub').textContent = 'Kein Dataflash';
+    }
+
+    // 2. Live RC & Modes
+    $('dgRssiTxt').textContent = 'RSSI: ' + (d.rssi > 0 ? (Math.round((d.rssi / 1023) * 100) + '%') : '--');
+    const modes = Array.isArray(d.activeModes) ? d.activeModes : [];
+    if(modes.length){
+      $('dgModePills').innerHTML = modes.map(id => {
+        const lbl = BOX_NAMES[id] || ('MODE #' + id);
+        const cls = (id === 0 || id === 36) ? 'ok' : ((id === 27 || id === 39) ? 'rd' : 'cy');
+        return '<span class="dg-pill ' + cls + '">' + esc(lbl) + '</span>';
+      }).join('');
+    } else {
+      $('dgModePills').innerHTML = '<span class="dg-pill">Keine aktiven Modi (Schalter umlegen zum Testen)</span>';
+    }
+
+    const rc = Array.isArray(d.rc) ? d.rc : [];
+    if(d.rcValid && rc.length >= 4){
+      const names = ['Roll','Pitch','Yaw','Throttle','AUX 1','AUX 2','AUX 3','AUX 4','AUX 5','AUX 6','AUX 7','AUX 8'];
+      $('dgRcList').innerHTML = rc.map((val, idx) => {
+        const pct = Math.max(0, Math.min(100, ((val - 1000) / 1000) * 100));
+        return '<div class="rc-row"><span class="rc-lbl">' + (names[idx] || ('CH ' + (idx+1))) + '</span>' +
+          '<div class="rc-track"><div class="rc-mid"></div><div class="rc-fill' + (idx >= 4 ? ' aux' : '') + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+          '<span class="rc-val">' + val + '</span></div>';
+      }).join('');
+    } else {
+      $('dgRcList').innerHTML = '<div class="c-mu" style="font-size:.82rem">Keine RC-Daten – Funke einschalten &amp; Empfänger prüfen.</div>';
+    }
+
+    // 3. Crash-Check: Attitude & Gyro rest noise
+    drawHorizon(d.roll || 0, d.pitch || 0, !!d.attValid);
+    $('dgAttRP').textContent = d.attValid ? (d.roll.toFixed(1) + '° / ' + d.pitch.toFixed(1) + '°') : '--° / --°';
+    $('dgAttY').textContent = d.attValid ? (d.yaw + '°') : '--°';
+    if(d.imuValid && Array.isArray(d.gyro) && d.gyro.length === 3){
+      $('dgGyroXYZ').textContent = d.gyro[0] + ' / ' + d.gyro[1] + ' / ' + d.gyro[2];
+      gyroHist.push(d.gyro.slice());
+      if(gyroHist.length > 14) gyroHist.shift();
+      let maxSpread = 0;
+      for(let ax = 0; ax < 3; ax++){
+        let mn = 99999, mx = -99999;
+        gyroHist.forEach(s => { if(s[ax] < mn) mn = s[ax]; if(s[ax] > mx) mx = s[ax]; });
+        if(mx - mn > maxSpread) maxSpread = mx - mn;
+      }
+      $('dgGyroSpread').textContent = '±' + Math.round(maxSpread / 2);
+      const gb = $('dgGyroBadge');
+      if(maxSpread <= 24){ gb.textContent = 'Gyro ruhig (OK)'; gb.className = 'chip ok'; }
+      else if(maxSpread <= 90){ gb.textContent = 'Bewegung / leicht'; gb.className = 'chip warn'; }
+      else { gb.textContent = 'Stark bewegt / Rauschen'; gb.className = 'chip err'; }
+    } else {
+      $('dgGyroXYZ').textContent = '--';
+      $('dgGyroSpread').textContent = '--';
+    }
+
+    // 5. Active PID & Rate Profiles
+    document.querySelectorAll('.prof-btn[data-pid]').forEach(b => {
+      b.classList.toggle('active', d.statusValid && Number(b.dataset.pid) === d.pidProf);
+    });
+    document.querySelectorAll('.prof-btn[data-rate]').forEach(b => {
+      b.classList.toggle('active', d.statusValid && Number(b.dataset.rate) === d.rateProf);
+    });
+
+    // 6. UART & Setup overview
+    const pidKhz = (d.advValid && d.pidDenom > 0) ? (8 / d.pidDenom).toFixed(d.pidDenom > 8 ? 1 : 0) + ' kHz' : '--';
+    const escTxt = d.advValid ? (MOTOR_PROTOS[d.motorProto] || ('Proto #' + d.motorProto)) : '--';
+    const rxTxt  = d.rxCfgValid ? (RX_PROTOS[d.rxProto] || ('RX #' + d.rxProto)) : '--';
+    $('dgLoopMeta').textContent = d.statusValid ? ('Cycle ' + d.cycleUs + ' µs · CPU ' + d.cpu + '%') : '--';
+    $('dgSetupPills').innerHTML =
+      '<span class="dg-pill cy">ESC: ' + esc(escTxt) + '</span>' +
+      '<span class="dg-pill ok">PID-Loop: ' + esc(pidKhz) + '</span>' +
+      '<span class="dg-pill pu">RX: ' + esc(rxTxt) + '</span>' +
+      '<span class="dg-pill ' + (d.i2cErr > 0 ? 'rd' : '') + '">I2C-Fehler: ' + d.i2cErr + '</span>';
+
+    const ports = Array.isArray(d.ports) ? d.ports : [];
+    if(d.serialValid && ports.length){
+      const rows = ports.map(p => {
+        const fn = decodePortFuncs(p.m);
+        const badges = fn.length
+          ? fn.map(([lbl, c]) => '<span class="dg-pill ' + c + '">' + esc(lbl) + '</span>').join(' ')
+          : '<span class="c-mu" style="font-size:.76rem">Ungenutzt</span>';
+        return '<tr><td><strong>' + esc(portName(p.id)) + '</strong></td><td><div class="dg-pill-list" style="margin:0">' + badges + '</div></td></tr>';
+      }).join('');
+      $('dgUartBody').innerHTML = rows;
+    } else {
+      $('dgUartBody').innerHTML = '<tr><td colspan="2" class="sat-empty">Lade UART-Belegung...</td></tr>';
+    }
+  }catch(e){}
+  diagInFlight = false;
+}
+
+async function diagCalAcc(){
+  const r = await fetch('/api/diag/cal_acc', {method:'POST'});
+  showToast(await r.text(), r.ok ? 'ok' : 'err');
+}
+
+async function diagSetProfile(kind, idx){
+  const r = await fetch('/api/diag/profile?' + kind + '=' + idx, {method:'POST'});
+  showToast(await r.text(), r.ok ? 'ok' : 'err');
+  if(r.ok) setTimeout(refreshDiag, 250);
 }
 
 const GNSS_INFO = {
@@ -2829,15 +3576,17 @@ function uploadOta(){
   $('otaBar').style.width = '0%';
   $('otaPct').textContent = '0%';
   $('otaMsg').textContent = 'Lade Firmware hoch...';
+  FieldBuddyEyes.setOtaState('flashing', 0);
 
   const xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/ota', true);
+  xhr.open('POST', '/api/ota?size=' + encodeURIComponent(file.size), true);
   xhr.upload.onprogress = e => {
     if(e.lengthComputable){
       const p = Math.round((e.loaded / e.total) * 100);
       $('otaBar').style.width = p + '%';
       $('otaPct').textContent = p + '%';
       $('otaMsg').textContent = 'Flashe Firmware...';
+      FieldBuddyEyes.setOtaState('flashing', p);
     }
   };
   xhr.onload = () => {
@@ -2845,15 +3594,18 @@ function uploadOta(){
       $('otaBar').style.width = '100%';
       $('otaPct').textContent = '100%';
       $('otaMsg').textContent = 'Update OK! FieldBuddy startet neu...';
+      FieldBuddyEyes.setOtaState('done', 100);
       showToast('Update erfolgreich! Neustart...', 'ok');
     }else{
       $('otaMsg').textContent = 'Fehler: ' + xhr.responseText;
+      FieldBuddyEyes.setOtaState('error', 0);
       showToast(xhr.responseText, 'err');
       btn.disabled = false;
     }
   };
   xhr.onerror = () => {
     $('otaMsg').textContent = 'Verbindung unterbrochen.';
+    FieldBuddyEyes.setOtaState('error', 0);
     showToast('Verbindung unterbrochen', 'err');
     btn.disabled = false;
   };

@@ -19,9 +19,17 @@ struct GpsSatInfo {
     uint8_t cno;     // Carrier-to-noise ratio (dBHz)
 };
 
+struct SerialPortEntry {
+    uint8_t id;          // 20 = USB VCP, 0..7 = UART1..UART8, 30..31 = SOFTSERIAL1..2
+    uint32_t funcMask;   // Betaflight serialPortFunction_e bitmask
+};
+
 class MspTelemetry {
 public:
     static constexpr uint8_t MAX_GPS_SATS = 32;
+    static constexpr uint8_t MAX_RC_CHANNELS = 16;
+    static constexpr uint8_t MAX_BOX_IDS = 64;
+    static constexpr uint8_t MAX_SERIAL_PORTS = 12;
 
     MspTelemetry() = default;
 
@@ -33,7 +41,7 @@ public:
     // Gently poll telemetry ONLY when FC is connected and no Betaflight client / Blackbox DL is active
     void pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso = false,
                   bool requestGpsAlso = false, bool gpsFocus = false, bool bindFocus = false,
-                  bool requestSvInfo = false);
+                  bool requestSvInfo = false, bool diagFocus = false);
 
     // Send an immediate MSP_DATAFLASH_SUMMARY (70) request
     void requestFlashSummary(UsbCdcHost& usb);
@@ -42,6 +50,12 @@ public:
     void sendRxBind(UsbCdcHost& usb);
     RxBindResult getRxBindResult() const { return _rxBindResult; }
     void clearRxBindResult() { _rxBindResult = RxBindResult::NONE; }
+
+    // Quad-Diagnose control commands (safe with props on!)
+    void sendAccCalibration(UsbCdcHost& usb);
+    bool sendSelectPidProfile(UsbCdcHost& usb, uint8_t profileIdx);   // 0..2 -> Profile 1..3
+    bool sendSelectRateProfile(UsbCdcHost& usb, uint8_t rateIdx);     // 0..3 -> Rate Profile 1..4
+    void requestDiagStaticInfo(UsbCdcHost& usb);
 
     // Direct entry point for already-parsed MSP_STATUS / MSP_STATUS_EX payloads (e.g. during Blackbox DL)
     void updateFromStatusPayload(const uint8_t* payload, uint16_t len);
@@ -62,16 +76,53 @@ public:
     bool hasValidCpu(uint32_t nowMs) const;
     uint16_t getCpuLoadPct() const { return _cpuLoadPct; }
 
-    // RX link state (from MSP_STATUS_EX armingDisableFlags bit 2: ARMING_DISABLED_RX_FAILSAFE)
+    // RX link state & status diagnostics (from MSP_STATUS_EX)
     bool hasValidRxState(uint32_t nowMs) const;
     bool isRxSignalActive() const { return _hasRxState && !_rxFailsafe; }
     uint32_t getLastRxStateMs() const { return _lastRxStateMs; }
     uint32_t getArmingDisableFlags() const { return _armingDisableFlags; }
+    uint16_t getCycleTimeUs() const { return _cycleTimeUs; }
+    uint16_t getI2cErrors() const { return _i2cErrors; }
+    uint16_t getActiveSensorsMask() const { return _activeSensors; }
+    uint64_t getFlightModeFlags() const { return _flightModeFlags; }
+    uint8_t getPidProfile() const { return _pidProfile; }
+    uint8_t getRateProfile() const { return _rateProfile; }
 
-    // Battery voltage & cell count (from MSP_BATTERY_STATE / MSP_ANALOG)
+    // Battery voltage, cell count & current (from MSP_BATTERY_STATE / MSP_ANALOG)
     bool hasValidVbat(uint32_t nowMs) const;
     float getVbatV() const { return _vbatV; }
     uint8_t getCellCount() const { return _cellCount; }
+    float getCurrentA() const { return _currentA; }
+    uint16_t getMahDrawn() const { return _mahDrawn; }
+    uint16_t getRssiRaw() const { return _rssiRaw; }
+
+    // Live RC channels & Betaflight Box IDs (MSP_RC + MSP_BOXIDS)
+    bool hasValidRc(uint32_t nowMs) const;
+    uint8_t getRcChannelCount() const { return _rcCount; }
+    const uint16_t* getRcChannels() const { return _rcChannels; }
+    bool hasBoxIds() const { return _hasBoxIds; }
+    uint8_t getBoxIdCount() const { return _boxIdCount; }
+    const uint8_t* getBoxIds() const { return _boxIds; }
+
+    // Live IMU & Attitude for Crash/Alignment Check (MSP_RAW_IMU + MSP_ATTITUDE)
+    bool hasValidImu(uint32_t nowMs) const;
+    const int16_t* getAccRaw() const { return _accRaw; }
+    const int16_t* getGyroRaw() const { return _gyroRaw; }
+    bool hasValidAttitude(uint32_t nowMs) const;
+    float getRollDeg() const { return static_cast<float>(_attRoll10) * 0.1f; }
+    float getPitchDeg() const { return static_cast<float>(_attPitch10) * 0.1f; }
+    int16_t getYawDeg() const { return _attYaw; }
+
+    // UART & Setup overview (MSP2_COMMON_SERIAL_CONFIG / MSP_CF_SERIAL_CONFIG / MSP_ADVANCED_CONFIG / MSP_RX_CONFIG)
+    bool hasSerialConfig() const { return _hasSerialCfg; }
+    uint8_t getSerialPortCount() const { return _serialCount; }
+    const SerialPortEntry* getSerialPorts() const { return _serialPorts; }
+    bool hasAdvConfig() const { return _hasAdvCfg; }
+    uint8_t getMotorProtocol() const { return _motorProtocol; }
+    uint8_t getPidDenom() const { return _pidDenom; }
+    uint8_t getGyroDenom() const { return _gyroDenom; }
+    bool hasRxConfig() const { return _hasRxCfg; }
+    uint8_t getSerialRxProvider() const { return _serialRxProvider; }
 
     // VTX config (from MSP_VTX_CONFIG)
     bool hasValidVtx(uint32_t nowMs) const;
@@ -129,6 +180,7 @@ private:
     static bool isTrackedCmd(uint16_t cmd);
     static uint8_t crc8DvbS2(uint8_t crc, uint8_t a);
     static void sendMspV1(UsbCdcHost& usb, uint8_t cmd);
+    static void sendMspV1Payload(UsbCdcHost& usb, uint8_t cmd, const uint8_t* payload, uint8_t len);
     static void sendMspV2(UsbCdcHost& usb, uint16_t cmd);
     static const char* mcuIdToName(uint8_t id);
 
@@ -146,6 +198,14 @@ private:
     void parseRawGps(const uint8_t* payload, uint16_t len);
     void parseGpsSvInfo(const uint8_t* payload, uint16_t len);
     void parseGpsStats(const uint8_t* payload, uint16_t len);
+    void parseRc(const uint8_t* payload, uint16_t len);
+    void parseBoxIds(const uint8_t* payload, uint16_t len);
+    void parseRawImu(const uint8_t* payload, uint16_t len);
+    void parseAttitude(const uint8_t* payload, uint16_t len);
+    void parseSerialConfigV1(const uint8_t* payload, uint16_t len);
+    void parseSerialConfigV2(const uint8_t* payload, uint16_t len);
+    void parseAdvancedConfig(const uint8_t* payload, uint16_t len);
+    void parseRxConfig(const uint8_t* payload, uint16_t len);
 
     ParseState _state = ParseState::IDLE;
     uint16_t _cmd = 0;
@@ -179,11 +239,52 @@ private:
     bool _rxFailsafe = true;
     bool _hasRxState = false;
     uint32_t _lastRxStateMs = 0;
+    uint16_t _cycleTimeUs = 0;
+    uint16_t _i2cErrors = 0;
+    uint16_t _activeSensors = 0;
+    uint64_t _flightModeFlags = 0;
+    uint8_t _pidProfile = 0;
+    uint8_t _rateProfile = 0;
 
     float _vbatV = 0.0f;
     uint8_t _cellCount = 0;
+    float _currentA = 0.0f;
+    uint16_t _mahDrawn = 0;
+    uint16_t _rssiRaw = 0;
     bool _hasVbat = false;
     uint32_t _lastVbatMs = 0;
+
+    // Live RC & Modes
+    uint16_t _rcChannels[MAX_RC_CHANNELS] = {};
+    uint8_t _rcCount = 0;
+    bool _hasRc = false;
+    uint32_t _lastRcMs = 0;
+    uint8_t _boxIds[MAX_BOX_IDS] = {};
+    uint8_t _boxIdCount = 0;
+    bool _hasBoxIds = false;
+
+    // Live IMU & Attitude
+    int16_t _accRaw[3] = {};
+    int16_t _gyroRaw[3] = {};
+    bool _hasImu = false;
+    uint32_t _lastImuMs = 0;
+    int16_t _attRoll10 = 0;
+    int16_t _attPitch10 = 0;
+    int16_t _attYaw = 0;
+    bool _hasAtt = false;
+    uint32_t _lastAttMs = 0;
+
+    // UART & Setup overview
+    SerialPortEntry _serialPorts[MAX_SERIAL_PORTS] = {};
+    uint8_t _serialCount = 0;
+    bool _hasSerialCfg = false;
+    uint8_t _gyroDenom = 1;
+    uint8_t _pidDenom = 1;
+    uint8_t _motorProtocol = 0;
+    bool _hasAdvCfg = false;
+    uint8_t _serialRxProvider = 0;
+    bool _hasRxCfg = false;
+    uint8_t _diagStaticRetries = 0;
 
     char _vtxLabel[16] = "--";
     bool _vtxPitMode = false;

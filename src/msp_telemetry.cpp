@@ -7,20 +7,31 @@
 
 namespace {
 
-constexpr uint16_t MSP_FC_VARIANT        = 2;
-constexpr uint16_t MSP_FC_VERSION        = 3;
-constexpr uint16_t MSP_BOARD_INFO        = 4;
-constexpr uint16_t MSP_DATAFLASH_SUMMARY = 70;
-constexpr uint16_t MSP_VTX_CONFIG        = 88;
-constexpr uint16_t MSP_STATUS            = 101;
-constexpr uint16_t MSP_RAW_GPS           = 106;
-constexpr uint16_t MSP_ANALOG            = 110;
-constexpr uint16_t MSP_BATTERY_STATE     = 130;
-constexpr uint16_t MSP_STATUS_EX         = 150;
-constexpr uint16_t MSP_GPSSVINFO         = 164;
-constexpr uint16_t MSP_GPSSTATISTICS     = 166;
-constexpr uint16_t MSP2_BETAFLIGHT_BIND  = 0x3000;
-constexpr uint16_t MSP2_MCU_INFO         = 0x300C;
+constexpr uint16_t MSP_FC_VARIANT           = 2;
+constexpr uint16_t MSP_FC_VERSION           = 3;
+constexpr uint16_t MSP_BOARD_INFO           = 4;
+constexpr uint16_t MSP_RX_CONFIG            = 44;
+constexpr uint16_t MSP_CF_SERIAL_CONFIG     = 54;
+constexpr uint16_t MSP_DATAFLASH_SUMMARY    = 70;
+constexpr uint16_t MSP_VTX_CONFIG           = 88;
+constexpr uint16_t MSP_ADVANCED_CONFIG      = 90;
+constexpr uint16_t MSP_STATUS               = 101;
+constexpr uint16_t MSP_RAW_IMU              = 102;
+constexpr uint16_t MSP_RC                   = 105;
+constexpr uint16_t MSP_RAW_GPS              = 106;
+constexpr uint16_t MSP_ATTITUDE             = 108;
+constexpr uint16_t MSP_ANALOG               = 110;
+constexpr uint16_t MSP_BOXIDS               = 119;
+constexpr uint16_t MSP_BATTERY_STATE        = 130;
+constexpr uint16_t MSP_STATUS_EX            = 150;
+constexpr uint16_t MSP_GPSSVINFO            = 164;
+constexpr uint16_t MSP_GPSSTATISTICS        = 166;
+constexpr uint16_t MSP_ACC_CALIBRATION      = 205;
+constexpr uint16_t MSP_SELECT_SETTING       = 210;
+constexpr uint16_t MSP_EEPROM_WRITE         = 250;
+constexpr uint16_t MSP2_COMMON_SERIAL_CONFIG = 0x1009;
+constexpr uint16_t MSP2_BETAFLIGHT_BIND     = 0x3000;
+constexpr uint16_t MSP2_MCU_INFO            = 0x300C;
 
 constexpr uint32_t TELEM_STALE_MS = 8000;
 constexpr uint32_t VTX_STALE_MS   = 20000;
@@ -83,11 +94,44 @@ void MspTelemetry::reset() {
     _rxFailsafe = true;
     _hasRxState = false;
     _lastRxStateMs = 0;
+    _cycleTimeUs = 0;
+    _i2cErrors = 0;
+    _activeSensors = 0;
+    _flightModeFlags = 0;
+    _pidProfile = 0;
+    _rateProfile = 0;
 
     _vbatV = 0.0f;
     _cellCount = 0;
+    _currentA = 0.0f;
+    _mahDrawn = 0;
+    _rssiRaw = 0;
     _hasVbat = false;
     _lastVbatMs = 0;
+
+    _rcCount = 0;
+    _hasRc = false;
+    _lastRcMs = 0;
+    _boxIdCount = 0;
+    _hasBoxIds = false;
+
+    _accRaw[0] = _accRaw[1] = _accRaw[2] = 0;
+    _gyroRaw[0] = _gyroRaw[1] = _gyroRaw[2] = 0;
+    _hasImu = false;
+    _lastImuMs = 0;
+    _attRoll10 = _attPitch10 = _attYaw = 0;
+    _hasAtt = false;
+    _lastAttMs = 0;
+
+    _serialCount = 0;
+    _hasSerialCfg = false;
+    _gyroDenom = 1;
+    _pidDenom = 1;
+    _motorProtocol = 0;
+    _hasAdvCfg = false;
+    _serialRxProvider = 0;
+    _hasRxCfg = false;
+    _diagStaticRetries = 0;
 
     snprintf(_vtxLabel, sizeof(_vtxLabel), "--");
     _vtxPitMode = false;
@@ -131,10 +175,18 @@ bool MspTelemetry::isTrackedCmd(uint16_t cmd) {
     return cmd == MSP_FC_VARIANT ||
            cmd == MSP_FC_VERSION ||
            cmd == MSP_BOARD_INFO ||
+           cmd == MSP_RX_CONFIG ||
+           cmd == MSP_CF_SERIAL_CONFIG ||
+           cmd == MSP2_COMMON_SERIAL_CONFIG ||
            cmd == MSP2_BETAFLIGHT_BIND ||
            cmd == MSP2_MCU_INFO ||
            cmd == MSP_STATUS ||
            cmd == MSP_STATUS_EX ||
+           cmd == MSP_RAW_IMU ||
+           cmd == MSP_RC ||
+           cmd == MSP_ATTITUDE ||
+           cmd == MSP_BOXIDS ||
+           cmd == MSP_ADVANCED_CONFIG ||
            cmd == MSP_BATTERY_STATE ||
            cmd == MSP_ANALOG ||
            cmd == MSP_VTX_CONFIG ||
@@ -180,6 +232,25 @@ uint8_t MspTelemetry::crc8DvbS2(uint8_t crc, uint8_t a) {
 void MspTelemetry::sendMspV1(UsbCdcHost& usb, uint8_t cmd) {
     const uint8_t req[6] = {'$', 'M', '<', 0, cmd, cmd};
     usb.write(req, sizeof(req), 0);
+}
+
+void MspTelemetry::sendMspV1Payload(UsbCdcHost& usb, uint8_t cmd, const uint8_t* payload, uint8_t len) {
+    uint8_t frame[32];
+    if (static_cast<size_t>(len) + 6 > sizeof(frame)) {
+        return;
+    }
+    frame[0] = '$';
+    frame[1] = 'M';
+    frame[2] = '<';
+    frame[3] = len;
+    frame[4] = cmd;
+    uint8_t crc = static_cast<uint8_t>(len ^ cmd);
+    for (uint8_t i = 0; i < len; ++i) {
+        frame[5 + i] = payload[i];
+        crc ^= payload[i];
+    }
+    frame[5 + len] = crc;
+    usb.write(frame, static_cast<size_t>(len) + 6, pdMS_TO_TICKS(10));
 }
 
 void MspTelemetry::sendMspV2(UsbCdcHost& usb, uint16_t cmd) {
@@ -236,6 +307,49 @@ bool MspTelemetry::hasValidGpsSvInfo(uint32_t nowMs) const {
     return _hasGpsSvInfo && (nowMs - _lastGpsSvMs <= GPS_STALE_MS);
 }
 
+bool MspTelemetry::hasValidRc(uint32_t nowMs) const {
+    return _hasRc && (nowMs - _lastRcMs <= 3000UL);
+}
+
+bool MspTelemetry::hasValidImu(uint32_t nowMs) const {
+    return _hasImu && (nowMs - _lastImuMs <= 3000UL);
+}
+
+bool MspTelemetry::hasValidAttitude(uint32_t nowMs) const {
+    return _hasAtt && (nowMs - _lastAttMs <= 3000UL);
+}
+
+void MspTelemetry::sendAccCalibration(UsbCdcHost& usb) {
+    if (!usb.isConnected()) return;
+    sendMspV1(usb, static_cast<uint8_t>(MSP_ACC_CALIBRATION));
+}
+
+bool MspTelemetry::sendSelectPidProfile(UsbCdcHost& usb, uint8_t profileIdx) {
+    if (!usb.isConnected() || profileIdx > 2) return false;
+    sendMspV1Payload(usb, static_cast<uint8_t>(MSP_SELECT_SETTING), &profileIdx, 1);
+    sendMspV1(usb, static_cast<uint8_t>(MSP_EEPROM_WRITE));
+    sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+    return true;
+}
+
+bool MspTelemetry::sendSelectRateProfile(UsbCdcHost& usb, uint8_t rateIdx) {
+    if (!usb.isConnected() || rateIdx > 3) return false;
+    const uint8_t val = static_cast<uint8_t>(0x80u | rateIdx);
+    sendMspV1Payload(usb, static_cast<uint8_t>(MSP_SELECT_SETTING), &val, 1);
+    sendMspV1(usb, static_cast<uint8_t>(MSP_EEPROM_WRITE));
+    sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+    return true;
+}
+
+void MspTelemetry::requestDiagStaticInfo(UsbCdcHost& usb) {
+    if (!usb.isConnected()) return;
+    _diagStaticRetries = 0;
+    sendMspV1(usb, static_cast<uint8_t>(MSP_BOXIDS));
+    sendMspV2(usb, MSP2_COMMON_SERIAL_CONFIG);
+    sendMspV1(usb, static_cast<uint8_t>(MSP_ADVANCED_CONFIG));
+    sendMspV1(usb, static_cast<uint8_t>(MSP_RX_CONFIG));
+}
+
 void MspTelemetry::requestFlashSummary(UsbCdcHost& usb) {
     if (!usb.isConnected()) {
         return;
@@ -260,7 +374,7 @@ void MspTelemetry::updateFromStatusPayload(const uint8_t* payload, uint16_t len)
 
 void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAlso,
                             bool requestGpsAlso, bool gpsFocus, bool bindFocus,
-                            bool requestSvInfo) {
+                            bool requestSvInfo, bool diagFocus) {
     if (!usb.isConnected()) {
         return;
     }
@@ -282,11 +396,60 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
         return;
     }
 
-    const uint32_t pollInterval = bindFocus ? 250UL : (requestSvInfo ? 340UL : IDLE_POLL_MS);
+    const uint32_t pollInterval = diagFocus ? 120UL : (bindFocus ? 250UL : (requestSvInfo ? 340UL : IDLE_POLL_MS));
     if (nowMs - _lastPollMs < pollInterval) {
         return;
     }
     _lastPollMs = nowMs;
+
+    if (diagFocus) {
+        // Fetch static setup metadata once (BoxIDs, UARTs, ESC/PID config, RX provider)
+        if ((!_hasBoxIds || !_hasSerialCfg || !_hasAdvCfg || !_hasRxCfg) && _diagStaticRetries < 12) {
+            _diagStaticRetries++;
+            if (!_hasBoxIds) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_BOXIDS));
+            } else if (!_hasSerialCfg) {
+                if (_diagStaticRetries <= 6) {
+                    sendMspV2(usb, MSP2_COMMON_SERIAL_CONFIG);
+                } else {
+                    sendMspV1(usb, static_cast<uint8_t>(MSP_CF_SERIAL_CONFIG));
+                }
+            } else if (!_hasAdvCfg) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_ADVANCED_CONFIG));
+            } else if (!_hasRxCfg) {
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RX_CONFIG));
+            }
+            return;
+        }
+
+        // Fast live diagnostic polling (~8 Hz): RC sticks, Attitude, Raw IMU, Status/Arming/Modes, Battery, VTX/Flash
+        switch (_pollStep % 8) {
+            case 0:
+            case 4:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RC));
+                break;
+            case 1:
+            case 5:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_ATTITUDE));
+                break;
+            case 2:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_RAW_IMU));
+                break;
+            case 3:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_STATUS_EX));
+                break;
+            case 6:
+                sendMspV1(usb, static_cast<uint8_t>(MSP_BATTERY_STATE));
+                break;
+            case 7:
+                if ((_pollStep / 8) % 3 == 0) sendMspV1(usb, static_cast<uint8_t>(MSP_VTX_CONFIG));
+                else if ((_pollStep / 8) % 3 == 1) sendMspV1(usb, static_cast<uint8_t>(MSP_DATAFLASH_SUMMARY));
+                else sendMspV1(usb, static_cast<uint8_t>(MSP_ANALOG));
+                break;
+        }
+        _pollStep++;
+        return;
+    }
 
     if (bindFocus) {
         // Fast status polling while monitoring ELRS bind completion (RXLOSS -> active link)
@@ -540,6 +703,30 @@ void MspTelemetry::handleFrame(uint16_t cmd, const uint8_t* payload, uint16_t le
         case MSP_GPSSTATISTICS:
             parseGpsStats(payload, len);
             break;
+        case MSP_RC:
+            parseRc(payload, len);
+            break;
+        case MSP_BOXIDS:
+            parseBoxIds(payload, len);
+            break;
+        case MSP_RAW_IMU:
+            parseRawImu(payload, len);
+            break;
+        case MSP_ATTITUDE:
+            parseAttitude(payload, len);
+            break;
+        case MSP_CF_SERIAL_CONFIG:
+            parseSerialConfigV1(payload, len);
+            break;
+        case MSP2_COMMON_SERIAL_CONFIG:
+            parseSerialConfigV2(payload, len);
+            break;
+        case MSP_ADVANCED_CONFIG:
+            parseAdvancedConfig(payload, len);
+            break;
+        case MSP_RX_CONFIG:
+            parseRxConfig(payload, len);
+            break;
         default:
             break;
     }
@@ -645,6 +832,14 @@ void MspTelemetry::parseMcuInfo(const uint8_t* payload, uint16_t len) {
 void MspTelemetry::parseStatus(const uint8_t* payload, uint16_t len) {
     const uint32_t nowMs = millis();
 
+    if (len >= 11) {
+        _cycleTimeUs   = readU16Le(payload + 0);
+        _i2cErrors     = readU16Le(payload + 2);
+        _activeSensors = readU16Le(payload + 4);
+        _flightModeFlags = static_cast<uint64_t>(readU32Le(payload + 6));
+        _pidProfile    = payload[10];
+    }
+
     if (len >= 13) {
         uint16_t cpu = readU16Le(payload + 11);
         if (cpu <= 100) {
@@ -654,11 +849,19 @@ void MspTelemetry::parseStatus(const uint8_t* payload, uint16_t len) {
         }
     }
 
+    if (len >= 15) {
+        _rateProfile = payload[14];
+    }
+
     if (len < 21) {
         return;
     }
 
     const uint16_t extraBytes = payload[15];
+    for (uint16_t i = 0; i < extraBytes && i < 4 && (16u + i) < len; ++i) {
+        _flightModeFlags |= (static_cast<uint64_t>(payload[16u + i]) << (32u + i * 8u));
+    }
+
     const uint16_t flagsOffset = static_cast<uint16_t>(17 + extraBytes);
     if (static_cast<uint32_t>(flagsOffset) + 4 <= len) {
         _armingDisableFlags = readU32Le(payload + flagsOffset);
@@ -688,6 +891,10 @@ void MspTelemetry::parseBatteryState(const uint8_t* payload, uint16_t len) {
 
     _cellCount = payload[0];
     float volts = static_cast<float>(payload[3]) * 0.1f;
+    if (len >= 8) {
+        _mahDrawn = readU16Le(payload + 4);
+        _currentA = static_cast<float>(static_cast<int16_t>(readU16Le(payload + 6))) * 0.01f;
+    }
     if (len >= 11) {
         uint16_t vbatCv = readU16Le(payload + 9);
         if (vbatCv > 0) {
@@ -706,6 +913,11 @@ void MspTelemetry::parseAnalog(const uint8_t* payload, uint16_t len) {
     }
 
     float volts = static_cast<float>(payload[0]) * 0.1f;
+    if (len >= 7) {
+        _mahDrawn = readU16Le(payload + 1);
+        _rssiRaw  = readU16Le(payload + 3);
+        _currentA = static_cast<float>(static_cast<int16_t>(readU16Le(payload + 5))) * 0.01f;
+    }
     if (len >= 9) {
         uint16_t vbatCv = readU16Le(payload + 7);
         if (vbatCv > 0) {
@@ -863,4 +1075,99 @@ void MspTelemetry::parseGpsStats(const uint8_t* payload, uint16_t len) {
     }
     _hasGpsStats = true;
     _lastGpsStatsMs = millis();
+}
+
+void MspTelemetry::parseRc(const uint8_t* payload, uint16_t len) {
+    uint8_t count = static_cast<uint8_t>(len / 2);
+    if (count > MAX_RC_CHANNELS) {
+        count = MAX_RC_CHANNELS;
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        _rcChannels[i] = readU16Le(payload + (i * 2));
+    }
+    _rcCount = count;
+    _hasRc = (count > 0);
+    _lastRcMs = millis();
+}
+
+void MspTelemetry::parseBoxIds(const uint8_t* payload, uint16_t len) {
+    uint8_t count = (len > MAX_BOX_IDS) ? MAX_BOX_IDS : static_cast<uint8_t>(len);
+    for (uint8_t i = 0; i < count; ++i) {
+        _boxIds[i] = payload[i];
+    }
+    _boxIdCount = count;
+    _hasBoxIds = (count > 0);
+}
+
+void MspTelemetry::parseRawImu(const uint8_t* payload, uint16_t len) {
+    if (len < 12) {
+        return;
+    }
+    _accRaw[0]  = static_cast<int16_t>(readU16Le(payload + 0));
+    _accRaw[1]  = static_cast<int16_t>(readU16Le(payload + 2));
+    _accRaw[2]  = static_cast<int16_t>(readU16Le(payload + 4));
+    _gyroRaw[0] = static_cast<int16_t>(readU16Le(payload + 6));
+    _gyroRaw[1] = static_cast<int16_t>(readU16Le(payload + 8));
+    _gyroRaw[2] = static_cast<int16_t>(readU16Le(payload + 10));
+    _hasImu = true;
+    _lastImuMs = millis();
+}
+
+void MspTelemetry::parseAttitude(const uint8_t* payload, uint16_t len) {
+    if (len < 6) {
+        return;
+    }
+    _attRoll10  = static_cast<int16_t>(readU16Le(payload + 0));
+    _attPitch10 = static_cast<int16_t>(readU16Le(payload + 2));
+    _attYaw     = static_cast<int16_t>(readU16Le(payload + 4));
+    _hasAtt = true;
+    _lastAttMs = millis();
+}
+
+void MspTelemetry::parseSerialConfigV1(const uint8_t* payload, uint16_t len) {
+    // Legacy MSP_CF_SERIAL_CONFIG (54): 7 bytes per port [id(u8), funcMask(u16), 4x baud(u8)]
+    uint8_t count = static_cast<uint8_t>(len / 7);
+    if (count > MAX_SERIAL_PORTS) {
+        count = MAX_SERIAL_PORTS;
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        const uint8_t* rec = payload + (i * 7);
+        _serialPorts[i].id = rec[0];
+        _serialPorts[i].funcMask = readU16Le(rec + 1);
+    }
+    _serialCount = count;
+    _hasSerialCfg = (count > 0);
+}
+
+void MspTelemetry::parseSerialConfigV2(const uint8_t* payload, uint16_t len) {
+    // MSP2_COMMON_SERIAL_CONFIG (0x1009): 9 bytes per port [id(u8), funcMask(u32), 4x baud(u8)]
+    uint8_t count = static_cast<uint8_t>(len / 9);
+    if (count > MAX_SERIAL_PORTS) {
+        count = MAX_SERIAL_PORTS;
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        const uint8_t* rec = payload + (i * 9);
+        _serialPorts[i].id = rec[0];
+        _serialPorts[i].funcMask = readU32Le(rec + 1);
+    }
+    _serialCount = count;
+    _hasSerialCfg = (count > 0);
+}
+
+void MspTelemetry::parseAdvancedConfig(const uint8_t* payload, uint16_t len) {
+    if (len < 4) {
+        return;
+    }
+    _gyroDenom     = payload[0];
+    _pidDenom      = payload[1];
+    _motorProtocol = payload[3];
+    _hasAdvCfg     = true;
+}
+
+void MspTelemetry::parseRxConfig(const uint8_t* payload, uint16_t len) {
+    if (len < 1) {
+        return;
+    }
+    _serialRxProvider = payload[0];
+    _hasRxCfg = true;
 }

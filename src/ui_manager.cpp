@@ -474,39 +474,24 @@ void UiManager::drawDashboardButtons(const UiState& s) {
     }
     drawButton(BTN1_X, BTN_Y, BTN_W, BTN_H, bindTop, bindMain, bindFill, bindBd, bindTxt);
 
-    // Bottom center (permanent): GPS Warm-Up shortcut + live active status
-    if (s.gpsWarmupActive) {
-        char topBuf[16];
-        char mainBuf[16];
-        uint32_t mins = s.gpsElapsedSec / 60;
-        uint32_t secs = s.gpsElapsedSec % 60;
-        snprintf(topBuf, sizeof(topBuf), "GPS %02lu:%02lu",
-                 static_cast<unsigned long>(mins), static_cast<unsigned long>(secs));
-
-        const bool locked = s.fcConnected && s.gpsValid && s.gpsFixType >= 1 && s.gpsNumSat >= 8;
-        uint32_t fillCol = 0x0B2B38u;
-        uint32_t bdCol   = COL_ICE;
-        uint32_t txCol   = COL_ICE;
-
-        if (locked) {
-            snprintf(mainBuf, sizeof(mainBuf), "%u SATS!", static_cast<unsigned>(s.gpsNumSat));
-            fillCol = COL_GREEN_DK; bdCol = COL_GREEN; txCol = COL_GREEN;
-        } else if (s.fcConnected && s.gpsNumSat > 0) {
-            snprintf(mainBuf, sizeof(mainBuf), "%u SATS", static_cast<unsigned>(s.gpsNumSat));
-            fillCol = COL_CYAN_DK; bdCol = COL_CYAN; txCol = COL_CYAN;
-        } else if (s.fcConnected && s.gpsMaxSat > 0) {
-            snprintf(mainBuf, sizeof(mainBuf), "0 (M%u)", static_cast<unsigned>(s.gpsMaxSat));
-            fillCol = COL_AMBER_DK; bdCol = COL_AMBER; txCol = COL_AMBER;
+    // Bottom center (permanent): Quad-Diagnose shortcut (with live Pre-Flight color state)
+    uint32_t dgFill = 0x0B2B38u;
+    uint32_t dgBd   = COL_ICE;
+    uint32_t dgTxt  = COL_ICE;
+    if (s.fcConnected && !s.wirelessClientConnected && s.diagStatusValid) {
+        // Ignore MSP(16), BOOTGRACE(9), CALIBRATING(12) for overall color
+        const uint32_t realMask = s.diagArmFlags & ~((1UL << 16) | (1UL << 9) | (1UL << 12));
+        const uint32_t hardMask = realMask & ((1UL << 0) | (1UL << 1) | (1UL << 5) | (1UL << 6) |
+                                              (1UL << 11) | (1UL << 17) | (1UL << 20) | (1UL << 22) | (1UL << 24));
+        if (hardMask != 0 || (s.vtxValid && s.vtxPitMode)) {
+            dgFill = COL_RED_DK; dgBd = COL_RED; dgTxt = COL_RED;
+        } else if (realMask != 0) {
+            dgFill = COL_AMBER_DK; dgBd = COL_AMBER; dgTxt = COL_AMBER;
         } else {
-            snprintf(mainBuf, sizeof(mainBuf), "0 SATS");
-            fillCol = 0x0B2B38u; bdCol = COL_ICE; txCol = COL_ICE;
+            dgFill = COL_GREEN_DK; dgBd = COL_GREEN; dgTxt = COL_GREEN;
         }
-
-        drawButton(BTN2_X, BTN_Y, BTN_W, BTN_H, topBuf, mainBuf, fillCol, bdCol, txCol);
-    } else {
-        drawButton(BTN2_X, BTN_Y, BTN_W, BTN_H, tr.menuGps, tr.menuGpsSub,
-                   0x0B2B38u, COL_ICE, COL_ICE);
     }
+    drawButton(BTN2_X, BTN_Y, BTN_W, BTN_H, tr.diagBtnTop, tr.diagBtnMain, dgFill, dgBd, dgTxt);
 
     // Bottom right: 5V OTG Output
     drawButton(
@@ -531,7 +516,7 @@ void UiManager::drawMainMenu(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrMenu, false);
 
-    // Balanced 3x2 grid: Bridge, Blackbox, Weather / SD-Card, Telemetry, System
+    // Balanced 3x2 grid: Bridge, Blackbox, Weather / GPS, Wi-Fi, System
     struct Tile {
         int x, y, w, h;
         const char* title;
@@ -558,13 +543,41 @@ void UiManager::drawMainMenu(const UiState& s) {
         snprintf(wxSub, sizeof(wxSub), "%s", tr.menuWeatherSub);
     }
 
+    char gpsSub[20];
+    uint32_t gpsFill = 0x0B2B38u;
+    uint32_t gpsBd   = COL_ICE;
+    uint32_t gpsTxt  = COL_ICE;
+    if (s.gpsWarmupActive) {
+        snprintf(gpsSub, sizeof(gpsSub), "%u SATS", static_cast<unsigned>(s.gpsNumSat));
+        if (s.fcConnected && s.gpsValid && s.gpsFixType >= 1 && s.gpsNumSat >= 8) {
+            gpsFill = COL_GREEN_DK; gpsBd = COL_GREEN; gpsTxt = COL_GREEN;
+        } else {
+            gpsFill = COL_CYAN_DK; gpsBd = COL_CYAN; gpsTxt = COL_CYAN;
+        }
+    } else {
+        snprintf(gpsSub, sizeof(gpsSub), "%s", tr.menuGpsSub);
+    }
+
+    const char* wifiSub = tr.wifiModeOff;
+    uint32_t wfFill = COL_BTN_OFF;
+    uint32_t wfBd   = COL_PURPLE;
+    uint32_t wfTxt  = COL_PURPLE;
+    if (s.wifiMode == AppConfig::WifiMode::HOTSPOT) {
+        wifiSub = tr.wifiModeAp;
+        wfFill = COL_PURPLE_DK; wfBd = COL_PURPLE; wfTxt = COL_PURPLE;
+    } else if (s.wifiMode == AppConfig::WifiMode::STATION) {
+        wifiSub = s.wifiConnected ? tr.wifiModeSta : "...";
+        wfFill = s.wifiConnected ? COL_GREEN_DK : COL_AMBER_DK;
+        wfBd   = s.wifiConnected ? COL_GREEN    : COL_AMBER;
+        wfTxt  = s.wifiConnected ? COL_GREEN    : COL_AMBER;
+    }
+
     const Tile tiles[6] = {
         {  8,  42, 96, 88, tr.menuBridge,   tr.menuBridgeSub,   COL_CYAN_DK,   COL_CYAN,   COL_CYAN   },
         {112,  42, 96, 88, tr.menuBlackbox, tr.menuBlackboxSub, COL_GREEN_DK,  COL_GREEN,  COL_GREEN  },
         {216,  42, 96, 88, tr.menuWeather,  wxSub,              wxFill,        wxBd,       wxTxt      },
-        {  8, 140, 96, 88, tr.menuSd,       s.sdMounted ? tr.menuSdOk : tr.menuSdNone,
-                                                                COL_AMBER_DK,  COL_AMBER,  COL_AMBER  },
-        {112, 140, 96, 88, tr.menuTelem,    tr.menuTelemSub,    COL_PURPLE_DK, COL_PURPLE, COL_PURPLE },
+        {  8, 140, 96, 88, tr.menuGps,      gpsSub,             gpsFill,       gpsBd,      gpsTxt     },
+        {112, 140, 96, 88, tr.menuWifi,     wifiSub,            wfFill,        wfBd,       wfTxt      },
         {216, 140, 96, 88, tr.menuSystem,   tr.menuSystemSub,   COL_BTN_OFF,   COL_BORDER, COL_TEXT   },
     };
 
@@ -1111,6 +1124,585 @@ void UiManager::drawWeatherScreen(const UiState& s) {
     _canvas.drawString(w.fetching ? tr.wxLoading : (hasInternet ? tr.wxRefresh : tr.wxNoWifi), 160, 216);
 }
 
+namespace {
+
+struct ArmFlagMeta {
+    uint8_t bit;
+    const char* name;
+    bool hard;
+};
+
+constexpr ArmFlagMeta ARM_FLAG_LIST[] = {
+    { 0, "NO_GYRO",   true  }, { 1, "FAILSAFE",  true  }, { 2, "RXLOSS",     false },
+    { 3, "BAD_RX",    false }, { 4, "BOX_FS",    false }, { 5, "RUNAWAY",    true  },
+    { 6, "CRASH",     true  }, { 7, "THROTTLE",  false }, { 8, "ANGLE",      false },
+    { 9, "BOOT",      false }, {10, "NOPREARM",  false }, {11, "CPU_LOAD",   true  },
+    {12, "CALIB",     false }, {13, "CLI",       false }, {14, "CMS",        false },
+    {16, "MSP",       false }, {17, "PARALYZE",  true  }, {18, "GPS",        false },
+    {19, "RESCUE",    false }, {20, "RPMFILT",   true  }, {21, "REBOOT",     false },
+    {22, "DSHOT_BB",  true  }, {23, "NO_ACC",    false }, {24, "M_PROTO",    true  },
+    {25, "ARM_SW",    false }
+};
+
+const char* boxIdToLabel(uint8_t id) {
+    switch (id) {
+        case  0: return "ARM";
+        case  1: return "ANGLE";
+        case  2: return "HORIZ";
+        case 13: return "BEEP";
+        case 19: return "NO_OSD";
+        case 26: return "BBL";
+        case 27: return "FS";
+        case 28: return "AIR";
+        case 35: return "TURTLE";
+        case 36: return "PREARM";
+        case 39: return "VTXPIT";
+        case 46: return "RESCUE";
+        default: return nullptr;
+    }
+}
+
+const char* motorProtoName(uint8_t p) {
+    static constexpr const char* NAMES[] = {
+        "PWM","OS125","OS42","Multi","Brush","DS150","DS300","DS600","PS1000","OFF"
+    };
+    return (p < 10) ? NAMES[p] : "?";
+}
+
+const char* rxProtoName(uint8_t p) {
+    static constexpr const char* NAMES[] = {
+        "SPK1","SPK2","SBUS","SUMD","SUMH","XBB","XBR","IBUS","JETI","CRSF","SRXL","CUST","FPORT","SRXL2","GHST"
+    };
+    return (p < 15) ? NAMES[p] : "?";
+}
+
+void formatPortLabel(uint8_t id, char* out, size_t n) {
+    if (id == 20) snprintf(out, n, "USB");
+    else if (id < 10) snprintf(out, n, "U%u", static_cast<unsigned>(id + 1));
+    else if (id >= 30 && id <= 35) snprintf(out, n, "SS%u", static_cast<unsigned>(id - 29));
+    else snprintf(out, n, "P%u", static_cast<unsigned>(id));
+}
+
+void formatPortFuncsShort(uint32_t m, char* out, size_t n) {
+    out[0] = '\0';
+    auto add = [&](const char* s) {
+        size_t cur = strlen(out);
+        if (cur > 0 && cur + 2 < n) { out[cur++] = ' '; out[cur] = '\0'; }
+        if (cur + strlen(s) < n) strcat(out, s);
+    };
+    if (m & (1UL << 0))  add("MSP");
+    if (m & (1UL << 6))  add("RX");
+    if (m & (1UL << 1))  add("GPS");
+    if (m & (1UL << 11)) add("VTX-SA");
+    if (m & (1UL << 13)) add("TRAMP");
+    if (m & (1UL << 17)) add("OSD-HD");
+    if (m & (1UL << 10)) add("ESC");
+    if (m & (1UL << 7))  add("BBL");
+    if (m & (1UL << 5))  add("SPORT");
+    if (out[0] == '\0') snprintf(out, n, "--");
+}
+
+} // namespace
+
+void UiManager::drawDiagMenuScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.hdrDiag, false);
+
+    // Pre-Flight tile reflects live state
+    uint32_t t1Fill = COL_CYAN_DK, t1Bd = COL_CYAN, t1Txt = COL_CYAN;
+    if (s.fcConnected && !s.wirelessClientConnected && s.diagStatusValid) {
+        const uint32_t realMask = s.diagArmFlags & ~((1UL << 16) | (1UL << 9) | (1UL << 12));
+        const uint32_t hardMask = realMask & ((1UL << 0) | (1UL << 1) | (1UL << 5) | (1UL << 6) |
+                                              (1UL << 11) | (1UL << 17) | (1UL << 20) | (1UL << 22) | (1UL << 24));
+        if (hardMask != 0 || (s.vtxValid && s.vtxPitMode)) {
+            t1Fill = COL_RED_DK; t1Bd = COL_RED; t1Txt = COL_RED;
+        } else if (realMask != 0) {
+            t1Fill = COL_AMBER_DK; t1Bd = COL_AMBER; t1Txt = COL_AMBER;
+        } else {
+            t1Fill = COL_GREEN_DK; t1Bd = COL_GREEN; t1Txt = COL_GREEN;
+        }
+    }
+
+    char profSub[16];
+    if (s.fcConnected && s.diagStatusValid) {
+        snprintf(profSub, sizeof(profSub), "P%u / R%u",
+                 static_cast<unsigned>(s.diagPidProf + 1),
+                 static_cast<unsigned>(s.diagRateProf + 1));
+    } else {
+        snprintf(profSub, sizeof(profSub), "%s", tr.diagT5Sub);
+    }
+
+    struct Tile { int x, y, w, h; const char* title; const char* sub; uint32_t fill, bd, txt; };
+    const Tile tiles[6] = {
+        {  8,  42, 96, 88, tr.diagT1, tr.diagT1Sub, t1Fill,        t1Bd,       t1Txt      },
+        {112,  42, 96, 88, tr.diagT2, tr.diagT2Sub, COL_PURPLE_DK, COL_PURPLE, COL_PURPLE },
+        {216,  42, 96, 88, tr.diagT3, tr.diagT3Sub, 0x0B2B38u,     COL_ICE,    COL_ICE    },
+        {  8, 140, 96, 88, tr.diagT4, tr.diagT4Sub, COL_CYAN_DK,   COL_CYAN,   COL_CYAN   },
+        {112, 140, 96, 88, tr.diagT5, profSub,      COL_AMBER_DK,  COL_AMBER,  COL_AMBER  },
+        {216, 140, 96, 88, tr.diagT6, tr.diagT6Sub, COL_BTN_OFF,   COL_BORDER, COL_TEXT   },
+    };
+
+    for (const auto& t : tiles) {
+        _canvas.fillRoundRect(t.x, t.y, t.w, t.h, 10, t.fill);
+        _canvas.drawRoundRect(t.x, t.y, t.w, t.h, 10, t.bd);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(t.txt);
+        _canvas.drawString(t.title, t.x + t.w / 2, t.y + 34);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString(t.sub, t.x + t.w / 2, t.y + 62);
+    }
+}
+
+void UiManager::drawDiagPreflightScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT1, false);
+
+    if (!s.fcConnected || s.wirelessClientConnected) {
+        _canvas.fillRoundRect(14, 72, 292, 96, 10, COL_CARD);
+        _canvas.drawRoundRect(14, 72, 292, 96, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(s.fcConnected ? tr.diagBleBusy : tr.diagNoFc, 160, 120);
+        return;
+    }
+
+    const uint32_t realMask = s.diagArmFlags & ~((1UL << 16) | (1UL << 9) | (1UL << 12));
+    const uint32_t hardMask = realMask & ((1UL << 0) | (1UL << 1) | (1UL << 5) | (1UL << 6) |
+                                          (1UL << 11) | (1UL << 17) | (1UL << 20) | (1UL << 22) | (1UL << 24));
+    const bool pitWarn = s.vtxValid && s.vtxPitMode;
+    const float perCell = (s.vbatValid && s.cellCount > 0 && s.vbatV > 1.0f) ? (s.vbatV / s.cellCount) : 0.0f;
+    const bool lowCell = (perCell > 0.5f && perCell < 3.68f);
+
+    uint32_t bFill = COL_GREEN_DK, bCol = COL_GREEN;
+    const char* bTxt = tr.diagOk;
+    if (!s.diagStatusValid) {
+        bFill = COL_BTN_OFF; bCol = COL_MUTED; bTxt = "...";
+    } else if (hardMask != 0 || pitWarn || lowCell) {
+        bFill = COL_RED_DK; bCol = COL_RED; bTxt = tr.diagBlocked;
+    } else if (realMask != 0) {
+        bFill = COL_AMBER_DK; bCol = COL_AMBER; bTxt = tr.diagHint;
+    }
+
+    // Status traffic-light banner
+    _canvas.fillRoundRect(8, 36, 304, 28, 7, bFill);
+    _canvas.drawRoundRect(8, 36, 304, 28, 7, bCol);
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(fontMed());
+    _canvas.setTextColor(bCol);
+    _canvas.drawString(bTxt, 160, 50);
+
+    // Arming blocker pills box
+    _canvas.fillRoundRect(8, 69, 304, 62, 8, COL_CARD);
+    _canvas.drawRoundRect(8, 69, 304, 62, 8, COL_BORDER);
+    int px = 14, py = 76;
+    int shown = 0;
+    if (s.diagStatusValid) {
+        for (const auto& f : ARM_FLAG_LIST) {
+            if ((s.diagArmFlags & (1UL << f.bit)) == 0) continue;
+            const int pw = static_cast<int>(strlen(f.name)) * 7 + 12;
+            if (px + pw > 306) { px = 14; py += 24; }
+            if (py > 106) break;
+            uint32_t pf = (f.bit == 16 || f.bit == 9 || f.bit == 12) ? COL_CYAN_DK : (f.hard ? COL_RED_DK : COL_AMBER_DK);
+            uint32_t pc = (f.bit == 16 || f.bit == 9 || f.bit == 12) ? COL_CYAN    : (f.hard ? COL_RED    : COL_AMBER);
+            _canvas.fillRoundRect(px, py, pw, 20, 5, pf);
+            _canvas.drawRoundRect(px, py, pw, 20, 5, pc);
+            _canvas.setTextDatum(middle_center);
+            _canvas.setFont(&fonts::Font0);
+            _canvas.setTextColor(pc);
+            _canvas.drawString(f.name, px + pw / 2, py + 10);
+            px += pw + 5;
+            shown++;
+        }
+    }
+    if (shown == 0) {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(s.diagStatusValid ? COL_GREEN : COL_MUTED);
+        _canvas.drawString(s.diagStatusValid ? "OK - Keine Blocker" : "Lese FC Status...", 160, 100);
+    }
+
+    // Bottom 2x2 quick-check cards
+    auto drawMini = [&](int x, int y, const char* lbl, const char* val, uint32_t col) {
+        _canvas.fillRoundRect(x, y, 149, 44, 7, COL_CARD);
+        _canvas.drawRoundRect(x, y, 149, 44, 7, COL_BORDER);
+        _canvas.setTextDatum(top_left);
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString(lbl, x + 8, y + 6);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(col);
+        _canvas.drawString(val, x + 8, y + 22);
+    };
+
+    char sensStr[28] = "";
+    if (s.diagSensors & 32) strcat(sensStr, "GYR ");
+    if (s.diagSensors & 1)  strcat(sensStr, "ACC ");
+    if (s.diagSensors & 2)  strcat(sensStr, "BAR ");
+    if (s.diagSensors & 8)  strcat(sensStr, "GPS");
+    if (!sensStr[0]) snprintf(sensStr, sizeof(sensStr), "--");
+
+    char batStr[28];
+    if (s.vbatValid && s.vbatV > 0.5f) {
+        snprintf(batStr, sizeof(batStr), "%.1fV %uS %.1fA", s.vbatV, static_cast<unsigned>(s.cellCount), s.diagCurrentA);
+    } else {
+        snprintf(batStr, sizeof(batStr), "USB (kein LiPo)");
+    }
+
+    char flStr[24];
+    if (s.flashSupported && s.flashTotalBytes > 0) {
+        unsigned pct = static_cast<unsigned>((static_cast<uint64_t>(s.flashUsedBytes) * 100ULL) / s.flashTotalBytes);
+        snprintf(flStr, sizeof(flStr), "%u%% belegt", pct);
+    } else {
+        snprintf(flStr, sizeof(flStr), "N/A");
+    }
+
+    drawMini(  8, 136, "SENSOREN", sensStr, (s.diagSensors & 32) ? COL_GREEN : COL_RED);
+    drawMini(163, 136, "LIPO / STROM", batStr, lowCell ? COL_RED : (s.vbatValid && s.vbatV > 0.5f ? COL_GREEN : COL_MUTED));
+    drawMini(  8, 186, "VTX", s.vtxValid ? s.vtxLabel : "--", pitWarn ? COL_RED : (s.vtxValid ? COL_PURPLE : COL_MUTED));
+    drawMini(163, 186, "BLACKBOX FLASH", flStr, COL_CYAN);
+}
+
+void UiManager::drawDiagRcScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT2, false);
+
+    if (!s.fcConnected || s.wirelessClientConnected) {
+        _canvas.fillRoundRect(14, 72, 292, 96, 10, COL_CARD);
+        _canvas.drawRoundRect(14, 72, 292, 96, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(s.fcConnected ? tr.diagBleBusy : tr.diagNoFc, 160, 120);
+        return;
+    }
+
+    // Active Betaflight Modes strip at top
+    _canvas.fillRoundRect(8, 36, 304, 28, 7, COL_CARD);
+    _canvas.drawRoundRect(8, 36, 304, 28, 7, COL_BORDER);
+    int mx = 14;
+    int mShown = 0;
+    if (s.diagStatusValid && s.diagBoxValid && s.diagBoxIds) {
+        for (uint8_t i = 0; i < s.diagBoxCount && i < 64; ++i) {
+            if ((s.diagModeFlags & (1ULL << i)) == 0) continue;
+            const char* lbl = boxIdToLabel(s.diagBoxIds[i]);
+            char tmp[10];
+            if (!lbl) { snprintf(tmp, sizeof(tmp), "M%u", static_cast<unsigned>(s.diagBoxIds[i])); lbl = tmp; }
+            int pw = static_cast<int>(strlen(lbl)) * 7 + 10;
+            if (mx + pw > 306) break;
+            uint32_t col = (s.diagBoxIds[i] == 0 || s.diagBoxIds[i] == 36) ? COL_GREEN
+                         : ((s.diagBoxIds[i] == 27 || s.diagBoxIds[i] == 39) ? COL_RED : COL_CYAN);
+            _canvas.fillRoundRect(mx, 40, pw, 20, 5, COL_BTN_OFF);
+            _canvas.drawRoundRect(mx, 40, pw, 20, 5, col);
+            _canvas.setTextDatum(middle_center);
+            _canvas.setFont(&fonts::Font0);
+            _canvas.setTextColor(col);
+            _canvas.drawString(lbl, mx + pw / 2, 50);
+            mx += pw + 4;
+            mShown++;
+        }
+    }
+    if (mShown == 0) {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString("Modi: Schalter an Funke testen", 160, 50);
+    }
+
+    // 2 columns x 4 rows RC bars: Left = R/P/Y/T, Right = AUX1..4
+    static constexpr const char* CH_LBL[8] = {"ROL","PIT","YAW","THR","AX1","AX2","AX3","AX4"};
+    for (int i = 0; i < 8; ++i) {
+        const bool right = (i >= 4);
+        const int row = i % 4;
+        const int x0 = right ? 164 : 8;
+        const int y0 = 70 + row * 40;
+        const int w  = 148;
+        const int h  = 35;
+
+        _canvas.fillRoundRect(x0, y0, w, h, 6, COL_CARD);
+        _canvas.drawRoundRect(x0, y0, w, h, 6, COL_BORDER);
+
+        uint16_t val = (s.diagRcValid && s.diagRcCh && i < s.diagRcCount) ? s.diagRcCh[i] : 0;
+        _canvas.setTextDatum(top_left);
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString(CH_LBL[i], x0 + 6, y0 + 5);
+
+        char vBuf[8];
+        if (val > 0) snprintf(vBuf, sizeof(vBuf), "%u", static_cast<unsigned>(val));
+        else snprintf(vBuf, sizeof(vBuf), "--");
+        _canvas.setTextDatum(top_right);
+        _canvas.setTextColor(val > 0 ? COL_TEXT : COL_MUTED);
+        _canvas.drawString(vBuf, x0 + w - 6, y0 + 5);
+
+        // Bar track
+        const int bx = x0 + 6, by = y0 + 18, bw = w - 12, bh = 11;
+        _canvas.fillRoundRect(bx, by, bw, bh, 4, 0x05080Du);
+        _canvas.drawRoundRect(bx, by, bw, bh, 4, COL_BORDER);
+        if (val >= 900 && val <= 2100) {
+            int clamped = (val < 1000) ? 1000 : (val > 2000 ? 2000 : val);
+            int fillW = ((clamped - 1000) * (bw - 2)) / 1000;
+            if (fillW > 0) {
+                _canvas.fillRoundRect(bx + 1, by + 1, fillW, bh - 2, 3, right ? COL_PURPLE : COL_CYAN);
+            }
+        }
+        _canvas.drawFastVLine(bx + bw / 2, by, bh, 0x64748Bu);
+    }
+}
+
+void UiManager::drawDiagImuScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT3, false);
+
+    if (!s.fcConnected || s.wirelessClientConnected) {
+        _canvas.fillRoundRect(14, 72, 292, 96, 10, COL_CARD);
+        _canvas.drawRoundRect(14, 72, 292, 96, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(s.fcConnected ? tr.diagBleBusy : tr.diagNoFc, 160, 120);
+        return;
+    }
+
+    // Left card: Artificial Horizon (146 x 192)
+    const int hx = 8, hy = 38, hw = 146, hh = 192;
+    _canvas.fillRoundRect(hx, hy, hw, hh, 8, 0x05080Du);
+    _canvas.drawRoundRect(hx, hy, hw, hh, 8, s.diagAttValid ? COL_CYAN : COL_BORDER);
+
+    const int cx = hx + hw / 2;
+    const int cy = hy + hh / 2;
+    if (s.diagAttValid) {
+        const float rad = (-s.diagRollDeg * 3.1415926f) / 180.0f;
+        const float cs = cosf(rad), sn = sinf(rad);
+        float pOff = s.diagPitchDeg * 1.1f;
+        if (pOff > 45.0f) pOff = 45.0f;
+        if (pOff < -45.0f) pOff = -45.0f;
+
+        // Draw horizon tilt line + pitch ladder inside clipped bounds
+        const int x1 = cx + static_cast<int>(-58.0f * cs - pOff * sn);
+        const int y1 = cy + static_cast<int>(-58.0f * sn + pOff * cs);
+        const int x2 = cx + static_cast<int>( 58.0f * cs - pOff * sn);
+        const int y2 = cy + static_cast<int>( 58.0f * sn + pOff * cs);
+        _canvas.drawLine(x1, y1, x2, y2, COL_CYAN);
+        _canvas.drawLine(x1, y1 + 1, x2, y2 + 1, COL_CYAN);
+
+        // Up-vector tick (shows sky direction)
+        const int ux = cx + static_cast<int>(-(pOff - 22.0f) * sn);
+        const int uy = cy + static_cast<int>( (pOff - 22.0f) * cs);
+        _canvas.fillCircle(ux, uy, 3, COL_ICE);
+
+        // Fixed yellow center quad reticle
+        _canvas.drawFastHLine(cx - 24, cy, 16, COL_AMBER);
+        _canvas.drawFastHLine(cx + 8,  cy, 16, COL_AMBER);
+        _canvas.drawFastVLine(cx, cy - 6, 12, COL_AMBER);
+        _canvas.drawCircle(cx, cy, 56, COL_BORDER);
+    } else {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString("Lese IMU...", cx, cy);
+    }
+
+    // Rolling 12-sample gyro spread tracker for rest-noise verdict
+    static int16_t gHist[12][3] = {};
+    static uint8_t gIdx = 0;
+    static uint8_t gCnt = 0;
+    int32_t maxSpread = 0;
+    if (s.diagImuValid) {
+        gHist[gIdx][0] = s.diagGyro[0];
+        gHist[gIdx][1] = s.diagGyro[1];
+        gHist[gIdx][2] = s.diagGyro[2];
+        gIdx = static_cast<uint8_t>((gIdx + 1) % 12);
+        if (gCnt < 12) gCnt++;
+        for (int ax = 0; ax < 3; ++ax) {
+            int16_t mn = 32767, mx = -32768;
+            for (uint8_t k = 0; k < gCnt; ++k) {
+                if (gHist[k][ax] < mn) mn = gHist[k][ax];
+                if (gHist[k][ax] > mx) mx = gHist[k][ax];
+            }
+            if (static_cast<int32_t>(mx) - static_cast<int32_t>(mn) > maxSpread) {
+                maxSpread = static_cast<int32_t>(mx) - static_cast<int32_t>(mn);
+            }
+        }
+    }
+
+    // Right card: Numeric angles & gyro noise verdict
+    _canvas.fillRoundRect(158, 38, 154, 192, 8, COL_CARD);
+    _canvas.drawRoundRect(158, 38, 154, 192, 8, COL_BORDER);
+
+    uint32_t gCol = COL_MUTED, gFill = COL_BTN_OFF;
+    const char* gTxt = "--";
+    if (s.diagImuValid) {
+        if (maxSpread <= 24)      { gCol = COL_GREEN; gFill = COL_GREEN_DK; gTxt = "GYRO RUHIG OK"; }
+        else if (maxSpread <= 90) { gCol = COL_AMBER; gFill = COL_AMBER_DK; gTxt = "BEWEGT"; }
+        else                      { gCol = COL_RED;   gFill = COL_RED_DK;   gTxt = "UNRUHIG!"; }
+    }
+    _canvas.fillRoundRect(166, 46, 138, 22, 5, gFill);
+    _canvas.drawRoundRect(166, 46, 138, 22, 5, gCol);
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextColor(gCol);
+    _canvas.drawString(gTxt, 235, 57);
+
+    char b1[28], b2[28], b3[28], b4[28], b5[28];
+    snprintf(b1, sizeof(b1), "Roll:  %.1f deg", s.diagRollDeg);
+    snprintf(b2, sizeof(b2), "Pitch: %.1f deg", s.diagPitchDeg);
+    snprintf(b3, sizeof(b3), "Yaw:   %d deg", static_cast<int>(s.diagYawDeg));
+    snprintf(b4, sizeof(b4), "G: %d/%d/%d", s.diagGyro[0], s.diagGyro[1], s.diagGyro[2]);
+    snprintf(b5, sizeof(b5), "Spread: +/-%ld", static_cast<long>(maxSpread / 2));
+
+    _canvas.setTextDatum(top_left);
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(COL_TEXT);
+    _canvas.drawString(b1, 166, 80);
+    _canvas.drawString(b2, 166, 104);
+    _canvas.drawString(b3, 166, 128);
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextColor(COL_ICE);
+    _canvas.drawString(b4, 166, 160);
+    _canvas.setTextColor(gCol);
+    _canvas.drawString(b5, 166, 184);
+}
+
+void UiManager::drawDiagAccCalScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT4, false);
+
+    _canvas.fillRoundRect(8, 38, 304, 108, 8, COL_CARD);
+    _canvas.drawRoundRect(8, 38, 304, 108, 8, s.fcConnected ? COL_CYAN : COL_AMBER);
+
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(fontMed());
+    _canvas.setTextColor(COL_TEXT);
+    _canvas.drawString(tr.diagCalHint, 160, 68);
+
+    char rp[36];
+    if (s.fcConnected && s.diagAttValid) {
+        snprintf(rp, sizeof(rp), "Roll: %.1f  |  Pitch: %.1f", s.diagRollDeg, s.diagPitchDeg);
+    } else {
+        snprintf(rp, sizeof(rp), "%s", s.fcConnected ? "..." : tr.diagNoFc);
+    }
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(COL_ICE);
+    _canvas.drawString(rp, 160, 112);
+
+    const bool canCal = s.fcConnected && !s.wirelessClientConnected;
+    drawButton(
+        20, 156, 280, 74,
+        "MSP_ACC_CALIBRATION",
+        tr.diagCalBtn,
+        canCal ? COL_CYAN_DK : COL_BTN_OFF,
+        canCal ? COL_CYAN : COL_BORDER,
+        canCal ? COL_CYAN : COL_MUTED
+    );
+}
+
+void UiManager::drawDiagProfilesScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT5, false);
+
+    if (!s.fcConnected || s.wirelessClientConnected) {
+        _canvas.fillRoundRect(14, 72, 292, 96, 10, COL_CARD);
+        _canvas.drawRoundRect(14, 72, 292, 96, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(s.fcConnected ? tr.diagBleBusy : tr.diagNoFc, 160, 120);
+        return;
+    }
+
+    _canvas.setTextDatum(top_left);
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(COL_CYAN);
+    _canvas.drawString("PID PROFIL", 10, 38);
+
+    for (int i = 0; i < 3; ++i) {
+        const bool act = s.diagStatusValid && (s.diagPidProf == static_cast<uint8_t>(i));
+        char lbl[10];
+        snprintf(lbl, sizeof(lbl), "PID %d", i + 1);
+        drawButton(8 + i * 104, 58, 96, 68, act ? "AKTIV" : "WAHL", lbl,
+                   act ? COL_CYAN_DK : COL_CARD, act ? COL_CYAN : COL_BORDER, act ? COL_ICE : COL_TEXT);
+    }
+
+    _canvas.setTextDatum(top_left);
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(COL_PURPLE);
+    _canvas.drawString("RATE PROFIL", 10, 138);
+
+    for (int i = 0; i < 4; ++i) {
+        const bool act = s.diagStatusValid && (s.diagRateProf == static_cast<uint8_t>(i));
+        char lbl[10];
+        snprintf(lbl, sizeof(lbl), "R%d", i + 1);
+        drawButton(8 + i * 78, 158, 70, 72, act ? "AKTIV" : "RATE", lbl,
+                   act ? COL_PURPLE_DK : COL_CARD, act ? COL_PURPLE : COL_BORDER, act ? COL_PURPLE : COL_TEXT);
+    }
+}
+
+void UiManager::drawDiagUartScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.diagT6, false);
+
+    if (!s.fcConnected || s.wirelessClientConnected) {
+        _canvas.fillRoundRect(14, 72, 292, 96, 10, COL_CARD);
+        _canvas.drawRoundRect(14, 72, 292, 96, 10, COL_AMBER);
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontMed());
+        _canvas.setTextColor(COL_AMBER);
+        _canvas.drawString(s.fcConnected ? tr.diagBleBusy : tr.diagNoFc, 160, 120);
+        return;
+    }
+
+    // Top setup summary strip
+    _canvas.fillRoundRect(8, 36, 304, 34, 7, COL_CARD);
+    _canvas.drawRoundRect(8, 36, 304, 34, 7, COL_CYAN);
+
+    char sum[64];
+    const float pidKhz = (s.diagAdvValid && s.diagPidDenom > 0) ? (8.0f / static_cast<float>(s.diagPidDenom)) : 0.0f;
+    snprintf(sum, sizeof(sum), "ESC:%s  PID:%.0fk  RX:%s  I2C:%u",
+             s.diagAdvValid ? motorProtoName(s.diagMotorProto) : "--",
+             pidKhz,
+             s.diagRxCfgValid ? rxProtoName(s.diagRxProto) : "--",
+             static_cast<unsigned>(s.diagI2cErr));
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextColor(COL_ICE);
+    _canvas.drawString(sum, 160, 53);
+
+    // Configured UART rows (up to 7 rows)
+    _canvas.fillRoundRect(8, 76, 304, 156, 8, COL_CARD);
+    _canvas.drawRoundRect(8, 76, 304, 156, 8, COL_BORDER);
+
+    if (!s.diagSerialValid || !s.diagSerialPorts || s.diagSerialCount == 0) {
+        _canvas.setTextDatum(middle_center);
+        _canvas.setFont(fontSmall());
+        _canvas.setTextColor(COL_MUTED);
+        _canvas.drawString("Lese UART-Ports...", 160, 154);
+        return;
+    }
+
+    int row = 0;
+    for (uint8_t i = 0; i < s.diagSerialCount && row < 7; ++i) {
+        const auto& p = s.diagSerialPorts[i];
+        if (p.funcMask == 0 && s.diagSerialCount > 7) continue; // Prioritize active ports if >7
+        const int y = 84 + row * 21;
+        char pname[10], funcs[40];
+        formatPortLabel(p.id, pname, sizeof(pname));
+        formatPortFuncsShort(p.funcMask, funcs, sizeof(funcs));
+
+        _canvas.setTextDatum(middle_left);
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(p.funcMask != 0 ? COL_CYAN : COL_MUTED);
+        _canvas.drawString(pname, 16, y + 8);
+
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(p.funcMask != 0 ? COL_TEXT : COL_MUTED);
+        _canvas.drawString(funcs, 74, y + 8);
+        row++;
+    }
+}
+
 void UiManager::drawSdCardScreen(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrSdCard, false);
@@ -1201,24 +1793,11 @@ void UiManager::drawSystemConfigScreen(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrSystem, false);
 
-    const char* wifiBadge = tr.wifiModeOff;
-    uint32_t wifiCol = COL_MUTED;
-    bool wifiOn = false;
-    if (s.wifiMode == AppConfig::WifiMode::HOTSPOT) {
-        wifiBadge = tr.wifiModeAp;
-        wifiCol = COL_PURPLE;
-        wifiOn = true;
-    } else if (s.wifiMode == AppConfig::WifiMode::STATION) {
-        wifiBadge = tr.wifiModeSta;
-        wifiCol = s.wifiConnected ? COL_GREEN : COL_AMBER;
-        wifiOn = true;
-    }
-
-    drawToggleRow( 40, 44, tr.cfgLanguage,    tr.langNative, true,                COL_CYAN);
-    drawToggleRow( 89, 44, tr.cfgWifi,        wifiBadge,     wifiOn,              wifiCol);
-    drawToggleRow(138, 44, tr.cfgDisplayIdle, ">",           true,                COL_ICE);
-    drawToggleRow(187, 44, tr.cfgSdLog,       s.sysCfg.sdDebugLog ? tr.lblOn : tr.lblOff,
-                                                             s.sysCfg.sdDebugLog, COL_GREEN);
+    drawToggleRow( 40, 44, tr.cfgLanguage,    tr.langNative, true,        COL_CYAN);
+    drawToggleRow( 89, 44, tr.cfgDisplayIdle, ">",           true,        COL_ICE);
+    drawToggleRow(138, 44, tr.menuTelem,      ">",           true,        COL_PURPLE);
+    drawToggleRow(187, 44, tr.menuSd,         s.sdMounted ? tr.menuSdOk : tr.menuSdNone,
+                                                             s.sdMounted, COL_AMBER);
 }
 
 void UiManager::drawDisplayIdleConfigScreen(const UiState& s) {
@@ -1568,6 +2147,27 @@ void UiManager::render(const UiState& state) {
         case UiScreen::WEATHER:
             drawWeatherScreen(state);
             break;
+        case UiScreen::DIAG_MENU:
+            drawDiagMenuScreen(state);
+            break;
+        case UiScreen::DIAG_PREFLIGHT:
+            drawDiagPreflightScreen(state);
+            break;
+        case UiScreen::DIAG_RC:
+            drawDiagRcScreen(state);
+            break;
+        case UiScreen::DIAG_IMU:
+            drawDiagImuScreen(state);
+            break;
+        case UiScreen::DIAG_ACC_CAL:
+            drawDiagAccCalScreen(state);
+            break;
+        case UiScreen::DIAG_PROFILES:
+            drawDiagProfilesScreen(state);
+            break;
+        case UiScreen::DIAG_UART:
+            drawDiagUartScreen(state);
+            break;
         case UiScreen::SD_CARD:
             drawSdCardScreen(state);
             break;
@@ -1665,6 +2265,13 @@ void UiManager::playShutdown(int32_t batteryPct, bool isCharging, uint8_t startB
     _eyes.playShutdown(_canvas, batteryPct, isCharging, startBrightness);
 }
 
+void UiManager::renderOtaEyes(uint32_t bytesWritten, int8_t pct, bool done, bool error, const char* subText) {
+    if (!_ready) {
+        return;
+    }
+    _eyes.renderOta(_canvas, bytesWritten, pct, done, error, subText, millis());
+}
+
 void UiManager::showBanner(const char* title, const char* subtitle, uint32_t accentColor) {
     if (!_ready) {
         return;
@@ -1716,7 +2323,7 @@ UiAction UiManager::handleTouch(const UiState& state) {
                 return UiAction::TRIGGER_ELRS_BIND;
             }
             if (hitRect(tx, ty, BTN2_X, BTN_Y, BTN_W, BTN_H)) {
-                return UiAction::OPEN_GPS_WARMUP;
+                return UiAction::OPEN_DIAG_MENU;
             }
             if (hitRect(tx, ty, BTN3_X, BTN_Y, BTN_W, BTN_H)) {
                 return UiAction::TOGGLE_OTG_POWER;
@@ -1727,8 +2334,8 @@ UiAction UiManager::handleTouch(const UiState& state) {
             if (hitRect(tx, ty,   8,  42, 96, 88)) return UiAction::OPEN_DASHBOARD;
             if (hitRect(tx, ty, 112,  42, 96, 88)) return UiAction::OPEN_BLACKBOX;
             if (hitRect(tx, ty, 216,  42, 96, 88)) return UiAction::OPEN_WEATHER;
-            if (hitRect(tx, ty,   8, 140, 96, 88)) return UiAction::OPEN_SD_CARD;
-            if (hitRect(tx, ty, 112, 140, 96, 88)) return UiAction::OPEN_TELEMETRY_CFG;
+            if (hitRect(tx, ty,   8, 140, 96, 88)) return UiAction::OPEN_GPS_WARMUP;
+            if (hitRect(tx, ty, 112, 140, 96, 88)) return UiAction::OPEN_WIFI_CFG;
             if (hitRect(tx, ty, 216, 140, 96, 88)) return UiAction::OPEN_SYSTEM_CFG;
             break;
 
@@ -1738,6 +2345,40 @@ UiAction UiManager::handleTouch(const UiState& state) {
 
         case UiScreen::WEATHER:
             if (hitRect(tx, ty, 8, 198, 304, 36)) return UiAction::WEATHER_REFRESH;
+            break;
+
+        case UiScreen::DIAG_MENU:
+            if (hitRect(tx, ty,   8,  42, 96, 88)) return UiAction::OPEN_DIAG_PREFLIGHT;
+            if (hitRect(tx, ty, 112,  42, 96, 88)) return UiAction::OPEN_DIAG_RC;
+            if (hitRect(tx, ty, 216,  42, 96, 88)) return UiAction::OPEN_DIAG_IMU;
+            if (hitRect(tx, ty,   8, 140, 96, 88)) return UiAction::OPEN_DIAG_ACC_CAL;
+            if (hitRect(tx, ty, 112, 140, 96, 88)) return UiAction::OPEN_DIAG_PROFILES;
+            if (hitRect(tx, ty, 216, 140, 96, 88)) return UiAction::OPEN_DIAG_UART;
+            break;
+
+        case UiScreen::DIAG_ACC_CAL:
+            if (hitRect(tx, ty, 20, 156, 280, 74)) return UiAction::DIAG_CAL_ACC;
+            break;
+
+        case UiScreen::DIAG_PROFILES:
+            for (int i = 0; i < 3; ++i) {
+                if (hitRect(tx, ty, 8 + i * 104, 58, 96, 68)) {
+                    _selectedProfIdx = i;
+                    return UiAction::DIAG_SELECT_PID;
+                }
+            }
+            for (int i = 0; i < 4; ++i) {
+                if (hitRect(tx, ty, 8 + i * 78, 158, 70, 72)) {
+                    _selectedProfIdx = i;
+                    return UiAction::DIAG_SELECT_RATE;
+                }
+            }
+            break;
+
+        case UiScreen::DIAG_PREFLIGHT:
+        case UiScreen::DIAG_RC:
+        case UiScreen::DIAG_IMU:
+        case UiScreen::DIAG_UART:
             break;
 
         case UiScreen::BLACKBOX: {
@@ -1767,9 +2408,9 @@ UiAction UiManager::handleTouch(const UiState& state) {
 
         case UiScreen::SYSTEM_CFG:
             if (hitRect(tx, ty, 8,  40, 304, 44)) return UiAction::CYCLE_SYS_LANGUAGE;
-            if (hitRect(tx, ty, 8,  89, 304, 44)) return UiAction::OPEN_WIFI_CFG;
-            if (hitRect(tx, ty, 8, 138, 304, 44)) return UiAction::OPEN_DISPLAY_IDLE_CFG;
-            if (hitRect(tx, ty, 8, 187, 304, 44)) return UiAction::TOGGLE_SYS_SD_LOG;
+            if (hitRect(tx, ty, 8,  89, 304, 44)) return UiAction::OPEN_DISPLAY_IDLE_CFG;
+            if (hitRect(tx, ty, 8, 138, 304, 44)) return UiAction::OPEN_TELEMETRY_CFG;
+            if (hitRect(tx, ty, 8, 187, 304, 44)) return UiAction::OPEN_SD_CARD;
             break;
 
         case UiScreen::DISPLAY_IDLE_CFG:

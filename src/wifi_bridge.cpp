@@ -66,6 +66,7 @@ void WifiBridge::stopAll() {
 
 void WifiBridge::startHttpAndMdns() {
     if (!_webRunning) {
+        _web.enableDelay(false);
         _web.begin();
         _webRunning = true;
     }
@@ -289,6 +290,9 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/weather/location", HTTP_POST, [this]() { handleWeatherLocation(); });
     _web.on("/api/weather/from_gps", HTTP_POST, [this]() { handleWeatherFromGps(); });
     _web.on("/api/weather/refresh", HTTP_POST, [this]() { handleWeatherRefresh(); });
+    _web.on("/api/diag", HTTP_GET, [this]() { handleDiagApi(); });
+    _web.on("/api/diag/cal_acc", HTTP_POST, [this]() { handleDiagCalAcc(); });
+    _web.on("/api/diag/profile", HTTP_POST, [this]() { handleDiagSelectProfile(); });
     _web.on(
         "/api/ota",
         HTTP_POST,
@@ -298,6 +302,7 @@ void WifiBridge::setupWebRoutes() {
 }
 
 void WifiBridge::handleRoot() {
+    _web.sendHeader("Connection", "close");
     _web.send_P(200, "text/html; charset=utf-8", WEB_UI_HTML);
 }
 
@@ -361,8 +366,44 @@ void WifiBridge::handleStatusApi() {
     const bool rxSignal     = _telemetry && _telemetry->hasValidRxState(nowMs) && _telemetry->isRxSignalActive();
     const uint8_t emoteId   = _cb.getActiveEmote ? _cb.getActiveEmote() : 0;
     const WeatherData wx    = _weather ? _weather->getSnapshot() : WeatherData{};
+    const DevicePerfSnapshot perf = _cb.getDevicePerf ? _cb.getDevicePerf() : DevicePerfSnapshot{};
 
-    char json[1792];
+    static bool s_staticInfoInit = false;
+    static uint32_t s_heapTot = 0;
+    static uint32_t s_psramTot = 0;
+    static uint32_t s_flashUsed = 0;
+    static uint32_t s_flashTot = 0;
+    if (!s_staticInfoInit) {
+        s_staticInfoInit = true;
+        s_heapTot   = ESP.getHeapSize();
+        s_psramTot  = ESP.getPsramSize();
+        s_flashUsed = ESP.getSketchSize(); // Note: runs esp_image_verify (~200 ms), so cache ONCE!
+        s_flashTot  = ESP.getFreeSketchSpace();
+        if (s_flashTot < s_flashUsed) s_flashTot = s_flashUsed;
+    }
+
+    static float s_chipTempC = 0.0f;
+    static uint32_t s_lastTempReadMs = 0;
+    if (s_lastTempReadMs == 0 || (nowMs - s_lastTempReadMs) >= 5000UL) {
+        s_lastTempReadMs = nowMs;
+        s_chipTempC = temperatureRead();
+    }
+
+    const uint32_t heapTot   = s_heapTot;
+    const uint32_t heapFree  = ESP.getFreeHeap();
+    const uint32_t heapMin   = ESP.getMinFreeHeap();
+    const uint32_t heapBlk   = ESP.getMaxAllocHeap();
+    const uint32_t psramTot  = s_psramTot;
+    const uint32_t psramFree = ESP.getFreePsram();
+    const uint32_t flashUsed = s_flashUsed;
+    const uint32_t flashTot  = s_flashTot;
+    const float chipTempC    = s_chipTempC;
+    const uint32_t cpuMhz    = getCpuFrequencyMhz();
+    const uint32_t uptimeSec = nowMs / 1000UL;
+    const int wifiRssi       = (_mode == AppConfig::WifiMode::STATION && _staConnected) ? WiFi.RSSI() : 0;
+    const uint8_t apClients  = (_mode == AppConfig::WifiMode::HOTSPOT) ? WiFi.softAPgetStationNum() : 0;
+
+    char json[2304];
     snprintf(
         json,
         sizeof(json),
@@ -382,7 +423,11 @@ void WifiBridge::handleStatusApi() {
         "\"sys\":{\"lang\":%u,\"idle\":%u,\"eyeStyle\":%u,\"eyeColor\":%u,\"eyeSpeed\":%u,\"emoteDur\":%u,"
         "\"idleBat\":%u,\"showWifi\":%s,\"weatherEyes\":%s,\"batMood\":%s,\"bootAnim\":%s,\"flip\":%s,\"otgAutoOff\":%s,\"pauseWifiOnBle\":%s,"
         "\"gpsTarget\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s},\"emote\":%u,"
-        "\"wxValid\":%s,\"wxTemp\":%.1f,\"wxRating\":%u,\"wxEffect\":%u}",
+        "\"wxValid\":%s,\"wxTemp\":%.1f,\"wxRating\":%u,\"wxEffect\":%u,"
+        "\"dev\":{\"cpu\":%u,\"mhz\":%lu,\"maxLoop\":%u,\"loopHz\":%u,"
+        "\"heapTot\":%lu,\"heapFree\":%lu,\"heapMin\":%lu,\"heapBlk\":%lu,"
+        "\"psramTot\":%lu,\"psramFree\":%lu,\"flashUsed\":%lu,\"flashTot\":%lu,"
+        "\"chipTemp\":%.1f,\"uptime\":%lu,\"rssi\":%d,\"apClients\":%u,\"vbatMv\":%d,\"vbusMv\":%d}}",
         AppConfig::FW_VERSION,
         static_cast<unsigned>(_mode),
         isConnected() ? "true" : "false",
@@ -462,9 +507,29 @@ void WifiBridge::handleStatusApi() {
         wx.valid ? "true" : "false",
         wx.tempC,
         static_cast<unsigned>(wx.rating),
-        static_cast<unsigned>(wx.effect)
+        static_cast<unsigned>(wx.effect),
+        static_cast<unsigned>(perf.cpuLoadPct),
+        static_cast<unsigned long>(cpuMhz),
+        static_cast<unsigned>(perf.maxLoopMs),
+        static_cast<unsigned>(perf.loopHz),
+        static_cast<unsigned long>(heapTot),
+        static_cast<unsigned long>(heapFree),
+        static_cast<unsigned long>(heapMin),
+        static_cast<unsigned long>(heapBlk),
+        static_cast<unsigned long>(psramTot),
+        static_cast<unsigned long>(psramFree),
+        static_cast<unsigned long>(flashUsed),
+        static_cast<unsigned long>(flashTot),
+        chipTempC,
+        static_cast<unsigned long>(uptimeSec),
+        wifiRssi,
+        static_cast<unsigned>(apClients),
+        static_cast<int>(perf.vbatMv),
+        static_cast<int>(perf.vbusMv)
     );
 
+    _web.sendHeader("Cache-Control", "no-store");
+    _web.sendHeader("Connection", "close");
     _web.send(200, "application/json", json);
 }
 
@@ -800,6 +865,8 @@ void WifiBridge::handleSdClearLog() {
 }
 
 void WifiBridge::handleRecentLogsApi() {
+    _web.sendHeader("Cache-Control", "no-store");
+    _web.sendHeader("Connection", "close");
     if (!_sd) {
         _web.send(200, "text/plain; charset=utf-8", "");
         return;
@@ -1049,6 +1116,185 @@ void WifiBridge::handleWeatherRefresh() {
     _web.send(200, "text/plain; charset=utf-8", "Wetter wird aktualisiert...");
 }
 
+void WifiBridge::handleDiagApi() {
+    const uint32_t nowMs = millis();
+    _diagViewUntilMs = nowMs + 4500UL;
+
+    const bool fcConn  = _usb && _usb->isConnected();
+    const bool bleBusy = (_ble && _ble->isClientConnected()) || (_bbl && _bbl->isBusy());
+
+    String out;
+    out.reserve(1536);
+
+    const bool stValid  = fcConn && _telemetry && _telemetry->hasValidRxState(nowMs);
+    const bool tmpValid = fcConn && _telemetry && _telemetry->hasValidTemp(nowMs);
+    const bool batValid = fcConn && _telemetry && _telemetry->hasValidVbat(nowMs);
+    const bool vtxValid = fcConn && _telemetry && _telemetry->hasValidVtx(nowMs);
+    const bool rcValid  = fcConn && _telemetry && _telemetry->hasValidRc(nowMs);
+    const bool imuValid = fcConn && _telemetry && _telemetry->hasValidImu(nowMs);
+    const bool attValid = fcConn && _telemetry && _telemetry->hasValidAttitude(nowMs);
+
+    char hdr[640];
+    snprintf(
+        hdr, sizeof(hdr),
+        "{\"fc\":%s,\"bleBusy\":%s,\"fcTarget\":\"%s\",\"fcVer\":\"%s\",\"fcMcu\":\"%s\","
+        "\"statusValid\":%s,\"armFlags\":%lu,\"sensors\":%u,\"cycleUs\":%u,\"i2cErr\":%u,"
+        "\"cpu\":%u,\"tempValid\":%s,\"tempC\":%d,\"pidProf\":%u,\"rateProf\":%u,"
+        "\"vbatValid\":%s,\"vbat\":%.2f,\"cells\":%u,\"amps\":%.2f,\"mah\":%u,\"rssi\":%u,"
+        "\"vtxValid\":%s,\"vtx\":\"%s\",\"vtxPit\":%s,"
+        "\"flashSup\":%s,\"flashTotal\":%lu,\"flashUsed\":%lu,"
+        "\"imuValid\":%s,\"attValid\":%s,\"roll\":%.1f,\"pitch\":%.1f,\"yaw\":%d,"
+        "\"advValid\":%s,\"motorProto\":%u,\"pidDenom\":%u,\"gyroDenom\":%u,"
+        "\"rxCfgValid\":%s,\"rxProto\":%u,\"rcValid\":%s,\"serialValid\":%s,",
+        fcConn ? "true" : "false",
+        bleBusy ? "true" : "false",
+        escapeJson((_telemetry && _telemetry->hasFcTarget()) ? _telemetry->getFcTarget() : (_usb ? _usb->getDeviceName() : "")).c_str(),
+        escapeJson((_telemetry && _telemetry->hasFcVersion()) ? _telemetry->getFcVersion() : "").c_str(),
+        escapeJson((_telemetry && _telemetry->hasFcMcu()) ? _telemetry->getFcMcu() : "").c_str(),
+        stValid ? "true" : "false",
+        static_cast<unsigned long>(_telemetry ? _telemetry->getArmingDisableFlags() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getActiveSensorsMask() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getCycleTimeUs() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getI2cErrors() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getCpuLoadPct() : 0),
+        tmpValid ? "true" : "false",
+        static_cast<int>(_telemetry ? _telemetry->getTempC() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getPidProfile() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getRateProfile() : 0),
+        batValid ? "true" : "false",
+        _telemetry ? _telemetry->getVbatV() : 0.0f,
+        static_cast<unsigned>(_telemetry ? _telemetry->getCellCount() : 0),
+        _telemetry ? _telemetry->getCurrentA() : 0.0f,
+        static_cast<unsigned>(_telemetry ? _telemetry->getMahDrawn() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getRssiRaw() : 0),
+        vtxValid ? "true" : "false",
+        escapeJson(vtxValid ? _telemetry->getVtxLabel() : "--").c_str(),
+        (vtxValid && _telemetry->isVtxPitMode()) ? "true" : "false",
+        (_telemetry && _telemetry->isFlashSupported()) ? "true" : "false",
+        static_cast<unsigned long>(_telemetry ? _telemetry->getFlashTotalBytes() : 0),
+        static_cast<unsigned long>(_telemetry ? _telemetry->getFlashUsedBytes() : 0),
+        imuValid ? "true" : "false",
+        attValid ? "true" : "false",
+        _telemetry ? _telemetry->getRollDeg() : 0.0f,
+        _telemetry ? _telemetry->getPitchDeg() : 0.0f,
+        static_cast<int>(_telemetry ? _telemetry->getYawDeg() : 0),
+        (fcConn && _telemetry && _telemetry->hasAdvConfig()) ? "true" : "false",
+        static_cast<unsigned>(_telemetry ? _telemetry->getMotorProtocol() : 0),
+        static_cast<unsigned>(_telemetry ? _telemetry->getPidDenom() : 1),
+        static_cast<unsigned>(_telemetry ? _telemetry->getGyroDenom() : 1),
+        (fcConn && _telemetry && _telemetry->hasRxConfig()) ? "true" : "false",
+        static_cast<unsigned>(_telemetry ? _telemetry->getSerialRxProvider() : 0),
+        rcValid ? "true" : "false",
+        (fcConn && _telemetry && _telemetry->hasSerialConfig()) ? "true" : "false"
+    );
+    out += hdr;
+
+    // IMU raw arrays
+    char imuBuf[96];
+    if (imuValid) {
+        const int16_t* a = _telemetry->getAccRaw();
+        const int16_t* g = _telemetry->getGyroRaw();
+        snprintf(imuBuf, sizeof(imuBuf), "\"acc\":[%d,%d,%d],\"gyro\":[%d,%d,%d],",
+                 a[0], a[1], a[2], g[0], g[1], g[2]);
+    } else {
+        snprintf(imuBuf, sizeof(imuBuf), "\"acc\":[0,0,0],\"gyro\":[0,0,0],");
+    }
+    out += imuBuf;
+
+    // RC channels (up to 12: R,P,Y,T + AUX1..AUX8)
+    out += "\"rc\":[";
+    if (rcValid) {
+        uint8_t n = _telemetry->getRcChannelCount();
+        if (n > 12) n = 12;
+        const uint16_t* ch = _telemetry->getRcChannels();
+        for (uint8_t i = 0; i < n; ++i) {
+            if (i > 0) out += ',';
+            out += String(ch[i]);
+        }
+    }
+    out += "],\"activeModes\":[";
+    if (stValid && _telemetry->hasBoxIds()) {
+        const uint64_t mf = _telemetry->getFlightModeFlags();
+        const uint8_t bcnt = _telemetry->getBoxIdCount();
+        const uint8_t* bids = _telemetry->getBoxIds();
+        bool first = true;
+        for (uint8_t i = 0; i < bcnt && i < 64; ++i) {
+            if ((mf & (1ULL << i)) != 0) {
+                if (!first) out += ',';
+                first = false;
+                out += String(bids[i]);
+            }
+        }
+    }
+    out += "],\"ports\":[";
+    if (fcConn && _telemetry && _telemetry->hasSerialConfig()) {
+        const uint8_t pcnt = _telemetry->getSerialPortCount();
+        const SerialPortEntry* ports = _telemetry->getSerialPorts();
+        char pbuf[48];
+        for (uint8_t i = 0; i < pcnt; ++i) {
+            if (i > 0) out += ',';
+            snprintf(pbuf, sizeof(pbuf), "{\"id\":%u,\"m\":%lu}",
+                     static_cast<unsigned>(ports[i].id),
+                     static_cast<unsigned long>(ports[i].funcMask));
+            out += pbuf;
+        }
+    }
+    out += "]}";
+    _web.send(200, "application/json", out);
+}
+
+void WifiBridge::handleDiagCalAcc() {
+    if (!_usb || !_usb->isConnected()) {
+        _web.send(409, "text/plain; charset=utf-8", "Kein FC verbunden");
+        return;
+    }
+    if ((_ble && _ble->isClientConnected()) || (_bbl && _bbl->isBusy())) {
+        _web.send(409, "text/plain; charset=utf-8", "Erst Betaflight-App / Blackbox trennen");
+        return;
+    }
+    if (_telemetry) {
+        _telemetry->sendAccCalibration(*_usb);
+    }
+    if (_sd) {
+        _sd->logf("DIAG", "Accelerometer-Kalibrierung (MSP_ACC_CALIBRATION) gestartet");
+    }
+    _web.send(200, "text/plain; charset=utf-8", "Acc-Kalibrierung gestartet – Quad 2 Sek. ruhig halten!");
+}
+
+void WifiBridge::handleDiagSelectProfile() {
+    if (!_usb || !_usb->isConnected()) {
+        _web.send(409, "text/plain; charset=utf-8", "Kein FC verbunden");
+        return;
+    }
+    if ((_ble && _ble->isClientConnected()) || (_bbl && _bbl->isBusy())) {
+        _web.send(409, "text/plain; charset=utf-8", "Erst Betaflight-App / Blackbox trennen");
+        return;
+    }
+    if (_web.hasArg("pid")) {
+        int p = _web.arg("pid").toInt();
+        if (p < 0 || p > 2) {
+            _web.send(400, "text/plain; charset=utf-8", "Ungültiges PID-Profil");
+            return;
+        }
+        if (_telemetry) _telemetry->sendSelectPidProfile(*_usb, static_cast<uint8_t>(p));
+        if (_sd) _sd->logf("DIAG", "PID-Profil -> %d (gespeichert)", p + 1);
+        _web.send(200, "text/plain; charset=utf-8", "PID-Profil " + String(p + 1) + " aktiviert & gespeichert!");
+        return;
+    }
+    if (_web.hasArg("rate")) {
+        int r = _web.arg("rate").toInt();
+        if (r < 0 || r > 3) {
+            _web.send(400, "text/plain; charset=utf-8", "Ungültiges Rate-Profil");
+            return;
+        }
+        if (_telemetry) _telemetry->sendSelectRateProfile(*_usb, static_cast<uint8_t>(r));
+        if (_sd) _sd->logf("DIAG", "Rate-Profil -> %d (gespeichert)", r + 1);
+        _web.send(200, "text/plain; charset=utf-8", "Rate-Profil " + String(r + 1) + " aktiviert & gespeichert!");
+        return;
+    }
+    _web.send(400, "text/plain; charset=utf-8", "Parameter pid oder rate fehlt");
+}
+
 void WifiBridge::handleOtaUpload() {
     HTTPUpload& upload = _web.upload();
 
@@ -1056,14 +1302,17 @@ void WifiBridge::handleOtaUpload() {
         _otaInProgress = true;
         _otaOk = false;
         _otaWritten = 0;
+        _otaTotal = _web.hasArg("size") ? static_cast<size_t>(_web.arg("size").toInt()) : 0;
         _otaError[0] = '\0';
         _lastOtaBannerMs = 0;
 
-        if (_cb.showBanner) {
+        if (_cb.renderOtaEyes) {
+            _cb.renderOtaEyes(0, _otaTotal > 0 ? 0 : -1, false, false, "STARTE UPDATE...");
+        } else if (_cb.showBanner) {
             _cb.showBanner("Web-OTA Update", "Empfange Firmware...", 0x38BDF8u);
         }
         if (_sd) {
-            _sd->logf("OTA", "Upload gestartet: %s", upload.filename.c_str());
+            _sd->logf("OTA", "Upload gestartet: %s (size=%u)", upload.filename.c_str(), static_cast<unsigned>(_otaTotal));
         }
 
         String fname = upload.filename;
@@ -1091,11 +1340,21 @@ void WifiBridge::handleOtaUpload() {
             } else {
                 _otaWritten += upload.currentSize;
                 uint32_t now = millis();
-                if (_cb.showBanner && (now - _lastOtaBannerMs >= 250)) {
+                if (now - _lastOtaBannerMs >= 80) {
                     _lastOtaBannerMs = now;
-                    char sub[32];
-                    snprintf(sub, sizeof(sub), "%.1f KB geschrieben", static_cast<float>(_otaWritten) / 1024.0f);
-                    _cb.showBanner("Web-OTA Update", sub, 0x38BDF8u);
+                    int8_t pct = -1;
+                    if (_otaTotal > 0) {
+                        uint32_t p = static_cast<uint32_t>((static_cast<uint64_t>(_otaWritten) * 100ULL) / _otaTotal);
+                        if (p > 99) p = 99;
+                        pct = static_cast<int8_t>(p);
+                    }
+                    if (_cb.renderOtaEyes) {
+                        _cb.renderOtaEyes(static_cast<uint32_t>(_otaWritten), pct, false, false, nullptr);
+                    } else if (_cb.showBanner) {
+                        char sub[32];
+                        snprintf(sub, sizeof(sub), "%.1f KB geschrieben", static_cast<float>(_otaWritten) / 1024.0f);
+                        _cb.showBanner("Web-OTA Update", sub, 0x38BDF8u);
+                    }
                 }
             }
         }
@@ -1124,14 +1383,29 @@ void WifiBridge::handleOtaComplete() {
         }
         _web.sendHeader("Connection", "close");
         _web.send(200, "text/plain", "OK");
-        if (_cb.showBanner) {
+        if (_cb.renderOtaEyes) {
+            // Play joyful ~1.1 s green celebration eyes animation before restarting!
+            const uint32_t t0 = millis();
+            while (millis() - t0 < 1100UL) {
+                _cb.renderOtaEyes(static_cast<uint32_t>(_otaWritten), 100, true, false, "UPDATE OK! NEUSTART...");
+                delay(30);
+            }
+        } else if (_cb.showBanner) {
             _cb.showBanner("OTA erfolgreich!", "Starte CoreS3 neu...", 0x22C55Eu);
+            delay(600);
         }
-        delay(600);
         ESP.restart();
     } else {
         _web.sendHeader("Connection", "close");
         _web.send(400, "text/plain", _otaError[0] ? _otaError : "OTA fehlgeschlagen");
+        if (_cb.renderOtaEyes) {
+            const uint32_t t0 = millis();
+            while (millis() - t0 < 1500UL) {
+                _cb.renderOtaEyes(static_cast<uint32_t>(_otaWritten), 0, false, true, "OTA FEHLER!");
+                delay(40);
+            }
+            if (_cb.requestUiRefresh) _cb.requestUiRefresh();
+        }
     }
 }
 

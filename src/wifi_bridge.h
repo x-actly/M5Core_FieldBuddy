@@ -19,6 +19,14 @@ struct WifiScanEntry {
     bool encrypted = true;
 };
 
+struct DevicePerfSnapshot {
+    uint8_t cpuLoadPct = 0;
+    uint16_t maxLoopMs = 0;
+    uint16_t loopHz = 0;
+    int16_t vbatMv = 0;
+    int16_t vbusMv = 0;
+};
+
 struct WifiWebCallbacks {
     std::function<int32_t()> getBatteryPct;
     std::function<bool()> isCharging;
@@ -48,6 +56,7 @@ struct WifiWebCallbacks {
     std::function<const char*()> getSavedStaSsid;
 
     std::function<void(const char*, const char*, uint32_t)> showBanner;
+    std::function<void(uint32_t, int8_t, bool, bool, const char*)> renderOtaEyes;
     std::function<void()> requestUiRefresh;
     std::function<bool()> requestShutdown;
     std::function<void(uint8_t)> triggerEmote;
@@ -55,6 +64,7 @@ struct WifiWebCallbacks {
 
     std::function<void(const char*, float, float)> setWeatherLocation;
     std::function<int(char*, size_t)> useQuadGpsForWeather;
+    std::function<DevicePerfSnapshot()> getDevicePerf;
 };
 
 class WifiBridge {
@@ -87,6 +97,9 @@ public:
     bool isOtaInProgress() const { return _otaInProgress; }
     bool isGpsViewActive(uint32_t nowMs) const {
         return _gpsViewUntilMs != 0 && static_cast<int32_t>(_gpsViewUntilMs - nowMs) > 0;
+    }
+    bool isDiagViewActive(uint32_t nowMs) const {
+        return _diagViewUntilMs != 0 && static_cast<int32_t>(_diagViewUntilMs - nowMs) > 0;
     }
     uint8_t getStationCount() const { return (_mode == AppConfig::WifiMode::HOTSPOT) ? WiFi.softAPgetStationNum() : 0; }
     const char* getIp() const { return _ip; }
@@ -124,6 +137,9 @@ private:
     void handleWeatherLocation();
     void handleWeatherFromGps();
     void handleWeatherRefresh();
+    void handleDiagApi();
+    void handleDiagCalAcc();
+    void handleDiagSelectProfile();
     void handleOtaComplete();
     void handleOtaUpload();
 
@@ -140,6 +156,7 @@ private:
     bool _webRunning = false;
     bool _mdnsRunning = false;
     uint32_t _gpsViewUntilMs = 0;
+    uint32_t _diagViewUntilMs = 0;
 
     AppConfig::WifiMode _mode = AppConfig::WifiMode::OFF;
     bool _staConnected = false;
@@ -148,6 +165,7 @@ private:
     bool _otaInProgress = false;
     bool _otaOk = false;
     size_t _otaWritten = 0;
+    size_t _otaTotal = 0;
     uint32_t _lastOtaBannerMs = 0;
     char _otaError[64] = "";
 

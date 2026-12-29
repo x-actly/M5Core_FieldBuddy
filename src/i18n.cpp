@@ -5,7 +5,7 @@ namespace {
 const UiStrings STR_DE = {
     "de", "Deutsch",
 
-    "MENÜ", "< ZUR.", "HAUPTMENÜ", "BLACKBOX → SD", "GPS WARM-UP", "WETTER", "SD-KARTE", "TELEMETRIE", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "BESTÄTIGEN",
+    "MENÜ", "< ZUR.", "HAUPTMENÜ", "BLACKBOX → SD", "GPS WARM-UP", "WETTER", "QUAD-DIAGNOSE", "SD-KARTE", "TELEMETRIE", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "BESTÄTIGEN",
 
     "VERBUNDEN", "WARTET", "BEREIT", "AKTIV", "VERBUNDEN", "SUCHE...", "TCP AKTIV", "AP AKTIV",
     "Telemetrie aus (Tippen = Konfig)",
@@ -15,9 +15,21 @@ const UiStrings STR_DE = {
     "BLACKBOX", "FC → SD",
     "GPS", "Warm-Up",
     "WETTER", "FPV Flug",
+    "WI-FI",
     "SD-KARTE", "FAT32 OK", "Keine SD",
     "TELEMETRIE", "Ein / Aus",
-    "SYSTEM", "Sprache & Co.",
+    "SYSTEM", "Setup & SD",
+
+    "QUAD", "DIAGNOSE",
+    "AMPEL", "Arming",
+    "RC & MODI", "Sticks/AUX",
+    "GYRO/LAGE", "Crash-Chk",
+    "ACC KAL.", "Eben 1x",
+    "PROFILE", "PID / Rate",
+    "UART/INFO", "Ports/ESC",
+    "PRE-FLIGHT OK", "HINWEISE", "BLOCKIERT",
+    "ACC KALIBRIEREN", "Quad eben & ruhig halten", "Acc kalibriert (2s)!",
+    "Bitte FC per USB verbinden", "Erst Betaflight-App trennen",
 
     "FC: Nicht verbunden",
     "FC Flash: Lese Info...",
@@ -100,7 +112,7 @@ const UiStrings STR_DE = {
 const UiStrings STR_EN = {
     "en", "English",
 
-    "MENU", "< BACK", "MAIN MENU", "BLACKBOX → SD", "GPS WARM-UP", "WEATHER", "SD CARD", "TELEMETRY", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "CONFIRM",
+    "MENU", "< BACK", "MAIN MENU", "BLACKBOX → SD", "GPS WARM-UP", "WEATHER", "QUAD DIAG", "SD CARD", "TELEMETRY", "SYSTEM", "DISPLAY & IDLE", "WI-FI", "CONFIRM",
 
     "CONNECTED", "WAITING", "READY", "ACTIVE", "LINKED", "ADVERTISING", "TCP LINKED", "AP ACTIVE",
     "Telemetry hidden (Tap to config)",
@@ -110,9 +122,21 @@ const UiStrings STR_EN = {
     "BLACKBOX", "FC → SD",
     "GPS", "Warm-Up",
     "WEATHER", "FPV Flight",
+    "WI-FI",
     "SD CARD", "FAT32 OK", "No SD",
     "TELEMETRY", "Show / Hide",
-    "SYSTEM", "Lang & Setup",
+    "SYSTEM", "Setup & SD",
+
+    "QUAD", "DIAG",
+    "PRE-FLIGHT", "Arming",
+    "RC & MODES", "Sticks/AUX",
+    "GYRO/TILT", "Crash-Chk",
+    "ACC CAL", "Level 1x",
+    "PROFILES", "PID / Rate",
+    "UART/INFO", "Ports/ESC",
+    "PRE-FLIGHT OK", "CHECK", "BLOCKED",
+    "CALIBRATE ACC", "Place quad flat & still", "Acc calibrating (2s)!",
+    "Connect FC via USB first", "Disconnect FC App first",
 
     "FC: Not connected",
     "FC Flash: Reading...",
@@ -195,7 +219,7 @@ const UiStrings STR_EN = {
 const UiStrings STR_ES = {
     "es", "Español",
 
-    "MENÚ", "< ATRÁS", "MENÚ PRINCIPAL", "BLACKBOX → SD", "GPS WARM-UP", "CLIMA", "TARJETA SD", "TELEMETRÍA", "SISTEMA", "PANTALLA / IDLE", "WI-FI", "CONFIRMAR",
+    "MENÚ", "< ATRÁS", "MENÚ PRINCIPAL", "BLACKBOX → SD", "GPS WARM-UP", "CLIMA", "DIAGNÓSTICO", "TARJETA SD", "TELEMETRÍA", "SISTEMA", "PANTALLA / IDLE", "WI-FI", "CONFIRMAR",
 
     "CONECTADO", "ESPERANDO", "LISTO", "ACTIVO", "ENLAZADO", "ANUNCIANDO", "TCP ACTIVO", "AP ACTIVO",
     "Telemetría oculta (Tocar = Config)",
@@ -205,9 +229,21 @@ const UiStrings STR_ES = {
     "BLACKBOX", "FC → SD",
     "GPS", "Calentar",
     "CLIMA", "Vuelo FPV",
+    "WI-FI",
     "SD CARD", "FAT32 OK", "Sin SD",
     "TELEMETRÍA", "Ver / Ocultar",
-    "SISTEMA", "Idioma / Luz",
+    "SISTEMA", "Ajustes/SD",
+
+    "QUAD", "DIAG.",
+    "PRE-VUELO", "Arming",
+    "RC / MODOS", "Sticks/AUX",
+    "GIRO/NIVEL", "Crash-Chk",
+    "CAL. ACC", "Nivel 1x",
+    "PERFILES", "PID / Rate",
+    "UART/INFO", "Puertos",
+    "PRE-VUELO OK", "REVISAR", "BLOQUEADO",
+    "CALIBRAR ACC", "Pon el dron plano y quieto", "¡Calibrando Acc (2s)!",
+    "Conecta el FC por USB", "Desconecta la App FC",
 
     "FC: No conectado",
     "Flash FC: Leyendo...",
@@ -290,7 +326,7 @@ const UiStrings STR_ES = {
 const UiStrings STR_ZH = {
     "zh", "中文",
 
-    "菜单", "< 返回", "主菜单", "黑匣子 → SD", "GPS 预热", "飞行天气", "SD卡管理", "遥测显示", "系统设置", "显示与待机", "WI-FI", "确认操作",
+    "菜单", "< 返回", "主菜单", "黑匣子 → SD", "GPS 预热", "飞行天气", "飞控诊断", "SD卡管理", "遥测显示", "系统设置", "显示与待机", "WI-FI", "确认操作",
 
     "已连接", "等待飞控", "就绪", "传输中", "已配对", "广播中", "TCP已连", "热点开启",
     "遥测已隐藏 (点击配置)",
@@ -300,9 +336,21 @@ const UiStrings STR_ZH = {
     "黑匣子", "飞控 → SD",
     "GPS 搜星", "地面预热",
     "飞行天气", "风速降雨",
+    "WI-FI",
     "SD卡", "FAT32 就绪", "无SD卡",
     "遥测显示", "开关选项",
-    "系统设置", "语言与屏幕",
+    "系统设置", "设置与SD",
+
+    "飞控", "诊断",
+    "起飞检查", "解锁状态",
+    "遥控通道", "摇杆/模式",
+    "姿态陀螺", "炸机检测",
+    "水平校准", "一键校准",
+    "参数配置", "PID / Rate",
+    "串口配置", "端口/电调",
+    "检查正常", "注意检查", "无法解锁",
+    "校准加速度计", "将飞机平放并保持静止", "正在校准 (约2秒)!",
+    "请先通过USB连接飞控", "请先断开调参App连接",
 
     "飞控: 未连接",
     "飞控闪存: 读取中...",

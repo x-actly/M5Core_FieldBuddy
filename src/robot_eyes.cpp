@@ -1495,3 +1495,127 @@ void RobotEyes::applyMatrixPass(M5Canvas& canvas, bool roundDots) const {
         }
     }
 }
+
+void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
+                          bool done, bool error, const char* subText, uint32_t nowMs) {
+    canvas.fillSprite(EYE_BG);
+
+    const float tSec = static_cast<float>(nowMs) * 0.001f;
+    const int baseCy = 104;
+
+    if (error) {
+        // Worried / startled red eyes on OTA error
+        const int shX = static_cast<int>(roundf(sinf(tSec * 28.0f) * 3.0f));
+        const int lcx = SCREEN_CX - (EYE_SPACING / 2) + shX;
+        const int rcx = SCREEN_CX + (EYE_SPACING / 2) + shX;
+        drawEye(canvas, lcx, baseCy, 78, 98, Mood::NORMAL, BatteryTier::SCARED_RED, false);
+        drawEye(canvas, rcx, baseCy, 78, 98, Mood::NORMAL, BatteryTier::SCARED_RED, true);
+        applyPostStylePass(canvas, nowMs, BatteryTier::SCARED_RED);
+
+        canvas.setTextDatum(middle_center);
+        canvas.setFont(&fonts::Font2);
+        canvas.setTextColor(0xEF4444u);
+        canvas.drawString(subText && subText[0] ? subText : "OTA Fehler", 160, 212);
+        canvas.pushSprite(0, 0);
+        return;
+    }
+
+    if (done) {
+        // Joyful green smiling eyes + dancing celebration sparkles before reboot!
+        const int bounceY = static_cast<int>(roundf(sinf(tSec * 9.0f) * 7.0f));
+        const int lcx = SCREEN_CX - (EYE_SPACING / 2);
+        const int rcx = SCREEN_CX + (EYE_SPACING / 2);
+        drawEye(canvas, lcx, baseCy + bounceY, 88, 108, Mood::HAPPY, BatteryTier::CHARGING_GRN, false);
+        drawEye(canvas, rcx, baseCy + bounceY, 88, 108, Mood::HAPPY, BatteryTier::CHARGING_GRN, true);
+
+        // Celebration star-sparkles around the eyes
+        for (int i = 0; i < 6; ++i) {
+            const float ang = tSec * 3.2f + static_cast<float>(i) * 1.047f;
+            const int sx = SCREEN_CX + static_cast<int>(cosf(ang) * 124.0f);
+            const int sy = 96 + static_cast<int>(sinf(ang) * 62.0f);
+            const uint32_t scol = (i % 2 == 0) ? 0x4ADE80u : 0xFEF08Au;
+            canvas.drawFastHLine(sx - 5, sy, 11, scol);
+            canvas.drawFastVLine(sx, sy - 5, 11, scol);
+            canvas.fillCircle(sx, sy, 2, 0xFFFFFFu);
+        }
+
+        applyPostStylePass(canvas, nowMs, BatteryTier::CHARGING_GRN);
+
+        // Full green progress bar + success label
+        canvas.fillRoundRect(24, 192, 272, 12, 6, 0x0A331Bu);
+        canvas.fillRoundRect(24, 192, 272, 12, 6, 0x22C55Eu);
+        canvas.setTextDatum(middle_center);
+        canvas.setFont(&fonts::Font2);
+        canvas.setTextColor(0x4ADE80u);
+        canvas.drawString(subText && subText[0] ? subText : "UPDATE OK! NEUSTART...", 160, 222);
+        canvas.pushSprite(0, 0);
+        return;
+    }
+
+    // Active Firmware Flashing:
+    // 1. Glowing cyan/purple data packets streaming down into the top of the screen
+    const uint32_t tStep = nowMs / 18UL;
+    for (int i = 0; i < 10; ++i) {
+        const int dx = 28 + ((i * 29 + 13) % 264);
+        const int dy = static_cast<int>((tStep * (3 + (i % 3)) + static_cast<uint32_t>(i * 31)) % 178) - 10;
+        const uint32_t dcol = (i % 3 == 0) ? 0xA78BFAu : 0x38BDF8u;
+        canvas.fillRoundRect(dx, dy, 3, 9, 1, dcol);
+    }
+
+    // 2. Curious eyes tracking the progress bar left-to-right (or scanning smoothly if unknown %)
+    float norm = (pct >= 0 && pct <= 100)
+                     ? (static_cast<float>(pct) / 100.0f)
+                     : (0.5f + 0.5f * sinf(tSec * 2.2f));
+    const int gx = static_cast<int>(roundf((norm - 0.5f) * 68.0f));
+    const int gy = 14 + static_cast<int>(roundf(sinf(tSec * 4.0f) * 3.0f));
+
+    // Periodic lively blink every ~2.6 s
+    const uint32_t bCyc = nowMs % 2600UL;
+    float open = 1.0f;
+    if (bCyc < 70UL) open = 1.0f - 0.90f * (static_cast<float>(bCyc) / 70.0f);
+    else if (bCyc < 110UL) open = 0.10f;
+    else if (bCyc < 190UL) open = 0.10f + 0.90f * (static_cast<float>(bCyc - 110UL) / 80.0f);
+
+    const int eyeH = static_cast<int>(roundf(102.0f * open));
+    const int lcx = SCREEN_CX - (EYE_SPACING / 2) + gx;
+    const int rcx = SCREEN_CX + (EYE_SPACING / 2) + gx;
+
+    drawEye(canvas, lcx, baseCy + gy, 80, eyeH, Mood::CURIOUS, BatteryTier::NORMAL, false);
+    drawEye(canvas, rcx, baseCy + gy, 80, eyeH, Mood::CURIOUS, BatteryTier::NORMAL, true);
+
+    applyPostStylePass(canvas, nowMs, BatteryTier::NORMAL);
+
+    // 3. Sleek glowing progress bar & status text cleanly below the eyes (drawn AFTER matrix pass so text stays razor-sharp!)
+    constexpr int BX = 24, BY = 190, BW = 272, BH = 14;
+    canvas.fillRoundRect(BX, BY, BW, BH, 7, 0x0B1522u);
+    canvas.drawRoundRect(BX, BY, BW, BH, 7, 0x334155u);
+    if (pct >= 0 && pct <= 100) {
+        const int fw = (static_cast<int>(pct) * (BW - 4)) / 100;
+        if (fw > 2) {
+            canvas.fillRoundRect(BX + 2, BY + 2, fw, BH - 4, 5, 0x38BDF8u);
+            if (fw > 10) {
+                canvas.fillRoundRect(BX + fw - 8, BY + 2, 8, BH - 4, 4, 0xA78BFAu);
+            }
+        }
+    } else {
+        const int segW = 68;
+        const int segX = BX + 2 + static_cast<int>(norm * static_cast<float>(BW - 4 - segW));
+        canvas.fillRoundRect(segX, BY + 2, segW, BH - 4, 5, 0x38BDF8u);
+    }
+
+    char lbl[44];
+    if (subText && subText[0]) {
+        snprintf(lbl, sizeof(lbl), "%s", subText);
+    } else if (pct >= 0 && pct <= 100) {
+        snprintf(lbl, sizeof(lbl), "FLASHING %d%%  (%.0f KB)",
+                 static_cast<int>(pct), static_cast<float>(bytesWritten) / 1024.0f);
+    } else {
+        snprintf(lbl, sizeof(lbl), "FLASHING  %.0f KB", static_cast<float>(bytesWritten) / 1024.0f);
+    }
+    canvas.setTextDatum(middle_center);
+    canvas.setFont(&fonts::Font2);
+    canvas.setTextColor(0x8CE8FFu);
+    canvas.drawString(lbl, 160, 222);
+
+    canvas.pushSprite(0, 0);
+}
