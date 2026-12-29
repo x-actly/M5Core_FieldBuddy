@@ -10,7 +10,7 @@
 namespace AppConfig {
 
 // Firmware info
-constexpr const char* FW_VERSION = "2.24.0";
+constexpr const char* FW_VERSION = "2.25.0";
 
 // Supported UI languages (persisted in NVS & selectable in Web-Flasher)
 enum class Language : uint8_t {
@@ -69,6 +69,10 @@ struct SystemSettings {
     uint8_t  sleepTimeoutMin = 3;    // 0 (OFF), 3, 5, 10 minutes (Snooze power-saving mode)
     bool     sdDebugLog      = true;
     uint8_t  brightness      = 160;  // 80, 160, 230
+    uint8_t  soundVolume     = 2;    // 0=OFF, 1=Low, 2=Medium, 3=High
+    bool     soundSignals    = true; // Field alerts (GPS fix, ELRS bind, BBL, Diag, FC/BLE, Bat)
+    bool     soundBuddy      = true; // Buddy voice (Boot/Shutdown, Wake, Charge, Emotions)
+    bool     soundTouch      = false;// Subtle touchscreen click feedback (OFF by default)
 };
 
 // BLE advertised device name (Nordic UART Service for FPV configurators)

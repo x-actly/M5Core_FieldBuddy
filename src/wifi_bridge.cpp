@@ -293,6 +293,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/diag", HTTP_GET, [this]() { handleDiagApi(); });
     _web.on("/api/diag/cal_acc", HTTP_POST, [this]() { handleDiagCalAcc(); });
     _web.on("/api/diag/profile", HTTP_POST, [this]() { handleDiagSelectProfile(); });
+    _web.on("/api/audio/test", HTTP_POST, [this]() { handleAudioTest(); });
     _web.on(
         "/api/ota",
         HTTP_POST,
@@ -422,7 +423,8 @@ void WifiBridge::handleStatusApi() {
         "\"telem\":{\"showFcTemp\":%s,\"showVbat\":%s,\"showCpuLoad\":%s,\"showVtxInfo\":%s,\"showTraffic\":%s},"
         "\"sys\":{\"lang\":%u,\"idle\":%u,\"eyeStyle\":%u,\"eyeColor\":%u,\"eyeSpeed\":%u,\"emoteDur\":%u,"
         "\"idleBat\":%u,\"showWifi\":%s,\"weatherEyes\":%s,\"batMood\":%s,\"bootAnim\":%s,\"flip\":%s,\"otgAutoOff\":%s,\"pauseWifiOnBle\":%s,"
-        "\"gpsTarget\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s},\"emote\":%u,"
+        "\"gpsTarget\":%u,\"sleep\":%u,\"bright\":%u,\"sdLog\":%s,"
+        "\"soundVol\":%u,\"soundSig\":%s,\"soundBud\":%s,\"soundTch\":%s},\"emote\":%u,"
         "\"wxValid\":%s,\"wxTemp\":%.1f,\"wxRating\":%u,\"wxEffect\":%u,"
         "\"dev\":{\"cpu\":%u,\"mhz\":%lu,\"maxLoop\":%u,\"loopHz\":%u,"
         "\"heapTot\":%lu,\"heapFree\":%lu,\"heapMin\":%lu,\"heapBlk\":%lu,"
@@ -503,6 +505,10 @@ void WifiBridge::handleStatusApi() {
         static_cast<unsigned>(sCfg.sleepTimeoutMin),
         static_cast<unsigned>(sCfg.brightness),
         sCfg.sdDebugLog ? "true" : "false",
+        static_cast<unsigned>(sCfg.soundVolume),
+        sCfg.soundSignals ? "true" : "false",
+        sCfg.soundBuddy ? "true" : "false",
+        sCfg.soundTouch ? "true" : "false",
         static_cast<unsigned>(emoteId),
         wx.valid ? "true" : "false",
         wx.tempC,
@@ -547,6 +553,7 @@ void WifiBridge::handleToggleOtg() {
     if (ok) {
         _web.send(200, "text/plain", "OK");
     } else {
+        if (_cb.playAudioSignal) _cb.playAudioSignal(4); // OTG_BLOCKED
         _web.send(409, "text/plain", "Externes 5V aktiv - OTG 5V bleibt sicherheitshalber AUS");
     }
 }
@@ -619,6 +626,13 @@ void WifiBridge::handleSysSettings() {
         if (_web.hasArg("sdlog")) {
             cfg.sdDebugLog = (_web.arg("sdlog") == "1");
         }
+        if (_web.hasArg("soundVol")) {
+            int sv = _web.arg("soundVol").toInt();
+            if (sv >= 0 && sv <= 3) cfg.soundVolume = static_cast<uint8_t>(sv);
+        }
+        if (_web.hasArg("soundSig")) cfg.soundSignals = (_web.arg("soundSig") == "1");
+        if (_web.hasArg("soundBud")) cfg.soundBuddy   = (_web.arg("soundBud") == "1");
+        if (_web.hasArg("soundTch")) cfg.soundTouch   = (_web.arg("soundTch") == "1");
         _cb.setSysSettings(cfg);
     }
     _web.send(200, "text/plain", "OK");
@@ -1255,6 +1269,9 @@ void WifiBridge::handleDiagCalAcc() {
     if (_telemetry) {
         _telemetry->sendAccCalibration(*_usb);
     }
+    if (_cb.playAudioSignal) {
+        _cb.playAudioSignal(1); // ACC_CAL_OK
+    }
     if (_sd) {
         _sd->logf("DIAG", "Accelerometer-Kalibrierung (MSP_ACC_CALIBRATION) gestartet");
     }
@@ -1277,6 +1294,7 @@ void WifiBridge::handleDiagSelectProfile() {
             return;
         }
         if (_telemetry) _telemetry->sendSelectPidProfile(*_usb, static_cast<uint8_t>(p));
+        if (_cb.playProfilePips) _cb.playProfilePips(static_cast<uint8_t>(p + 1));
         if (_sd) _sd->logf("DIAG", "PID-Profil -> %d (gespeichert)", p + 1);
         _web.send(200, "text/plain; charset=utf-8", "PID-Profil " + String(p + 1) + " aktiviert & gespeichert!");
         return;
@@ -1288,11 +1306,20 @@ void WifiBridge::handleDiagSelectProfile() {
             return;
         }
         if (_telemetry) _telemetry->sendSelectRateProfile(*_usb, static_cast<uint8_t>(r));
+        if (_cb.playProfilePips) _cb.playProfilePips(static_cast<uint8_t>(r + 1));
         if (_sd) _sd->logf("DIAG", "Rate-Profil -> %d (gespeichert)", r + 1);
         _web.send(200, "text/plain; charset=utf-8", "Rate-Profil " + String(r + 1) + " aktiviert & gespeichert!");
         return;
     }
     _web.send(400, "text/plain; charset=utf-8", "Parameter pid oder rate fehlt");
+}
+
+void WifiBridge::handleAudioTest() {
+    uint8_t kind = _web.hasArg("kind") ? static_cast<uint8_t>(_web.arg("kind").toInt()) : 0;
+    if (_cb.playAudioPreview) {
+        _cb.playAudioPreview(kind);
+    }
+    _web.send(200, "text/plain", "OK");
 }
 
 void WifiBridge::handleOtaUpload() {
@@ -1383,6 +1410,9 @@ void WifiBridge::handleOtaComplete() {
         }
         _web.sendHeader("Connection", "close");
         _web.send(200, "text/plain", "OK");
+        if (_cb.playAudioSignal) {
+            _cb.playAudioSignal(2); // OTA_OK
+        }
         if (_cb.renderOtaEyes) {
             // Play joyful ~1.1 s green celebration eyes animation before restarting!
             const uint32_t t0 = millis();
@@ -1398,6 +1428,9 @@ void WifiBridge::handleOtaComplete() {
     } else {
         _web.sendHeader("Connection", "close");
         _web.send(400, "text/plain", _otaError[0] ? _otaError : "OTA fehlgeschlagen");
+        if (_cb.playAudioSignal) {
+            _cb.playAudioSignal(3); // OTA_ERROR
+        }
         if (_cb.renderOtaEyes) {
             const uint32_t t0 = millis();
             while (millis() - t0 < 1500UL) {

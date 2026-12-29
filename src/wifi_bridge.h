@@ -65,6 +65,10 @@ struct WifiWebCallbacks {
     std::function<void(const char*, float, float)> setWeatherLocation;
     std::function<int(char*, size_t)> useQuadGpsForWeather;
     std::function<DevicePerfSnapshot()> getDevicePerf;
+
+    std::function<void(uint8_t)> playAudioPreview;
+    std::function<void(uint8_t)> playAudioSignal; // 1=ACC_OK, 2=OTA_OK, 3=OTA_ERR, 4=OTG_BLK
+    std::function<void(uint8_t)> playProfilePips;
 };
 
 class WifiBridge {
@@ -140,6 +144,7 @@ private:
     void handleDiagApi();
     void handleDiagCalAcc();
     void handleDiagSelectProfile();
+    void handleAudioTest();
     void handleOtaComplete();
     void handleOtaUpload();
 

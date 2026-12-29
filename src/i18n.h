@@ -223,6 +223,20 @@ struct UiStrings {
     const char* banElrsBoundTitle;
     const char* banElrsBoundSub;
     const char* banElrsNoSigSub;
+
+    // Audio settings submenu
+    const char* hdrAudio;
+    const char* cfgAudio;
+    const char* cfgVolume;
+    const char* volOff;
+    const char* volLow;
+    const char* volMed;
+    const char* volHigh;
+    const char* cfgSoundSignals;
+    const char* cfgSoundBuddy;
+    const char* cfgSoundTouch;
+    const char* cfgSoundTest;
+    const char* cfgSoundTestBadge;
 };
 
 const UiStrings& getUiStrings(AppConfig::Language lang);

@@ -632,6 +632,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
         <span>Display &amp; System</span>
       </button>
+      <button class="nav-item" data-tab="audio" onclick="goTab('audio')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span>Audio</span>
+        <span id="nbAudio" class="nav-badge">--</span>
+      </button>
       <button class="nav-item" data-tab="wifi" onclick="goTab('wifi')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
         <span>WLAN &amp; OTA Update</span>
@@ -1090,6 +1095,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
       <section id="view-settings" class="view">
         <div class="subtabs">
           <button class="subtab active" onclick="goTab('settings')">Display &amp; System</button>
+          <button class="subtab" onclick="goTab('audio')">Audio</button>
           <button class="subtab" onclick="goTab('wifi')">WLAN &amp; OTA</button>
         </div>
 
@@ -1314,10 +1320,81 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         </div>
       </section>
 
+      <!-- ============== TAB 5B: AUDIO & TÖNE ============== -->
+      <section id="view-audio" class="view">
+        <div class="subtabs">
+          <button class="subtab" onclick="goTab('settings')">Display &amp; System</button>
+          <button class="subtab active" onclick="goTab('audio')">Audio</button>
+          <button class="subtab" onclick="goTab('wifi')">WLAN &amp; OTA</button>
+        </div>
+
+        <div class="page-head">
+          <div>
+            <h1>Audio</h1>
+            <p>1-W-Lautsprecher des CoreS3 SE (AW88298) &ndash; Feld-Signalt&ouml;ne, Buddy-Stimme &amp; Touch-Klicks</p>
+          </div>
+          <span id="audVolBadge" class="chip ok">Mittel</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h">Lautst&auml;rke &amp; Kategorien</div>
+            <div style="font-size:.76rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Master-Lautst&auml;rke</div>
+            <div class="prof-row" id="audVolBtns" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+              <button class="prof-btn" data-vol="0" onclick="setSoundVol(0)">Stumm</button>
+              <button class="prof-btn" data-vol="1" onclick="setSoundVol(1)">Leise</button>
+              <button class="prof-btn active" data-vol="2" onclick="setSoundVol(2)">Mittel</button>
+              <button class="prof-btn" data-vol="3" onclick="setSoundVol(3)">Laut</button>
+            </div>
+            <input type="hidden" id="hidSoundVol" value="2">
+
+            <div class="sw-list">
+              <div id="sw-soundSig" class="sw-row on" onclick="toggleSysBool('soundSig')">
+                <div>
+                  <div class="sw-lbl">Feld-Signalt&ouml;ne</div>
+                  <div class="sw-desc">GPS 3D-Fix &amp; Ziel-Sats, ELRS Bind, Blackbox fertig, ACC-Kalibrierung, PID/Rate-Pips, FC/BLE, OTG-Schutz &amp; Akku &le; 5 %</div>
+                </div>
+                <div class="switch"></div>
+              </div>
+              <div id="sw-soundBud" class="sw-row on" onclick="toggleSysBool('soundBud')">
+                <div>
+                  <div class="sw-lbl">Buddy-Stimme (WALL-E-Style)</div>
+                  <div class="sw-desc">Freundliche Roboter-Chirps bei Boot-Zwinkern, Ausschalten, Aufwachen aus Schlummermodus, Laden &amp; allen 8 Emotionen</div>
+                </div>
+                <div class="switch"></div>
+              </div>
+              <div id="sw-soundTch" class="sw-row" onclick="toggleSysBool('soundTch')">
+                <div>
+                  <div class="sw-lbl">Touch-Klicks am Display</div>
+                  <div class="sw-desc">Dezenter, kurzer Klickton (10 ms) beim Antippen von Buttons am CoreS3-Touchscreen</div>
+                </div>
+                <div class="switch"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">Sound-Vorschau <span class="subh">spielt direkt auf dem CoreS3</span></div>
+            <p style="margin:0 0 12px;font-size:.82rem;color:var(--mu)">
+              Teste die gew&auml;hlte Lautst&auml;rke und h&ouml;re dir die wichtigsten Signale direkt auf dem eingebauten Lautsprecher an. Im 3-Min-Schlummermodus schaltet sich der Lautsprecher automatisch stumm.
+            </p>
+            <div class="emo-bar" style="gap:9px">
+              <button class="btn cy" onclick="playAudioTest(1)">&#129302; Boot-Hallo</button>
+              <button class="btn gn" onclick="playAudioTest(2)">&#128752; GPS Ziel-Sats</button>
+              <button class="btn pu" onclick="playAudioTest(3)">&#128225; ELRS Gebunden</button>
+              <button class="btn gn" onclick="playAudioTest(4)">&#128190; Blackbox Fertig</button>
+              <button class="btn cy" onclick="playAudioTest(5)">&#128522; Fr&ouml;hlich-Chirp</button>
+              <button class="btn am" onclick="playAudioTest(6)">&#9888;&#65039; Schutz-Warnung</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============== TAB 6: WLAN & OTA UPDATE ============== -->
       <section id="view-wifi" class="view">
         <div class="subtabs">
           <button class="subtab" onclick="goTab('settings')">Display &amp; System</button>
+          <button class="subtab" onclick="goTab('audio')">Audio</button>
           <button class="subtab active" onclick="goTab('wifi')">WLAN &amp; OTA</button>
         </div>
 
@@ -1491,7 +1568,7 @@ function goTab(tab){
   document.querySelectorAll('.nav-item').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
-  const mKey = (tab === 'settings' || tab === 'wifi') ? 'setup' : (tab === 'diag' ? 'bridge' : tab);
+  const mKey = (tab === 'settings' || tab === 'audio' || tab === 'wifi') ? 'setup' : (tab === 'diag' ? 'bridge' : tab);
   document.querySelectorAll('.bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.mtab === mKey);
   });
@@ -2711,9 +2788,23 @@ async function refresh(){
     setSelectSafe('selFlip', s.sys.flip ? 1 : 0);
     setSelectSafe('selGpsTarget', s.sys.gpsTarget || 12);
     setSelectSafe('selSdLog', s.sys.sdLog ? 1 : 0);
-    ['showWifi','weatherEyes','batMood','bootAnim','otgAutoOff','pauseWifiOnBle'].forEach(k => {
+    ['showWifi','weatherEyes','batMood','bootAnim','otgAutoOff','pauseWifiOnBle','soundSig','soundBud','soundTch'].forEach(k => {
       const row = $('sw-' + k);
       if(row) row.classList.toggle('on', !!s.sys[k]);
+    });
+    const sv = (typeof s.sys.soundVol === 'number') ? s.sys.soundVol : 2;
+    if($('hidSoundVol')) $('hidSoundVol').value = String(sv);
+    const vNames = ['AUS', 'LEISE', 'MITTEL', 'LAUT'];
+    if($('nbAudio')){
+      $('nbAudio').textContent = vNames[sv] || 'MITTEL';
+      $('nbAudio').className = 'nav-badge ' + (sv > 0 ? 'on' : '');
+    }
+    if($('audVolBadge')){
+      $('audVolBadge').textContent = sv === 0 ? 'Stumm (AUS)' : ('Lautstärke: ' + (vNames[sv] || 'MITTEL'));
+      $('audVolBadge').className = 'chip ' + (sv > 0 ? 'ok' : 'warn');
+    }
+    document.querySelectorAll('#audVolBtns .prof-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.vol) === sv);
     });
     if(!ssidInit && s.savedSsid){
       $('staSsid').value = s.savedSsid;
@@ -3400,11 +3491,36 @@ async function saveSys(){
     gpsTarget: $('selGpsTarget').value,
     sleep: $('selSleep').value,
     bright: $('selBright').value,
-    sdlog: $('selSdLog').value
+    sdlog: $('selSdLog').value,
+    soundVol: $('hidSoundVol') ? $('hidSoundVol').value : '2',
+    soundSig: sw('soundSig'),
+    soundBud: sw('soundBud'),
+    soundTch: sw('soundTch')
   });
   await fetch('/api/settings/system?' + p.toString(), {method:'POST'});
   showToast('Einstellungen gespeichert', 'ok');
   refresh();
+}
+
+async function setSoundVol(v){
+  if($('hidSoundVol')) $('hidSoundVol').value = String(v);
+  document.querySelectorAll('#audVolBtns .prof-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.vol) === v);
+  });
+  await saveSys();
+  if(v > 0){
+    try{ await fetch('/api/audio/test?kind=0', {method:'POST'}); }catch(e){}
+  }
+}
+
+async function playAudioTest(kind){
+  if(st && st.sys && st.sys.soundVol === 0){
+    showToast('Lautstärke ist auf Stumm – erst eine Lautstärke wählen', 'err');
+    return;
+  }
+  try{
+    await fetch('/api/audio/test?kind=' + encodeURIComponent(kind), {method:'POST'});
+  }catch(e){}
 }
 
 async function saveHotspot(){

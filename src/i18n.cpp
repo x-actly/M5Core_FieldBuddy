@@ -16,8 +16,8 @@ const UiStrings STR_DE = {
     "GPS", "Warm-Up",
     "WETTER", "FPV Flug",
     "WI-FI",
-    "SD-KARTE", "FAT32 OK", "Keine SD",
-    "TELEMETRIE", "Ein / Aus",
+    "SD-Karte", "FAT32 OK", "Keine SD",
+    "Telemetrie", "Ein / Aus",
     "SYSTEM", "Setup & SD",
 
     "QUAD", "DIAGNOSE",
@@ -106,7 +106,12 @@ const UiStrings STR_DE = {
     "ELRS Bind aktiv!", "Funke jetzt in Bind-Modus",
     "Bind nicht möglich", "RX / BF prüfen (CRSF / SPI)",
     "Bitte zuerst FC verbinden", "Gesendet (keine FC-Antwort)",
-    "ELRS gebunden!", "Funksignal aktiv", "Kein RX-Signal (60s)"
+    "ELRS gebunden!", "Funksignal aktiv", "Kein RX-Signal (60s)",
+
+    "AUDIO", "Audio", "Lautstärke",
+    "AUS", "LEISE", "MITTEL", "LAUT",
+    "Signaltöne (Feld)", "Buddy-Stimme", "Touch-Klicks",
+    "Test-Ton abspielen", "TEST"
 };
 
 const UiStrings STR_EN = {
@@ -123,8 +128,8 @@ const UiStrings STR_EN = {
     "GPS", "Warm-Up",
     "WEATHER", "FPV Flight",
     "WI-FI",
-    "SD CARD", "FAT32 OK", "No SD",
-    "TELEMETRY", "Show / Hide",
+    "SD Card", "FAT32 OK", "No SD",
+    "Telemetry", "Show / Hide",
     "SYSTEM", "Setup & SD",
 
     "QUAD", "DIAG",
@@ -213,7 +218,12 @@ const UiStrings STR_EN = {
     "ELRS Bind active!", "Put radio in Bind mode now",
     "Bind not supported", "Check RX / BF (CRSF / SPI)",
     "Connect FC via USB first", "Sent (no FC reply)",
-    "ELRS Bound!", "Radio link active", "No RX signal (60s)"
+    "ELRS Bound!", "Radio link active", "No RX signal (60s)",
+
+    "AUDIO", "Audio", "Volume",
+    "OFF", "LOW", "MED", "HIGH",
+    "Field Signals", "Buddy Voice", "Touch Clicks",
+    "Play Test Tone", "TEST"
 };
 
 const UiStrings STR_ES = {
@@ -230,8 +240,8 @@ const UiStrings STR_ES = {
     "GPS", "Calentar",
     "CLIMA", "Vuelo FPV",
     "WI-FI",
-    "SD CARD", "FAT32 OK", "Sin SD",
-    "TELEMETRÍA", "Ver / Ocultar",
+    "Tarjeta SD", "FAT32 OK", "Sin SD",
+    "Telemetría", "Ver / Ocultar",
     "SISTEMA", "Ajustes/SD",
 
     "QUAD", "DIAG.",
@@ -320,7 +330,12 @@ const UiStrings STR_ES = {
     "¡Bind ELRS activo!", "Pon la emisora en modo Bind",
     "Bind no soportado", "Revisar RX / BF (CRSF / SPI)",
     "Conecta el FC primero", "Enviado (sin respuesta FC)",
-    "¡ELRS Enlazado!", "Señal de radio activa", "Sin señal RX (60s)"
+    "¡ELRS Enlazado!", "Señal de radio activa", "Sin señal RX (60s)",
+
+    "AUDIO", "Audio", "Volumen",
+    "NO", "BAJO", "MEDIO", "ALTO",
+    "Señales campo", "Voz Buddy", "Clics táctil",
+    "Probar sonido", "TEST"
 };
 
 const UiStrings STR_ZH = {
@@ -427,7 +442,12 @@ const UiStrings STR_ZH = {
     "ELRS 对频已启动!", "请将遥控器进入对频模式",
     "无法启动对频", "请检查接收机 (CRSF / SPI)",
     "请先通过 USB 连接飞控", "已发送 (飞控无响应)",
-    "ELRS 对频成功!", "遥控信号已连接", "未检测到信号 (60s)"
+    "ELRS 对频成功!", "遥控信号已连接", "未检测到信号 (60s)",
+
+    "音频", "音频", "音量",
+    "静音", "低", "中", "高",
+    "外场提示音", "Buddy 语音", "触屏点击音",
+    "播放测试音", "测试"
 };
 
 } // namespace

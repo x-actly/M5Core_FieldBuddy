@@ -4,6 +4,7 @@
 #include "i18n.h"
 #include "msp_telemetry.h"
 #include "sd_manager.h"
+#include "sound_manager.h"
 #include "ui_manager.h"
 #include "usb_cdc_host.h"
 #include "weather_manager.h"
@@ -25,6 +26,7 @@ BlackboxDownloader blackboxDl;
 BleBridge bleBridge;
 WifiBridge wifiWeb;
 WeatherManager weatherMgr;
+SoundManager soundMgr;
 UiManager ui;
 
 struct SavedWifiNet {
@@ -62,6 +64,10 @@ bool elrsSawRxLoss = false;
 uint8_t elrsGoodLinkStreak = 0;
 bool prevFcConnected = false;
 bool prevBleConnected = false;
+bool bootCompleted = false;
+bool gpsFixAnnounced = false;
+bool gpsTargetAnnounced = false;
+BlackboxState prevBblState = BlackboxState::IDLE;
 bool uiDirty = false;
 
 uint32_t lastUiRefreshMs = 0;
@@ -270,6 +276,9 @@ void pollPowerState() {
       axpCharging || extVbusPower || wirelessChargingDetected;
   if (nowCharging != cachedIsCharging) {
     cachedIsCharging = nowCharging;
+    if (bootCompleted && cachedIsCharging) {
+      soundMgr.play(SoundEvent::CHARGE_START);
+    }
     sdMgr.logf(
         "PWR", "Charging=%s (AXP=%d VBUS=%dmV VBAT=%dmV WL=%d Bat=%ld%%)",
         cachedIsCharging ? "ON" : "OFF", axpCharging ? 1 : 0,
@@ -282,6 +291,9 @@ void pollPowerState() {
     if (!lowBatDimActive) {
       lowBatDimActive = true;
       ui.setBrightness(getEffectiveBrightness());
+      if (bootCompleted) {
+        soundMgr.play(SoundEvent::BAT_CRITICAL);
+      }
       sdMgr.logf("PWR", "Battery <=5%% (%ld%%): brightness dimmed to LOW",
                  static_cast<long>(cachedBatteryPct));
     }
@@ -459,6 +471,10 @@ void savePreferences() {
   prefs.putUChar("s_sleep", sysCfg.sleepTimeoutMin);
   prefs.putBool("s_sdlog", sysCfg.sdDebugLog);
   prefs.putUChar("s_bright", sysCfg.brightness);
+  prefs.putUChar("s_svol", sysCfg.soundVolume);
+  prefs.putBool("s_ssig", sysCfg.soundSignals);
+  prefs.putBool("s_sbud", sysCfg.soundBuddy);
+  prefs.putBool("s_stch", sysCfg.soundTouch);
 
   prefs.putString("sta_ssid", savedStaSsid);
   prefs.putString("sta_pass", savedStaPass);
@@ -597,6 +613,13 @@ void loadPreferences() {
   if (sysCfg.brightness < 40) {
     sysCfg.brightness = 160;
   }
+  sysCfg.soundVolume = prefs.getUChar("s_svol", 2);
+  if (sysCfg.soundVolume > 3) {
+    sysCfg.soundVolume = 2;
+  }
+  sysCfg.soundSignals = prefs.getBool("s_ssig", true);
+  sysCfg.soundBuddy = prefs.getBool("s_sbud", true);
+  sysCfg.soundTouch = prefs.getBool("s_stch", false);
 
   if (prefs.getBool("wx_has", false)) {
     String wxName = prefs.getString("wx_name", "");
@@ -730,6 +753,7 @@ void applyWifiSetting(AppConfig::WifiMode mode, const char *newSsid,
   wirelessChargingDetected = false;
   resetWirelessChargeBaseline();
   pollPowerState();
+  bootCompleted = true;
   uiDirty = true;
 }
 
@@ -770,6 +794,7 @@ void enterSnoozeMode(uint32_t nowMs) {
   sdMgr.flushLogs();
 
   sleepState = PowerSleepState::SNOOZE;
+  soundMgr.setSnoozeMuted(true);
   bleBridge.setLowPowerMode(true);
   setCpuFrequencyMhz(80);
   ui.setBrightness(getEffectiveBrightness());
@@ -803,11 +828,14 @@ void performCleanShutdown() {
     wifiWeb.applyMode(AppConfig::WifiMode::OFF, nullptr, nullptr);
   }
 
+  soundMgr.setSnoozeMuted(false);
+  soundMgr.play(SoundEvent::SHUTDOWN);
   if (sysCfg.bootAnimEnabled) {
     ui.playShutdown(cachedBatteryPct, cachedIsCharging, startBr);
   } else {
     M5.Display.fillScreen(0);
     M5.Display.setBrightness(0);
+    delay(420);
   }
   delay(60);
   M5.Power.powerOff();
@@ -827,9 +855,11 @@ void exitSleepMode(uint32_t nowMs, bool restoreUiScreen) {
     setCpuFrequencyMhz(240);
     bleBridge.setLowPowerMode(false);
     sleepState = PowerSleepState::AWAKE;
+    soundMgr.setSnoozeMuted(false);
     pollPowerState();
 
     // Sleepy groggy wake-up animation when waking from deep idle (Snooze)!
+    soundMgr.play(SoundEvent::SNOOZE_WAKE);
     ui.playSnoozeWake(cachedBatteryPct, cachedIsCharging, SNOOZE_BRIGHTNESS,
                       getEffectiveBrightness());
     touchIgnoreUntilMs = millis() + 260UL;
@@ -862,6 +892,8 @@ void toggleGpsWarmupState(uint32_t nowMs) {
     gpsWarmupActive = true;
     gpsWarmupStartMs = nowMs;
     gpsWarmupFrozenSec = 0;
+    gpsFixAnnounced = false;
+    gpsTargetAnnounced = false;
     mspTelem.resetGpsMaxSat();
     sdMgr.logf("GPS", "GPS Warm-Up gestartet");
   } else {
@@ -923,6 +955,7 @@ void updateElrsBindMonitor(uint32_t nowMs, bool fcConnected, bool bleConnected,
           elrsBindUntilMs = nowMs + 12000UL;
           elrsBannerUntilMs = nowMs + 2600UL;
           uiDirty = true;
+          soundMgr.play(SoundEvent::ELRS_BIND_OK);
           sdMgr.logf(
               "RX", "ELRS Binding erfolgreich! RX-Signal aktiv nach %lus",
               static_cast<unsigned long>((nowMs - elrsBindStartMs) / 1000UL));
@@ -936,6 +969,7 @@ void updateElrsBindMonitor(uint32_t nowMs, bool fcConnected, bool bleConnected,
       elrsBindUntilMs = nowMs + 2400UL;
       elrsBannerUntilMs = nowMs + 2200UL;
       uiDirty = true;
+      soundMgr.play(SoundEvent::ELRS_BIND_TIMEOUT);
       sdMgr.logf("RX", "ELRS Bind Timeout (60s ohne RX-Signal)");
     }
     return;
@@ -1005,6 +1039,7 @@ int triggerElrsBind(bool showDisplayBanner, char *outMsg, size_t outMsgSize) {
         !mspTelem.hasValidRxState(nowMs) || !mspTelem.isRxSignalActive();
     elrsGoodLinkStreak = 0;
     uiDirty = true;
+    soundMgr.play(SoundEvent::ELRS_BIND_START);
     sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> OK "
                      "(ueberwache RXLOSS 60s)");
     if (outMsg && outMsgSize > 0) {
@@ -1019,6 +1054,7 @@ int triggerElrsBind(bool showDisplayBanner, char *outMsg, size_t outMsgSize) {
   }
 
   if (res == RxBindResult::UNSUPPORTED) {
+    soundMgr.play(SoundEvent::ELRS_BIND_TIMEOUT);
     sdMgr.logf("RX", "ELRS Bind (MSP2_BETAFLIGHT_BIND 0x3000) -> ERROR (nicht "
                      "unterstuetzt)");
     if (outMsg && outMsgSize > 0) {
@@ -1202,7 +1238,7 @@ void setup() {
   auto cfg = M5.config();
   cfg.internal_imu = false;
   cfg.internal_mic = false;
-  cfg.internal_spk = false;
+  cfg.internal_spk = true; // Enable built-in 1W CoreS3 speaker (AW88298)
   cfg.output_power = false;
   M5.begin(cfg);
   // Configure AXP2101 side Power key:
@@ -1226,6 +1262,12 @@ void setup() {
 
   ui.begin(sysCfg.bootAnimEnabled ? 0 : getEffectiveBrightness(), sysCfg.flipDisplay);
   ui.applyEyeSettings(sysCfg);
+  soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                         sysCfg.soundBuddy, sysCfg.soundTouch);
+  soundMgr.init();
+  soundMgr.play((!cachedIsCharging && cachedBatteryPct >= 0 && cachedBatteryPct <= 20)
+                    ? SoundEvent::BOOT_LOW_BAT
+                    : SoundEvent::BOOT_NORMAL);
   if (sysCfg.bootAnimEnabled) {
     // Expressive battery-aware boot wink animation right on power-on!
     ui.playBootWink(cachedBatteryPct, cachedIsCharging, getEffectiveBrightness());
@@ -1286,6 +1328,12 @@ void setup() {
     sysCfg.sleepTimeoutMin = c.sleepTimeoutMin;
     sysCfg.brightness = c.brightness;
     sysCfg.sdDebugLog = c.sdDebugLog;
+    sysCfg.soundVolume = c.soundVolume;
+    sysCfg.soundSignals = c.soundSignals;
+    sysCfg.soundBuddy = c.soundBuddy;
+    sysCfg.soundTouch = c.soundTouch;
+    soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                           sysCfg.soundBuddy, sysCfg.soundTouch);
     sdMgr.setDebugLogEnabled(sysCfg.sdDebugLog);
     bleBridge.setWifiConcurrentHint(wifiWeb.isActive() &&
                                     !sysCfg.pauseWifiOnBle);
@@ -1390,6 +1438,7 @@ void setup() {
       return;
     const uint32_t durMs = static_cast<uint32_t>(sysCfg.emoteDurSec) * 1000UL;
     ui.triggerEmote(static_cast<RobotEyes::Emote>(emoteId), now, durMs);
+    soundMgr.playEmote(emoteId);
     if (!blackboxDl.isBusy() && !wifiWeb.isOtaInProgress()) {
       if (sleepState != PowerSleepState::AWAKE) {
         setCpuFrequencyMhz(240);
@@ -1447,6 +1496,18 @@ void setup() {
     s.vbusMv = cachedVbusMv;
     return s;
   };
+  webCb.playAudioPreview = [](uint8_t kind) {
+    soundMgr.playPreview(kind);
+  };
+  webCb.playAudioSignal = [](uint8_t sig) {
+    if (sig == 1) soundMgr.play(SoundEvent::ACC_CAL_OK);
+    else if (sig == 2) soundMgr.play(SoundEvent::OTA_OK);
+    else if (sig == 3) soundMgr.play(SoundEvent::OTA_ERROR);
+    else if (sig == 4) soundMgr.play(SoundEvent::OTG_BLOCKED);
+  };
+  webCb.playProfilePips = [](uint8_t profNum) {
+    soundMgr.playProfilePips(profNum);
+  };
 
   wifiWeb.init(&usbHost, &bleBridge, &mspTelem, &sdMgr, &blackboxDl, &weatherMgr,
                webCb);
@@ -1456,6 +1517,7 @@ void setup() {
   }
   resetWirelessChargeBaseline();
   pollPowerState();
+  bootCompleted = true;
 
   sdMgr.flushLogs();
 
@@ -1501,18 +1563,24 @@ void loop() {
 
   if (!prevFcConnected && fcConnected) {
     resetWirelessChargeBaseline();
+    gpsFixAnnounced = false;
+    gpsTargetAnnounced = false;
     if (gpsWarmupActive) {
       gpsWarmupStartMs = nowMs;
     }
+    soundMgr.play(SoundEvent::FC_CONNECT);
     sdMgr.logf("USB", "FC connected: %s (VID:%04X PID:%04X)",
                usbHost.getDeviceName(), usbHost.getVid(), usbHost.getPid());
   }
   if (prevFcConnected && !fcConnected) {
     resetWirelessChargeBaseline(12000UL);
     resetElrsBindState();
+    gpsFixAnnounced = false;
+    gpsTargetAnnounced = false;
     if (sysCfg.otgAutoOff && otgPowerEnabled) {
       applyOtgPower(false);
     }
+    soundMgr.play(SoundEvent::FC_DISCONNECT);
     sdMgr.logf("USB", "FC disconnected");
     usbHost.resetCounters();
     mspTelem.reset();
@@ -1547,6 +1615,7 @@ void loop() {
     usbHost.resetCounters();
     bleMaxLoopMs = 0;
     lastBleHeartbeatMs = nowMs;
+    soundMgr.play(SoundEvent::BLE_CONNECT);
     sdMgr.logf("DIAG",
                "BLE-Start VBUS=%dmV VBAT=%dmV OTG=%d Heap=%u(min=%u,blk=%u) WiFi=%u pauseWifi=%d",
                static_cast<int>(M5.Power.getVBUSVoltage()),
@@ -1608,6 +1677,31 @@ void loop() {
   }
 
   updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);
+
+  // Audio alerts for GPS 3D-Fix, GPS target satellite count & Blackbox completion
+  if (fcConnected && (gpsWarmupActive || currentScreen == UiScreen::GPS_WARMUP) &&
+      mspTelem.hasValidGps(nowMs)) {
+    const uint8_t fix = mspTelem.getGpsFixType();
+    const uint8_t sats = mspTelem.getGpsNumSat();
+    if (fix >= 1 && !gpsFixAnnounced) {
+      gpsFixAnnounced = true;
+      soundMgr.play(SoundEvent::GPS_FIX);
+    }
+    if (fix >= 1 && sats >= sysCfg.gpsTargetSats && !gpsTargetAnnounced) {
+      gpsTargetAnnounced = true;
+      soundMgr.play(SoundEvent::GPS_TARGET);
+    }
+  }
+
+  const BlackboxState curBblState = blackboxDl.getState();
+  if (curBblState != prevBblState) {
+    if (curBblState == BlackboxState::DONE) {
+      soundMgr.play(SoundEvent::BBL_DONE);
+    } else if (curBblState == BlackboxState::ERROR) {
+      soundMgr.play(SoundEvent::BBL_ERROR);
+    }
+    prevBblState = curBblState;
+  }
 
   if (!blackboxDl.isBusy() && sleepState == PowerSleepState::AWAKE) {
     sdMgr.flushLogs(bleConnected);
@@ -1727,6 +1821,13 @@ void loop() {
       UiState snap = buildUiState(nowMs);
       UiAction action = ui.handleTouch(snap);
       if (action != UiAction::NONE) {
+        if (action != UiAction::PLAY_SOUND_TEST &&
+            action != UiAction::CYCLE_SYS_VOLUME &&
+            action != UiAction::DIAG_SELECT_PID &&
+            action != UiAction::DIAG_SELECT_RATE &&
+            action != UiAction::DIAG_CAL_ACC) {
+          soundMgr.play(SoundEvent::TOUCH_CLICK);
+        }
         lastActivityMs = nowMs;
         bool needsRedraw = true;
         const auto &tr = getUiStrings(sysCfg.language);
@@ -1810,6 +1911,7 @@ void loop() {
         case UiAction::DIAG_CAL_ACC:
           if (fcConnected && !bleConnected) {
             mspTelem.sendAccCalibration(usbHost);
+            soundMgr.play(SoundEvent::ACC_CAL_OK);
             sdMgr.logf("DIAG", "Acc-Kalibrierung vom Touchscreen gestartet");
             ui.showBanner(tr.diagT4, tr.diagCalSent, 0x38BDF8u);
             delay(1500);
@@ -1821,6 +1923,7 @@ void loop() {
             int p = ui.getSelectedProfileIndex();
             if (p >= 0 && p <= 2) {
               mspTelem.sendSelectPidProfile(usbHost, static_cast<uint8_t>(p));
+              soundMgr.playProfilePips(static_cast<uint8_t>(p + 1));
               sdMgr.logf("DIAG", "PID-Profil -> %d (Touchscreen)", p + 1);
             }
           }
@@ -1831,6 +1934,7 @@ void loop() {
             int r = ui.getSelectedProfileIndex();
             if (r >= 0 && r <= 3) {
               mspTelem.sendSelectRateProfile(usbHost, static_cast<uint8_t>(r));
+              soundMgr.playProfilePips(static_cast<uint8_t>(r + 1));
               sdMgr.logf("DIAG", "Rate-Profil -> %d (Touchscreen)", r + 1);
             }
           }
@@ -1859,6 +1963,10 @@ void loop() {
           currentScreen = UiScreen::DISPLAY_IDLE_CFG;
           break;
 
+        case UiAction::OPEN_AUDIO_CFG:
+          currentScreen = UiScreen::AUDIO_CFG;
+          break;
+
         case UiAction::OPEN_WIFI_CFG:
           currentScreen = UiScreen::WIFI_CFG;
           break;
@@ -1875,6 +1983,7 @@ void loop() {
           } else if (currentScreen == UiScreen::WIFI_CFG) {
             currentScreen = UiScreen::MENU;
           } else if (currentScreen == UiScreen::DISPLAY_IDLE_CFG ||
+                     currentScreen == UiScreen::AUDIO_CFG ||
                      currentScreen == UiScreen::SD_CARD) {
             currentScreen = UiScreen::SYSTEM_CFG;
           } else if (currentScreen == UiScreen::TELEMETRY_CFG) {
@@ -1903,6 +2012,7 @@ void loop() {
 
         case UiAction::TOGGLE_OTG_POWER:
           if (!applyOtgPower(!otgPowerEnabled)) {
+            soundMgr.play(SoundEvent::OTG_BLOCKED);
             ui.showBanner(tr.banExt5vTitle, tr.banExt5vSub, 0xF59E0Bu);
             delay(1100);
           }
@@ -1998,6 +2108,42 @@ void loop() {
           ui.setRotationFlipped(sysCfg.flipDisplay);
           savePreferences();
           sdMgr.logf("SYS", "Rotation -> %s", sysCfg.flipDisplay ? "180" : "0");
+          break;
+
+        case UiAction::CYCLE_SYS_VOLUME:
+          sysCfg.soundVolume = (sysCfg.soundVolume + 1) % 4;
+          soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                                 sysCfg.soundBuddy, sysCfg.soundTouch);
+          savePreferences();
+          if (sysCfg.soundVolume > 0) {
+            soundMgr.play(SoundEvent::TEST_TONE);
+          }
+          sdMgr.logf("AUDIO", "Volume -> %u", static_cast<unsigned>(sysCfg.soundVolume));
+          break;
+
+        case UiAction::TOGGLE_SYS_SOUND_SIGNALS:
+          sysCfg.soundSignals = !sysCfg.soundSignals;
+          soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                                 sysCfg.soundBuddy, sysCfg.soundTouch);
+          savePreferences();
+          break;
+
+        case UiAction::TOGGLE_SYS_SOUND_BUDDY:
+          sysCfg.soundBuddy = !sysCfg.soundBuddy;
+          soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                                 sysCfg.soundBuddy, sysCfg.soundTouch);
+          savePreferences();
+          break;
+
+        case UiAction::TOGGLE_SYS_SOUND_TOUCH:
+          sysCfg.soundTouch = !sysCfg.soundTouch;
+          soundMgr.applySettings(sysCfg.soundVolume, sysCfg.soundSignals,
+                                 sysCfg.soundBuddy, sysCfg.soundTouch);
+          savePreferences();
+          break;
+
+        case UiAction::PLAY_SOUND_TEST:
+          soundMgr.play(SoundEvent::TEST_TONE);
           break;
 
         // Wi-Fi Web-UI mode selection & direct touchscreen Wi-Fi join

@@ -46,9 +46,22 @@ bool hitRect(int16_t tx, int16_t ty, int x, int y, int w, int h) {
     return (tx >= x && tx <= (x + w) && ty >= y && ty <= (y + h));
 }
 
-// Unified UTF-8 font helpers (supports DE äöüß, EN, ES áéíóúñ, ZH 中文)
-const lgfx::IFont* fontSmall() { return &fonts::efontCN_12; }
-const lgfx::IFont* fontMed()   { return &fonts::efontCN_16; }
+// Unified UTF-8 font helpers:
+// - lgfxJapanGothicP_12 / 16 include ALL 95 Latin-1 glyphs (DE ÄÖÜäöüß, ES áéíóúñ¡¿, °)
+//   with crisp proportional spacing for DE/EN/ES.
+// - efontCN_12 / 16 provide full Simplified Chinese (ZH) coverage.
+AppConfig::Language s_activeFontLang = AppConfig::Language::DE;
+
+const lgfx::IFont* fontSmall() {
+    return (s_activeFontLang == AppConfig::Language::ZH)
+               ? static_cast<const lgfx::IFont*>(&fonts::efontCN_12)
+               : static_cast<const lgfx::IFont*>(&fonts::lgfxJapanGothicP_12);
+}
+const lgfx::IFont* fontMed() {
+    return (s_activeFontLang == AppConfig::Language::ZH)
+               ? static_cast<const lgfx::IFont*>(&fonts::efontCN_16)
+               : static_cast<const lgfx::IFont*>(&fonts::lgfxJapanGothicP_16);
+}
 
 } // namespace
 
@@ -1793,11 +1806,33 @@ void UiManager::drawSystemConfigScreen(const UiState& s) {
     const auto& tr = getUiStrings(s.sysCfg.language);
     drawHeader(s, tr.hdrSystem, false);
 
-    drawToggleRow( 40, 44, tr.cfgLanguage,    tr.langNative, true,        COL_CYAN);
-    drawToggleRow( 89, 44, tr.cfgDisplayIdle, ">",           true,        COL_ICE);
-    drawToggleRow(138, 44, tr.menuTelem,      ">",           true,        COL_PURPLE);
-    drawToggleRow(187, 44, tr.menuSd,         s.sdMounted ? tr.menuSdOk : tr.menuSdNone,
-                                                             s.sdMounted, COL_AMBER);
+    const char* volLbl = tr.volOff;
+    if (s.sysCfg.soundVolume == 1) volLbl = tr.volLow;
+    else if (s.sysCfg.soundVolume == 2) volLbl = tr.volMed;
+    else if (s.sysCfg.soundVolume >= 3) volLbl = tr.volHigh;
+
+    drawToggleRow( 39, 35, tr.cfgLanguage,    tr.langNative, true,                        COL_CYAN);
+    drawToggleRow( 78, 35, tr.cfgDisplayIdle, ">",           true,                        COL_ICE);
+    drawToggleRow(117, 35, tr.cfgAudio,       volLbl,        s.sysCfg.soundVolume > 0,    COL_GREEN);
+    drawToggleRow(156, 35, tr.menuTelem,      ">",           true,                        COL_PURPLE);
+    drawToggleRow(195, 35, tr.menuSd,         s.sdMounted ? tr.menuSdOk : tr.menuSdNone,
+                                                             s.sdMounted,                 COL_AMBER);
+}
+
+void UiManager::drawAudioConfigScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.hdrAudio, false);
+
+    const char* volLbl = tr.volOff;
+    if (s.sysCfg.soundVolume == 1) volLbl = tr.volLow;
+    else if (s.sysCfg.soundVolume == 2) volLbl = tr.volMed;
+    else if (s.sysCfg.soundVolume >= 3) volLbl = tr.volHigh;
+    const bool audioOn = (s.sysCfg.soundVolume > 0);
+
+    drawToggleRow( 40, 44, tr.cfgVolume,       volLbl,                                      audioOn,                        COL_GREEN);
+    drawToggleRow( 89, 44, tr.cfgSoundSignals, s.sysCfg.soundSignals ? tr.lblOn : tr.lblOff, audioOn && s.sysCfg.soundSignals, COL_CYAN);
+    drawToggleRow(138, 44, tr.cfgSoundBuddy,   s.sysCfg.soundBuddy   ? tr.lblOn : tr.lblOff, audioOn && s.sysCfg.soundBuddy,   COL_PURPLE);
+    drawToggleRow(187, 44, tr.cfgSoundTouch,   s.sysCfg.soundTouch   ? tr.lblOn : tr.lblOff, audioOn && s.sysCfg.soundTouch,   COL_AMBER);
 }
 
 void UiManager::drawDisplayIdleConfigScreen(const UiState& s) {
@@ -2128,6 +2163,7 @@ void UiManager::render(const UiState& state) {
         return;
     }
 
+    s_activeFontLang = state.sysCfg.language;
     const auto& tr = getUiStrings(state.sysCfg.language);
     _canvas.fillSprite(COL_BG);
 
@@ -2179,6 +2215,9 @@ void UiManager::render(const UiState& state) {
             break;
         case UiScreen::DISPLAY_IDLE_CFG:
             drawDisplayIdleConfigScreen(state);
+            break;
+        case UiScreen::AUDIO_CFG:
+            drawAudioConfigScreen(state);
             break;
         case UiScreen::WIFI_CFG:
             drawWifiConfigScreen(state);
@@ -2407,10 +2446,18 @@ UiAction UiManager::handleTouch(const UiState& state) {
             break;
 
         case UiScreen::SYSTEM_CFG:
-            if (hitRect(tx, ty, 8,  40, 304, 44)) return UiAction::CYCLE_SYS_LANGUAGE;
-            if (hitRect(tx, ty, 8,  89, 304, 44)) return UiAction::OPEN_DISPLAY_IDLE_CFG;
-            if (hitRect(tx, ty, 8, 138, 304, 44)) return UiAction::OPEN_TELEMETRY_CFG;
-            if (hitRect(tx, ty, 8, 187, 304, 44)) return UiAction::OPEN_SD_CARD;
+            if (hitRect(tx, ty, 8,  39, 304, 35)) return UiAction::CYCLE_SYS_LANGUAGE;
+            if (hitRect(tx, ty, 8,  78, 304, 35)) return UiAction::OPEN_DISPLAY_IDLE_CFG;
+            if (hitRect(tx, ty, 8, 117, 304, 35)) return UiAction::OPEN_AUDIO_CFG;
+            if (hitRect(tx, ty, 8, 156, 304, 35)) return UiAction::OPEN_TELEMETRY_CFG;
+            if (hitRect(tx, ty, 8, 195, 304, 35)) return UiAction::OPEN_SD_CARD;
+            break;
+
+        case UiScreen::AUDIO_CFG:
+            if (hitRect(tx, ty, 8,  40, 304, 44)) return UiAction::CYCLE_SYS_VOLUME;
+            if (hitRect(tx, ty, 8,  89, 304, 44)) return UiAction::TOGGLE_SYS_SOUND_SIGNALS;
+            if (hitRect(tx, ty, 8, 138, 304, 44)) return UiAction::TOGGLE_SYS_SOUND_BUDDY;
+            if (hitRect(tx, ty, 8, 187, 304, 44)) return UiAction::TOGGLE_SYS_SOUND_TOUCH;
             break;
 
         case UiScreen::DISPLAY_IDLE_CFG:

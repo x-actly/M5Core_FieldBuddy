@@ -28,6 +28,7 @@ enum class UiScreen : uint8_t {
     TELEMETRY_CFG,
     SYSTEM_CFG,
     DISPLAY_IDLE_CFG,
+    AUDIO_CFG,
     WIFI_CFG,
     WIFI_SCAN,
     WIFI_KEYBOARD,
@@ -54,6 +55,7 @@ enum class UiAction : uint8_t {
     OPEN_TELEMETRY_CFG,
     OPEN_SYSTEM_CFG,
     OPEN_DISPLAY_IDLE_CFG,
+    OPEN_AUDIO_CFG,
     OPEN_WIFI_CFG,
     GO_BACK,
 
@@ -101,6 +103,13 @@ enum class UiAction : uint8_t {
     TOGGLE_SYS_SD_LOG,
     CYCLE_SYS_BRIGHTNESS,
     TOGGLE_SYS_FLIP,
+
+    // Audio settings toggles
+    CYCLE_SYS_VOLUME,
+    TOGGLE_SYS_SOUND_SIGNALS,
+    TOGGLE_SYS_SOUND_BUDDY,
+    TOGGLE_SYS_SOUND_TOUCH,
+    PLAY_SOUND_TEST,
 
     // SD Card actions
     SD_REMOUNT,
@@ -329,6 +338,7 @@ private:
     void drawTelemetryConfigScreen(const UiState& s);
     void drawSystemConfigScreen(const UiState& s);
     void drawDisplayIdleConfigScreen(const UiState& s);
+    void drawAudioConfigScreen(const UiState& s);
     void drawWifiConfigScreen(const UiState& s);
     void drawWifiScanScreen(const UiState& s);
     void drawWifiKeyboardScreen(const UiState& s);

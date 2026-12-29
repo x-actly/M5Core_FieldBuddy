@@ -787,28 +787,12 @@
     .flash-buddy-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 8px;
       padding: 6px 3px 0;
       font-size: 0.74rem;
       font-weight: 700;
     }
-
-    .flash-demo-btn {
-      appearance: none;
-      background: var(--cy-dk);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: var(--ice);
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.14s ease;
-      white-space: nowrap;
-    }
-    .flash-demo-btn:hover { background: #123E63; border-color: var(--cy); }
-    .flash-demo-btn.running { background: var(--pu-dk); border-color: var(--pu); color: var(--pu); }
 
     esp-web-install-button {
       width: 100%;
@@ -902,7 +886,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.24.0</span>
+            <span class="ver-chip" id="fwVersion">v2.25.0</span>
           </div>
         </div>
       </a>
@@ -999,7 +983,6 @@
             </div>
             <div class="flash-buddy-bar">
               <span class="mood-pill" id="flashMoodPill"><span class="mood-dot"></span><span id="flashMoodTxt">Bereit zum Flashen</span></span>
-              <button type="button" class="flash-demo-btn" id="btnFlashDemo">▶ Demo</button>
             </div>
           </div>
 
@@ -1008,7 +991,7 @@
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.24.0.bin" download="fieldbuddy-cores3-ota-v2.24.0.bin">
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.25.0.bin" download="fieldbuddy-cores3-ota-v2.25.0.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1114,8 +1097,6 @@
         flashWriting: "Flashe Firmware",
         flashDone: "Geflasht! Neustart...",
         flashError: "Flash-Fehler",
-        flashDemo: "▶ Demo",
-        flashDemoStop: "■ Stopp",
         flashBtn: "CoreS3 verbinden & flashen",
         otaLink: "↓ Datei für kabelloses Update (Web-OTA)",
         unsupported: "Für Web-Flashing bitte Google Chrome oder Microsoft Edge am PC nutzen.",
@@ -1248,8 +1229,6 @@
         flashWriting: "Flashing firmware",
         flashDone: "Flashed! Rebooting...",
         flashError: "Flash error",
-        flashDemo: "▶ Demo",
-        flashDemoStop: "■ Stop",
         flashBtn: "Connect & Flash CoreS3",
         otaLink: "↓ Download wireless update file (Web-OTA)",
         unsupported: "Please use Google Chrome or Microsoft Edge on a desktop PC.",
@@ -1382,8 +1361,6 @@
         flashWriting: "Flasheando firmware",
         flashDone: "¡Listo! Reiniciando...",
         flashError: "Error de flash",
-        flashDemo: "▶ Demo",
-        flashDemoStop: "■ Parar",
         flashBtn: "Conectar y flashear CoreS3",
         otaLink: "↓ Archivo para actualización inalámbrica (Web-OTA)",
         unsupported: "Usa Google Chrome o Microsoft Edge en un ordenador.",
@@ -1516,8 +1493,6 @@
         flashWriting: "正在刷写固件",
         flashDone: "刷写完成！正在重启...",
         flashError: "刷写失败",
-        flashDemo: "▶ 动画预览",
-        flashDemoStop: "■ 停止",
         flashBtn: "连接并刷写 CoreS3",
         otaLink: "↓ 下载无线升级包 (Web-OTA)",
         unsupported: "请在电脑上使用 Google Chrome 或 Microsoft Edge 浏览器。",
@@ -1613,9 +1588,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.24.0";
-    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.24.0.bin";
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.24.0.bin";
+    let loadedFwVersion = "2.25.0";
+    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.25.0.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.25.0.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -2231,18 +2206,12 @@
 
     let currentFlashVisual = "";
     let currentFlashPct = -1;
-    let flashDemoTimer = null;
     let flashResetTimer = null;
 
     function updateFlashVisualUi() {
       const t = I18N[currentLang] || I18N.de;
       const pill = document.getElementById("flashMoodPill");
       const txt = document.getElementById("flashMoodTxt");
-      const demoBtn = document.getElementById("btnFlashDemo");
-      if (demoBtn) {
-        demoBtn.textContent = flashDemoTimer ? t.flashDemoStop : t.flashDemo;
-        demoBtn.classList.toggle("running", !!flashDemoTimer);
-      }
       if (!pill || !txt) return;
       if (currentFlashVisual === "connecting") {
         txt.textContent = t.flashConnecting;
@@ -2270,39 +2239,6 @@
       updateFlashVisualUi();
     }
 
-    function stopFlashDemo() {
-      if (flashDemoTimer) { clearInterval(flashDemoTimer); flashDemoTimer = null; }
-      if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
-      setGlobalFlashVisual("", -1);
-    }
-
-    document.getElementById("btnFlashDemo").addEventListener("click", () => {
-      if (flashDemoTimer) {
-        stopFlashDemo();
-        return;
-      }
-      if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
-      let phase = 0; // 0..6 = connecting, 7..56 = flashing 0..100%, 57.. = done
-      setGlobalFlashVisual("connecting", -1);
-      flashDemoTimer = setInterval(() => {
-        phase++;
-        if (phase < 8) {
-          setGlobalFlashVisual("connecting", -1);
-        } else if (phase <= 58) {
-          const pct = Math.min(100, (phase - 8) * 2);
-          setGlobalFlashVisual("flashing", pct);
-        } else {
-          clearInterval(flashDemoTimer);
-          flashDemoTimer = null;
-          setGlobalFlashVisual("done", 100);
-          flashResetTimer = setTimeout(() => {
-            flashResetTimer = null;
-            setGlobalFlashVisual("", -1);
-          }, 3200);
-        }
-      }, 95);
-    });
-
     // Automatically animate Flash-Buddy eyes during real ESP Web Tools USB flashing
     (function hookEspWebToolsLifecycle() {
       const installBtn = document.getElementById("installBtn");
@@ -2311,7 +2247,7 @@
 
       if (installBtn) {
         installBtn.addEventListener("click", () => {
-          if (flashDemoTimer) stopFlashDemo();
+          if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
           sawDone = false;
           setGlobalFlashVisual("connecting", -1);
         });
@@ -2345,7 +2281,7 @@
       const mo = new MutationObserver(() => {
         const dlg = document.querySelector("ewt-install-dialog");
         if (dlg && !dialogPoll) {
-          if (flashDemoTimer) stopFlashDemo();
+          if (flashResetTimer) { clearTimeout(flashResetTimer); flashResetTimer = null; }
           sawDone = false;
           setGlobalFlashVisual("connecting", -1);
           dialogPoll = setInterval(() => {
