@@ -9,6 +9,10 @@ import subprocess
 
 # Must match AppConfig::FLASH_LANG_SEED_OFFSET in include/config.h (start of unused spiffs partition)
 LANG_SEED_OFFSET = 0xC90000
+# default_16MB.csv: the user's settings (NVS) live at 0x9000..0xE000 and must never be part of a web flash
+NVS_OFFSET = 0x9000
+OTADATA_OFFSET = 0xE000
+APP_OFFSET = 0x10000
 LANGUAGES = [
     ("de", 0, "Deutsch"),
     ("en", 1, "English"),
@@ -47,6 +51,8 @@ def build_webflasher_artifacts(source, target, env):
     version = read_fw_version(project_dir)
     ota_name = f"fieldbuddy-cores3-ota-v{version}.bin"
     merged_name = f"fieldbuddy-cores3-merged-v{version}.bin"
+    boot_name = f"fieldbuddy-cores3-boot-v{version}.bin"
+    otadata_name = f"fieldbuddy-cores3-otadata-v{version}.bin"
 
     # Remove old unversioned or previous-version binaries so docs/firmware stays clean
     for pattern in (
@@ -54,9 +60,11 @@ def build_webflasher_artifacts(source, target, env):
         "fieldbuddy-cores3-ota-v*.bin",
         "fieldbuddy-cores3-merged.bin",
         "fieldbuddy-cores3-merged-v*.bin",
+        "fieldbuddy-cores3-boot-v*.bin",
+        "fieldbuddy-cores3-otadata-v*.bin",
     ):
         for old_path in glob.glob(os.path.join(out_dir, pattern)):
-            if os.path.basename(old_path) not in (ota_name, merged_name):
+            if os.path.basename(old_path) not in (ota_name, merged_name, boot_name, otadata_name):
                 try:
                     os.remove(old_path)
                 except OSError:
@@ -116,6 +124,18 @@ def build_webflasher_artifacts(source, target, env):
             f"Unexpected merged binary header {[hex(b) for b in hdr]} (expected 0xe9, *, 0x02 for DIO boot)"
         )
 
+    # Split the verified image into parts around NVS, so USB updates keep all user settings
+    with open(merged_bin, "rb") as fh:
+        merged = fh.read()
+    with open(ota_bin, "rb") as fh:
+        app = fh.read()
+    if merged[NVS_OFFSET:OTADATA_OFFSET].strip(b"\xff") or merged[APP_OFFSET:] != app:
+        raise RuntimeError("Unexpected flash layout: NVS / app offsets do not match default_16MB.csv")
+    with open(os.path.join(out_dir, boot_name), "wb") as fh:
+        fh.write(merged[:NVS_OFFSET])  # bootloader + partition table
+    with open(os.path.join(out_dir, otadata_name), "wb") as fh:
+        fh.write(merged[OTADATA_OFFSET:APP_OFFSET])  # boot slot selection -> app0
+
     # 3. Write 4KB language seed blobs & per-language ESP Web Tools manifests
     for code, lang_id, label in LANGUAGES:
         seed_bin = os.path.join(out_dir, f"lang_{code}.bin")
@@ -125,15 +145,15 @@ def build_webflasher_artifacts(source, target, env):
             "name": f"FieldBuddy – FPV Field Station ({label})",
             "version": version,
             "ota": f"firmware/{ota_name}",
-            "new_install_prompt_erase": False,
+            # True = ask first. False makes ESP Web Tools erase the whole chip (incl. settings) unasked!
+            "new_install_prompt_erase": True,
             "builds": [
                 {
                     "chipFamily": "ESP32-S3",
                     "parts": [
-                        {
-                            "path": f"firmware/{merged_name}",
-                            "offset": 0,
-                        },
+                        {"path": f"firmware/{boot_name}", "offset": 0},
+                        {"path": f"firmware/{otadata_name}", "offset": OTADATA_OFFSET},
+                        {"path": f"firmware/{ota_name}", "offset": APP_OFFSET},
                         {
                             "path": f"firmware/lang_{code}.bin",
                             "offset": LANG_SEED_OFFSET,

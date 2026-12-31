@@ -760,7 +760,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
           <div class="card-h">1. Pre-Flight Ampel &amp; Arming-Blocker <span id="dgFcMeta" class="subh">Warte auf FC...</span></div>
           <div style="font-size:.76rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em">Arming-Status</div>
           <div id="dgBlockerPills" class="dg-pill-list">
-            <span class="dg-pill">Kein Flight Controller verbunden</span>
+            <span class="dg-pill">Lese Status...</span>
           </div>
           <div class="grid-4" style="margin-top:12px;margin-bottom:0">
             <div class="kpi">
@@ -1040,6 +1040,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
           <div class="actions">
             <button id="btnBblDl" class="btn gn" onclick="bblDownload()">Auf SD herunterladen</button>
             <button id="btnBblCancel" class="btn rd" onclick="bblCancel()" style="display:none">Abbrechen</button>
+            <button id="btnBblDlErase" class="btn cy" onclick="bblDownload(true)">Sichern &amp; leeren</button>
             <button id="btnBblErase" class="btn am" onclick="bblErase()">FC Dataflash leeren</button>
           </div>
         </div>
@@ -2532,6 +2533,8 @@ async function refresh(){
 
     FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName, s.wifiMode, s.wifiConnected, s.sys, s.emote || 0, s.wxEffect || 0);
 
+    if(!s.fcConnected) showDiagNoFc();
+
     // Header & Footer
     $('hdrFw').textContent = 'v' + s.fw;
     $('sbFw').textContent = 'v' + s.fw;
@@ -2686,9 +2689,12 @@ async function refresh(){
     $('bblPctTxt').textContent = s.bblBusy ? (s.bblPct + '% · ' + s.bblKbps.toFixed(1) + ' KB/s') : (usedPct + '% belegt');
     $('bblMsg').textContent = s.bblBusy ? ('Übertrage: ' + s.bblMsg) : s.bblMsg;
     $('btnBblDl').style.display = s.bblBusy ? 'none' : '';
+    $('btnBblDlErase').style.display = s.bblBusy ? 'none' : '';
     $('btnBblErase').style.display = s.bblBusy ? 'none' : '';
     $('btnBblCancel').style.display = s.bblBusy ? '' : 'none';
     $('btnBblDl').disabled = !(s.fcConnected && !s.bleConnected && s.sdMounted && s.flashSupported && s.flashUsed > 0);
+    $('btnBblDlErase').disabled = $('btnBblDl').disabled;
+    bblTransferBusy = !!s.bblBusy;
     $('btnBblErase').disabled = !(s.fcConnected && !s.bleConnected && s.flashSupported && s.flashTotal > 0);
 
     // SD Badge
@@ -3031,6 +3037,9 @@ function portName(id){
   if(id === 20) return 'USB VCP';
   if(id >= 0 && id < 10) return 'UART ' + (id + 1);
   if(id >= 30 && id <= 35) return 'SOFTSERIAL ' + (id - 29);
+  if(id === 40) return 'LPUART 1';
+  if(id >= 50 && id <= 65) return 'UART ' + (id - 50); // newer Betaflight numbering
+  if(id >= 70 && id <= 79) return 'PIOUART ' + (id - 70);
   return 'PORT ' + id;
 }
 
@@ -3090,6 +3099,35 @@ function drawHorizon(rollDeg, pitchDeg, valid){
   ctx.stroke();
 }
 
+// Clear all live values so nothing from an unplugged / paused FC stays on screen
+function resetDiagView(hint){
+  const set = (id, txt, cls) => { $(id).textContent = txt; if(cls) $(id).className = cls; };
+  set('dgSens', '--', 'kpi-val c-mu');   set('dgSensSub', 'Gyro / Acc / Baro / GPS');
+  set('dgBat', '-- V', 'kpi-val c-mu');  set('dgBatSub', '-- A · -- mAh');
+  set('dgVtx', '--', 'kpi-val c-mu');    set('dgVtxSub', 'Band / Power / Pit');
+  set('dgFlash', '--%', 'kpi-val c-mu'); set('dgFlashSub', 'Speicherbelegung');
+  set('dgRssiTxt', 'RSSI: --');
+  set('dgAttRP', '--° / --°'); set('dgAttY', '--°');
+  set('dgGyroXYZ', '--'); set('dgGyroSpread', '--'); set('dgGyroBadge', '--', 'chip');
+  set('dgLoopMeta', '--');
+  $('dgModePills').innerHTML = '<span class="dg-pill">' + hint + '</span>';
+  $('dgRcList').innerHTML = '<div class="c-mu" style="font-size:.82rem">' + hint + '</div>';
+  $('dgSetupPills').innerHTML = '<span class="dg-pill">' + hint + '</span>';
+  $('dgUartBody').innerHTML = '<tr><td colspan="2" class="sat-empty">' + hint + '</td></tr>';
+  document.querySelectorAll('.prof-btn').forEach(b => { b.classList.remove('active'); b.disabled = true; });
+  $('btnCalAcc').disabled = true;
+  gyroHist.length = 0;
+  drawHorizon(0, 0, false);
+}
+
+function showDiagNoFc(){
+  resetDiagView('Kein FC verbunden');
+  $('dgAmpelBadge').textContent = 'Kein FC'; $('dgAmpelBadge').className = 'chip warn';
+  $('nbDiag').textContent = '--'; $('nbDiag').className = 'nav-badge';
+  $('dgFcMeta').textContent = 'Kein Flight Controller per USB-C verbunden';
+  $('dgBlockerPills').innerHTML = '<span class="dg-pill am">Quad per USB-C anstecken (ohne LiPo ggf. 5V OTG einschalten)</span>';
+}
+
 function startDiagLoop(){
   stopDiagLoop();
   refreshDiag();
@@ -3103,26 +3141,32 @@ async function refreshDiag(){
   if(diagInFlight || activeTab !== 'diag') return;
   diagInFlight = true;
   try{
-    const r = await fetch('/api/diag');
-    const d = await r.json();
+    // Time limit: a hanging request must not block all following updates (diagInFlight)
+    const ac = new AbortController();
+    const to = setTimeout(() => ac.abort(), 4000);
+    let d;
+    try{
+      d = await (await fetch('/api/diag', {signal: ac.signal})).json();
+    }finally{ clearTimeout(to); }
 
     const nb = $('nbDiag');
     const badge = $('dgAmpelBadge');
-    const canAct = d.fc && !d.bleBusy;
+    const canAct = d.fc && !d.bleBusy && !d.bblBusy;
     if($('btnCalAcc')) $('btnCalAcc').disabled = !canAct;
     document.querySelectorAll('.prof-btn').forEach(b => b.disabled = !canAct);
 
     if(!d.fc){
-      badge.textContent = 'Kein FC'; badge.className = 'chip warn';
-      if(nb){ nb.textContent = '--'; nb.className = 'nav-badge'; }
-      $('dgFcMeta').textContent = 'Kein Flight Controller per USB-C verbunden';
-      $('dgBlockerPills').innerHTML = '<span class="dg-pill am">Quad per USB-C anstecken (ohne LiPo ggf. 5V OTG einschalten)</span>';
-      drawHorizon(0, 0, false);
+      showDiagNoFc();
       return;
     }
-    if(d.bleBusy){
-      badge.textContent = 'BLE aktiv'; badge.className = 'chip cy';
-      $('dgFcMeta').textContent = 'Betaflight-App verbunden – Diagnose pausiert';
+    if(d.bleBusy || d.bblBusy){
+      badge.textContent = d.bleBusy ? 'BLE aktiv' : 'Blackbox aktiv'; badge.className = 'chip cy';
+      if(nb){ nb.textContent = 'PAUSE'; nb.className = 'nav-badge'; }
+      $('dgFcMeta').textContent = 'FC verbunden – Diagnose pausiert';
+      $('dgBlockerPills').innerHTML = '<span class="dg-pill am">' + (d.bleBusy
+        ? 'Betaflight-App ist per Bluetooth verbunden. Dort trennen, dann startet die Diagnose automatisch.'
+        : 'Blackbox-Vorgang läuft. Die Diagnose startet danach automatisch.') + '</span>';
+      resetDiagView('Diagnose pausiert');
       return;
     }
 
@@ -3272,7 +3316,8 @@ async function refreshDiag(){
     });
 
     // 6. UART & Setup overview
-    const pidKhz = (d.advValid && d.pidDenom > 0) ? (8 / d.pidDenom).toFixed(d.pidDenom > 8 ? 1 : 0) + ' kHz' : '--';
+    // Measured loop time: gyro rate differs per chip (8 / 6.4 / 3.2 kHz), so 8/denom would be wrong
+    const pidKhz = (d.statusValid && d.cycleUs > 0) ? (1000 / d.cycleUs).toFixed(1) + ' kHz' : '--';
     const escTxt = d.advValid ? (MOTOR_PROTOS[d.motorProto] || ('Proto #' + d.motorProto)) : '--';
     const rxTxt  = d.rxCfgValid ? (RX_PROTOS[d.rxProto] || ('RX #' + d.rxProto)) : '--';
     $('dgLoopMeta').textContent = d.statusValid ? ('Cycle ' + d.cycleUs + ' µs · CPU ' + d.cpu + '%') : '--';
@@ -3295,13 +3340,27 @@ async function refreshDiag(){
     } else {
       $('dgUartBody').innerHTML = '<tr><td colspan="2" class="sat-empty">Lade UART-Belegung...</td></tr>';
     }
-  }catch(e){}
-  diagInFlight = false;
+  }catch(e){
+  }finally{
+    diagInFlight = false; // also on the early returns (no FC / paused), or polling stops for good
+  }
 }
 
 async function diagCalAcc(){
   const r = await fetch('/api/diag/cal_acc', {method:'POST'});
   showToast(await r.text(), r.ok ? 'ok' : 'err');
+  if(!r.ok) return;
+  for(let i = 0; i < 10; i++){
+    await new Promise(res => setTimeout(res, 300));
+    try{
+      const st = (await (await fetch('/api/diag/cal_acc')).json()).state;
+      if(st === 1) continue;
+      if(st === 2) showToast('FC hat die Kalibrierung bestätigt – Quad 2 Sek. ruhig halten!', 'ok');
+      else break;
+      return;
+    }catch(e){}
+  }
+  showToast('Keine Bestätigung vom FC – bitte erneut versuchen', 'err');
 }
 
 async function diagSetProfile(kind, idx){
@@ -3545,9 +3604,10 @@ async function powerOffDevice(){
   }catch(e){ showToast('FieldBuddy fährt herunter...', 'ok'); }
 }
 
-async function bblDownload(){
-  const r = await fetch('/api/blackbox/download', {method:'POST'});
-  showToast(r.ok ? 'Blackbox Download gestartet' : await r.text(), r.ok ? 'ok' : 'err');
+async function bblDownload(eraseAfter){
+  if(eraseAfter && !confirm('Log auf SD sichern und danach den FC-Speicher leeren? Geleert wird nur, wenn die Datei vollständig gespeichert ist.')) return;
+  const r = await fetch('/api/blackbox/download' + (eraseAfter ? '?erase=1' : ''), {method:'POST'});
+  showToast(r.ok ? (eraseAfter ? 'Sichern gestartet, danach wird geleert' : 'Blackbox Download gestartet') : await r.text(), r.ok ? 'ok' : 'err');
   refresh();
 }
 async function bblCancel(){
@@ -3557,7 +3617,11 @@ async function bblCancel(){
 }
 async function bblErase(){
   if(!confirm('FC Blackbox Dataflash wirklich komplett leeren?')) return;
-  const r = await fetch('/api/blackbox/erase', {method:'POST'});
+  let r = await fetch('/api/blackbox/erase', {method:'POST'});
+  if(r.status === 412){
+    if(!confirm('ACHTUNG: Dieses Log ist NICHT vollständig auf SD gesichert und geht verloren! Trotzdem leeren?')) return;
+    r = await fetch('/api/blackbox/erase?force=1', {method:'POST'});
+  }
   showToast(r.ok ? 'FC Dataflash wird geleert...' : await r.text(), r.ok ? 'ok' : 'err');
   refresh();
 }
@@ -3682,7 +3746,9 @@ function onFilePick(){
     $('fwFileName').textContent = inp.files[0].name + ' (' + fmtBytes(inp.files[0].size) + ')';
   }
 }
+let bblTransferBusy = false;
 function uploadOta(){
+  if(bblTransferBusy){ showToast('Blackbox-Vorgang läuft – bitte erst abwarten', 'err'); return; }
   const inp = $('fwFile');
   if(!inp.files || !inp.files.length){ showToast('Bitte zuerst eine .bin-Datei auswählen', 'err'); return; }
   const file = inp.files[0];

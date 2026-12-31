@@ -20,7 +20,7 @@ struct GpsSatInfo {
 };
 
 struct SerialPortEntry {
-    uint8_t id;          // 20 = USB VCP, 0..7 = UART1..UART8, 30..31 = SOFTSERIAL1..2
+    uint8_t id;          // 20 = VCP, 30.. = SOFTSERIAL1.., 40 = LPUART1, UART1..: 0.. (BF <= 4.5) or 51.. (newer)
     uint32_t funcMask;   // Betaflight serialPortFunction_e bitmask
 };
 
@@ -53,6 +53,10 @@ public:
 
     // Quad-Diagnose control commands (safe with props on!)
     void sendAccCalibration(UsbCdcHost& usb);
+    enum class AccCalState : uint8_t { NONE = 0, PENDING, ACKED, FAILED };
+    AccCalState getAccCalState() const { return _accCalState; }
+    // Applies the reply timeout; returns ACKED / FAILED exactly once per request, otherwise NONE
+    AccCalState pollAccCalResult(uint32_t nowMs);
     bool sendSelectPidProfile(UsbCdcHost& usb, uint8_t profileIdx);   // 0..2 -> Profile 1..3
     bool sendSelectRateProfile(UsbCdcHost& usb, uint8_t rateIdx);     // 0..3 -> Rate Profile 1..4
     void requestDiagStaticInfo(UsbCdcHost& usb);
@@ -290,6 +294,10 @@ private:
     bool _vtxPitMode = false;
     bool _hasVtx = false;
     uint32_t _lastVtxMs = 0;
+
+    AccCalState _accCalState = AccCalState::NONE;
+    bool _accCalReported = true;
+    uint32_t _accCalSentMs = 0;
 
     bool _flashSupported = false;
     bool _flashReady = false;

@@ -1,4 +1,5 @@
 #include "ui_manager.h"
+#include "ui_fonts.h"
 
 #include <Arduino.h>
 #include <math.h>
@@ -47,25 +48,25 @@ bool hitRect(int16_t tx, int16_t ty, int x, int y, int w, int h) {
 }
 
 // Unified UTF-8 font helpers:
-// - lgfxJapanGothicP_12 / 16 include ALL 95 Latin-1 glyphs (DE ÄÖÜäöüß, ES áéíóúñ¡¿, °)
-//   with crisp proportional spacing for DE/EN/ES.
+// - UiFonts (anti-aliased Roboto) covers DE/EN/ES including all accented letters.
 // - efontCN_12 / 16 provide full Simplified Chinese (ZH) coverage.
 AppConfig::Language s_activeFontLang = AppConfig::Language::DE;
 
 const lgfx::IFont* fontSmall() {
     return (s_activeFontLang == AppConfig::Language::ZH)
                ? static_cast<const lgfx::IFont*>(&fonts::efontCN_12)
-               : static_cast<const lgfx::IFont*>(&fonts::lgfxJapanGothicP_12);
+               : UiFonts::small();
 }
 const lgfx::IFont* fontMed() {
     return (s_activeFontLang == AppConfig::Language::ZH)
                ? static_cast<const lgfx::IFont*>(&fonts::efontCN_16)
-               : static_cast<const lgfx::IFont*>(&fonts::lgfxJapanGothicP_16);
+               : UiFonts::medium();
 }
 
 } // namespace
 
 bool UiManager::begin(uint8_t brightness, bool flipped) {
+    UiFonts::begin();
     M5.Display.setRotation(flipped ? 2 : 0);
     M5.Display.setBrightness(brightness);
     M5.Display.fillScreen(COL_BG);
@@ -142,7 +143,7 @@ void UiManager::drawHeader(const UiState& s, const char* title, bool showMenuBtn
         _canvas.fillRoundRect(194, 8, 22, 16, 4, wOk ? COL_PURPLE_DK : COL_AMBER_DK);
         _canvas.drawRoundRect(194, 8, 22, 16, 4, wOk ? COL_PURPLE : COL_AMBER);
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(wOk ? COL_PURPLE : COL_AMBER);
         _canvas.drawString(s.wifiMode == AppConfig::WifiMode::HOTSPOT ? "AP" : "WF", 205, 16);
     }
@@ -152,7 +153,7 @@ void UiManager::drawHeader(const UiState& s, const char* title, bool showMenuBtn
         _canvas.fillRoundRect(220, 8, 24, 16, 4, COL_GREEN_DK);
         _canvas.drawRoundRect(220, 8, 24, 16, 4, COL_GREEN);
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_GREEN);
         _canvas.drawString("SD", 232, 16);
     }
@@ -178,7 +179,7 @@ void UiManager::drawHeader(const UiState& s, const char* title, bool showMenuBtn
     char batTxt[12];
     snprintf(batTxt, sizeof(batTxt), "%s%ld%%", s.isCharging ? "+" : "", static_cast<long>(pct));
     _canvas.setTextDatum(middle_right);
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     _canvas.setTextColor(s.isCharging ? COL_CYAN : COL_TEXT);
     _canvas.drawString(batTxt, bx - 4, 16);
 }
@@ -197,7 +198,7 @@ void UiManager::drawFcCard(const UiState& s) {
     if (s.fcConnected && s.fcHasVersion) {
         _canvas.drawString("FC", x + 8, y + 5);
         _canvas.setTextDatum(top_right);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_CYAN);
         _canvas.drawString(s.fcVersion, x + w - 7, y + 7);
         _canvas.setTextDatum(top_left);
@@ -225,7 +226,7 @@ void UiManager::drawFcCard(const UiState& s) {
     snprintf(line1, sizeof(line1), "%.19s", boardTxt);
     _canvas.drawString(line1, x + 8, y + 44);
 
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     if (s.fcConnected) {
         if (s.fcHasMcu) {
             char mcuLine[26];
@@ -281,7 +282,7 @@ void UiManager::drawWirelessCard(const UiState& s) {
     snprintf(nameBuf, sizeof(nameBuf), "%.19s", s.bleName);
     _canvas.drawString(nameBuf, x + 8, y + 44);
 
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     if (s.wifiMode != AppConfig::WifiMode::OFF && s.wifiConnected && s.wifiIp[0]) {
         char webBuf[26];
         snprintf(webBuf, sizeof(webBuf), "Web: %.17s", s.wifiIp);
@@ -401,7 +402,7 @@ void UiManager::drawTelemetryStrip(const UiState& s) {
         _canvas.fillCircle(x + 16, y + h / 2, 5, s.rxActive ? COL_GREEN : COL_BTN_OFF);
         _canvas.drawCircle(x + 16, y + h / 2, 5, COL_GREEN);
         _canvas.setTextDatum(middle_left);
-        _canvas.setFont(&fonts::Font2);
+        _canvas.setFont(UiFonts::label());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString("RX:", x + 28, y + h / 2);
         _canvas.setTextColor(COL_TEXT);
@@ -427,14 +428,14 @@ void UiManager::drawTelemetryStrip(const UiState& s) {
         }
 
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(cells[i].label, cx + cellW / 2, y + 11);
 
         if (count >= 5 || (count >= 4 && cells[i].isTraffic)) {
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
         } else {
-            _canvas.setFont(&fonts::Font2);
+            _canvas.setFont(UiFonts::label());
         }
         _canvas.setTextColor(cells[i].color);
         _canvas.drawString(cells[i].value, cx + cellW / 2, y + 29);
@@ -673,7 +674,7 @@ void UiManager::drawBlackboxScreen(const UiState& s) {
         _canvas.fillRoundRect(tx, ty, tw, th, 6, tFill);
         _canvas.drawRoundRect(tx, ty, tw, th, 6, tBorder);
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString("FC TEMP", tx + tw / 2, ty + 11);
         _canvas.setFont(fontMed());
@@ -796,7 +797,7 @@ void UiManager::drawGpsWarmupScreen(const UiState& s) {
 
     // Satellite big live readout
     _canvas.setTextDatum(middle_left);
-    _canvas.setFont(&fonts::Font4);
+    _canvas.setFont(UiFonts::big());
     _canvas.setTextColor(gpsLocked ? COL_GREEN : (s.gpsNumSat > 0 ? COL_CYAN : COL_TEXT));
     char satNum[16];
     snprintf(satNum, sizeof(satNum), "%u", static_cast<unsigned>(s.fcConnected ? s.gpsNumSat : 0));
@@ -878,7 +879,7 @@ void UiManager::drawGpsWarmupScreen(const UiState& s) {
         _canvas.fillRoundRect(rx, 44, rw, 44, 6, tFill);
         _canvas.drawRoundRect(rx, 44, rw, 44, 6, tBorder);
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString("FC TEMP", rx + rw / 2, 55);
         _canvas.setFont(fontMed());
@@ -895,7 +896,7 @@ void UiManager::drawGpsWarmupScreen(const UiState& s) {
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(tr.gpsTimeTop, rx + rw / 2, 106);
-        _canvas.setFont(&fonts::Font2);
+        _canvas.setFont(UiFonts::label());
         _canvas.setTextColor(s.gpsWarmupActive ? COL_CYAN : COL_MUTED);
         _canvas.drawString(timeStr, rx + rw / 2, 126);
     }
@@ -1003,7 +1004,7 @@ void UiManager::drawWeatherScreen(const UiState& s) {
         char tempStr[14];
         snprintf(tempStr, sizeof(tempStr), "%.1fC", w.tempC);
         _canvas.setTextDatum(middle_left);
-        _canvas.setFont(&fonts::Font4);
+        _canvas.setFont(UiFonts::big());
         _canvas.setTextColor(COL_TEXT);
         _canvas.drawString(tempStr, 68, 68);
 
@@ -1073,7 +1074,7 @@ void UiManager::drawWeatherScreen(const UiState& s) {
         if (ageMin == 0) snprintf(ageBuf, sizeof(ageBuf), "%s", tr.wxJustNow);
         else snprintf(ageBuf, sizeof(ageBuf), tr.wxAgoMinFmt, static_cast<unsigned>(ageMin));
         _canvas.setTextDatum(bottom_right);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(ageBuf, 306, 128);
     } else if (w.hasError) {
@@ -1097,20 +1098,20 @@ void UiManager::drawWeatherScreen(const UiState& s) {
             }
             const auto& h = w.hourly[i];
             _canvas.setTextDatum(middle_center);
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
             _canvas.setTextColor(COL_MUTED);
             _canvas.drawString(h.label, cx, 149);
 
             char tBuf[12];
             snprintf(tBuf, sizeof(tBuf), "%.0fC", h.tempC);
-            _canvas.setFont(&fonts::Font2);
+            _canvas.setFont(UiFonts::label());
             _canvas.setTextColor(COL_TEXT);
             _canvas.drawString(tBuf, cx - 22, 168);
 
             char mBuf[16];
             snprintf(mBuf, sizeof(mBuf), "%u%% %.0fk",
                      static_cast<unsigned>(h.rainProbPct), h.windKmh);
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
             _canvas.setTextColor(h.rainProbPct >= 45 ? COL_CYAN : COL_ICE);
             _canvas.drawString(mBuf, cx + 18, 168);
 
@@ -1193,6 +1194,9 @@ void formatPortLabel(uint8_t id, char* out, size_t n) {
     if (id == 20) snprintf(out, n, "USB");
     else if (id < 10) snprintf(out, n, "U%u", static_cast<unsigned>(id + 1));
     else if (id >= 30 && id <= 35) snprintf(out, n, "SS%u", static_cast<unsigned>(id - 29));
+    else if (id == 40) snprintf(out, n, "LPU1");
+    else if (id >= 50 && id <= 65) snprintf(out, n, "U%u", static_cast<unsigned>(id - 50)); // newer Betaflight numbering
+    else if (id >= 70 && id <= 79) snprintf(out, n, "PIO%u", static_cast<unsigned>(id - 70));
     else snprintf(out, n, "P%u", static_cast<unsigned>(id));
 }
 
@@ -1323,7 +1327,7 @@ void UiManager::drawDiagPreflightScreen(const UiState& s) {
             _canvas.fillRoundRect(px, py, pw, 20, 5, pf);
             _canvas.drawRoundRect(px, py, pw, 20, 5, pc);
             _canvas.setTextDatum(middle_center);
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
             _canvas.setTextColor(pc);
             _canvas.drawString(f.name, px + pw / 2, py + 10);
             px += pw + 5;
@@ -1342,7 +1346,7 @@ void UiManager::drawDiagPreflightScreen(const UiState& s) {
         _canvas.fillRoundRect(x, y, 149, 44, 7, COL_CARD);
         _canvas.drawRoundRect(x, y, 149, 44, 7, COL_BORDER);
         _canvas.setTextDatum(top_left);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(lbl, x + 8, y + 6);
         _canvas.setFont(fontSmall());
@@ -1410,7 +1414,7 @@ void UiManager::drawDiagRcScreen(const UiState& s) {
             _canvas.fillRoundRect(mx, 40, pw, 20, 5, COL_BTN_OFF);
             _canvas.drawRoundRect(mx, 40, pw, 20, 5, col);
             _canvas.setTextDatum(middle_center);
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
             _canvas.setTextColor(col);
             _canvas.drawString(lbl, mx + pw / 2, 50);
             mx += pw + 4;
@@ -1419,7 +1423,7 @@ void UiManager::drawDiagRcScreen(const UiState& s) {
     }
     if (mShown == 0) {
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString("Modi: Schalter an Funke testen", 160, 50);
     }
@@ -1439,7 +1443,7 @@ void UiManager::drawDiagRcScreen(const UiState& s) {
 
         uint16_t val = (s.diagRcValid && s.diagRcCh && i < s.diagRcCount) ? s.diagRcCh[i] : 0;
         _canvas.setTextDatum(top_left);
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(CH_LBL[i], x0 + 6, y0 + 5);
 
@@ -1555,7 +1559,7 @@ void UiManager::drawDiagImuScreen(const UiState& s) {
     _canvas.fillRoundRect(166, 46, 138, 22, 5, gFill);
     _canvas.drawRoundRect(166, 46, 138, 22, 5, gCol);
     _canvas.setTextDatum(middle_center);
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     _canvas.setTextColor(gCol);
     _canvas.drawString(gTxt, 235, 57);
 
@@ -1572,7 +1576,7 @@ void UiManager::drawDiagImuScreen(const UiState& s) {
     _canvas.drawString(b1, 166, 80);
     _canvas.drawString(b2, 166, 104);
     _canvas.drawString(b3, 166, 128);
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     _canvas.setTextColor(COL_ICE);
     _canvas.drawString(b4, 166, 160);
     _canvas.setTextColor(gCol);
@@ -1672,14 +1676,15 @@ void UiManager::drawDiagUartScreen(const UiState& s) {
     _canvas.drawRoundRect(8, 36, 304, 34, 7, COL_CYAN);
 
     char sum[64];
-    const float pidKhz = (s.diagAdvValid && s.diagPidDenom > 0) ? (8.0f / static_cast<float>(s.diagPidDenom)) : 0.0f;
-    snprintf(sum, sizeof(sum), "ESC:%s  PID:%.0fk  RX:%s  I2C:%u",
+    // Measured loop time: gyro rate differs per chip (8 / 6.4 / 3.2 kHz)
+    const float pidKhz = (s.diagStatusValid && s.diagCycleUs > 0) ? (1000.0f / static_cast<float>(s.diagCycleUs)) : 0.0f;
+    snprintf(sum, sizeof(sum), "ESC:%s  PID:%.1fk  RX:%s  I2C:%u",
              s.diagAdvValid ? motorProtoName(s.diagMotorProto) : "--",
              pidKhz,
              s.diagRxCfgValid ? rxProtoName(s.diagRxProto) : "--",
              static_cast<unsigned>(s.diagI2cErr));
     _canvas.setTextDatum(middle_center);
-    _canvas.setFont(&fonts::Font0);
+    _canvas.setFont(UiFonts::tiny());
     _canvas.setTextColor(COL_ICE);
     _canvas.drawString(sum, 160, 53);
 
@@ -1705,11 +1710,11 @@ void UiManager::drawDiagUartScreen(const UiState& s) {
         formatPortFuncsShort(p.funcMask, funcs, sizeof(funcs));
 
         _canvas.setTextDatum(middle_left);
-        _canvas.setFont(&fonts::Font2);
+        _canvas.setFont(UiFonts::label());
         _canvas.setTextColor(p.funcMask != 0 ? COL_CYAN : COL_MUTED);
         _canvas.drawString(pname, 16, y + 8);
 
-        _canvas.setFont(&fonts::Font0);
+        _canvas.setFont(UiFonts::tiny());
         _canvas.setTextColor(p.funcMask != 0 ? COL_TEXT : COL_MUTED);
         _canvas.drawString(funcs, 74, y + 8);
         row++;
@@ -2003,7 +2008,7 @@ void UiManager::drawWifiScanScreen(const UiState& s) {
             char sigTxt[20];
             snprintf(sigTxt, sizeof(sigTxt), "%s %ld", e.encrypted ? "*" : "O", static_cast<long>(e.rssi));
             _canvas.setTextDatum(middle_right);
-            _canvas.setFont(&fonts::Font0);
+            _canvas.setFont(UiFonts::tiny());
             _canvas.setTextColor(sigCol);
             _canvas.drawString(sigTxt, 304, y + 18);
         }
@@ -2049,7 +2054,7 @@ void UiManager::drawWifiKeyboardScreen(const UiState& s) {
     char disp[32];
     snprintf(disp, sizeof(disp), "%s_", vis);
     _canvas.setTextDatum(middle_left);
-    _canvas.setFont(&fonts::Font2);
+    _canvas.setFont(UiFonts::label());
     _canvas.setTextColor(COL_TEXT);
     _canvas.drawString(disp, 12, 50);
 
@@ -2086,7 +2091,7 @@ void UiManager::drawWifiKeyboardScreen(const UiState& s) {
         _canvas.fillRoundRect(x, y, w, h, 5, fill);
         _canvas.drawRoundRect(x, y, w, h, 5, bd);
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(&fonts::Font2);
+        _canvas.setFont(UiFonts::label());
         _canvas.setTextColor(tc);
         _canvas.drawString(txt, x + w / 2, y + h / 2);
     };
@@ -2133,6 +2138,26 @@ void UiManager::drawWifiKeyboardScreen(const UiState& s) {
     _canvas.setFont(fontSmall());
     _canvas.setTextColor(COL_GREEN);
     _canvas.drawString(tr.wifiConnectBtn, 276, 213);
+}
+
+void UiManager::drawEraseUnsavedScreen(const UiState& s) {
+    const auto& tr = getUiStrings(s.sysCfg.language);
+    drawHeader(s, tr.hdrConfirm, false);
+
+    _canvas.fillRoundRect(12, 40, 296, 76, 10, COL_RED_DK);
+    _canvas.drawRoundRect(12, 40, 296, 76, 10, COL_RED);
+
+    _canvas.setTextDatum(middle_center);
+    _canvas.setFont(fontMed());
+    _canvas.setTextColor(COL_TEXT);
+    _canvas.drawString(tr.confirmEraseTitle, 160, 62);
+    _canvas.setFont(fontSmall());
+    _canvas.setTextColor(COL_AMBER);
+    _canvas.drawString(tr.eraseUnsavedLine, 160, 94);
+
+    drawButton(12, 122, 296, 52, tr.eraseSaveTop, tr.eraseSaveMain, COL_GREEN_DK, COL_GREEN, COL_GREEN);
+    drawButton(12, 182, 142, 52, tr.confirmBackTop, tr.confirmCancel, COL_BTN_OFF, COL_BORDER, COL_TEXT);
+    drawButton(166, 182, 142, 52, tr.confirmWarnTop, tr.confirmEraseYes, COL_RED_DK, COL_RED, COL_RED);
 }
 
 void UiManager::drawConfirmScreen(const UiState& s, const char* title, const char* line1,
@@ -2238,11 +2263,15 @@ void UiManager::render(const UiState& state) {
             );
             break;
         case UiScreen::CONFIRM_ERASE:
+            if (state.eraseUnsaved && state.eraseCanSave) {
+                drawEraseUnsavedScreen(state);
+                break;
+            }
             drawConfirmScreen(
                 state,
                 tr.confirmEraseTitle,
                 tr.confirmEraseLine1,
-                tr.confirmEraseLine2,
+                state.eraseUnsaved ? tr.eraseUnsavedLine : tr.confirmEraseLine2,
                 tr.confirmEraseYes
             );
             break;
@@ -2593,6 +2622,12 @@ UiAction UiManager::handleTouch(const UiState& state) {
             break;
 
         case UiScreen::CONFIRM_ERASE:
+            if (state.eraseUnsaved && state.eraseCanSave) {
+                if (hitRect(tx, ty,  12, 122, 296, 52)) return UiAction::CONFIRM_SAVE_ERASE_FLASH;
+                if (hitRect(tx, ty,  12, 182, 142, 52)) return UiAction::GO_BACK;
+                if (hitRect(tx, ty, 166, 182, 142, 52)) return UiAction::CONFIRM_ERASE_FLASH;
+                break;
+            }
             if (hitRect(tx, ty,  12, 162, 142, 66)) return UiAction::GO_BACK;
             if (hitRect(tx, ty, 166, 162, 142, 66)) return UiAction::CONFIRM_ERASE_FLASH;
             break;

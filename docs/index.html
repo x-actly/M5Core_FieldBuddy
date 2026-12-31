@@ -607,6 +607,38 @@
       align-items: center;
     }
 
+    .flash-step {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--bd);
+      border-radius: 13px;
+      background: rgba(30, 41, 59, 0.25);
+    }
+    .flash-step-h {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    summary .flash-step-h { margin: 0; font-size: 0.95rem; }
+    .flash-step-no {
+      flex: 0 0 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cy-dk);
+      border: 1px solid var(--cy);
+      color: var(--ice);
+      font-size: 0.84rem;
+    }
+    .erase-list { margin: 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.6; }
+    .erase-list li + li { margin-top: 6px; }
+    .btn-flash:disabled { filter: grayscale(1) brightness(0.6); cursor: not-allowed; transform: none; box-shadow: none; }
+
     .lang-flash-note {
       margin-top: 10px;
       font-size: 0.84rem;
@@ -886,7 +918,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.25.0</span>
+            <span class="ver-chip" id="fwVersion">v2.25.1</span>
           </div>
         </div>
       </a>
@@ -967,40 +999,22 @@
 
     <!-- ================= 3. FIRMWARE FLASHEN ================= -->
     <section class="section" id="flash">
-      <div class="flash-grid">
-        <div>
-          <span class="eyebrow" id="tFlashTag">In 1 Minute startklar</span>
-          <h2 id="tFlashTitle" style="margin:0 0 8px;font-size:1.35rem;font-weight:800;">FieldBuddy direkt im Browser installieren</h2>
-          <p class="story-p" id="tFlashDesc" style="margin-bottom:0;"></p>
-          <div class="lang-flash-note" id="tLangNote"></div>
-          <div class="hw-note" id="tHwNote"></div>
-        </div>
+      <span class="eyebrow" id="tFlashTag">In 1 Minute startklar</span>
+      <h2 id="tFlashTitle" style="margin:0 0 8px;font-size:1.35rem;font-weight:800;">FieldBuddy direkt im Browser installieren</h2>
+      <div class="hw-note" id="tHwNote" style="margin-top:0"></div>
 
-        <div class="flash-box">
-          <div class="flash-buddy-frame">
-            <div class="flash-buddy-screen">
-              <canvas id="flashEyes" width="320" height="240"></canvas>
-            </div>
-            <div class="flash-buddy-bar">
-              <span class="mood-pill" id="flashMoodPill"><span class="mood-dot"></span><span id="flashMoodTxt">Bereit zum Flashen</span></span>
-            </div>
-          </div>
-
-          <esp-web-install-button id="installBtn" manifest="./manifest_de.json">
-            <button slot="activate" class="btn-flash" id="tFlashBtn">CoreS3 verbinden &amp; flashen</button>
-            <span slot="unsupported" id="tUnsupported"></span>
-            <span slot="not-allowed" id="tNotAllowed"></span>
-          </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.25.0.bin" download="fieldbuddy-cores3-ota-v2.25.0.bin">
-            &darr; Datei für kabelloses Update (Web-OTA)
-          </a>
-        </div>
+      <!-- Step 1: prepare -->
+      <div class="flash-step">
+        <h3 class="flash-step-h"><span class="flash-step-no">1</span><span id="tStep1Title"></span></h3>
+        <p class="story-p" id="tFlashDesc" style="margin-bottom:0;"></p>
+        <div class="lang-flash-note" id="tLangNote"></div>
+        <div class="tip-box" id="tTipBox"></div>
       </div>
 
-      <!-- Optional Pre-Flash Wi-Fi & Custom Hotspot Configuration (100% local in browser) -->
+      <!-- Step 2: optional Wi-Fi & custom hotspot configuration (100% local in browser) -->
       <details class="precfg" id="precfgBox">
         <summary>
-          <span id="tPrecfgSummary">Optional: WLAN &amp; eigenen Hotspot direkt beim Flashen mitgeben</span>
+          <span class="flash-step-h"><span class="flash-step-no">2</span><span id="tPrecfgSummary">Optional: WLAN &amp; eigenen Hotspot direkt beim Flashen mitgeben</span></span>
           <span class="precfg-tag" id="tPrecfgBadge">Optional</span>
         </summary>
         <div class="precfg-body">
@@ -1046,7 +1060,40 @@
         </div>
       </details>
 
-      <div class="tip-box" id="tTipBox"></div>
+      <!-- Step 3: flash -->
+      <div class="flash-step">
+        <div class="flash-grid">
+          <div>
+            <h3 class="flash-step-h"><span class="flash-step-no">3</span><span id="tStep3Title"></span></h3>
+            <p class="story-p" id="tStep3Desc"></p>
+            <ul class="erase-list">
+              <li id="tEraseUpdate"></li>
+              <li id="tEraseNew"></li>
+            </ul>
+          </div>
+
+        <div class="flash-box">
+          <div class="flash-buddy-frame">
+            <div class="flash-buddy-screen">
+              <canvas id="flashEyes" width="320" height="240"></canvas>
+            </div>
+            <div class="flash-buddy-bar">
+              <span class="mood-pill" id="flashMoodPill"><span class="mood-dot"></span><span id="flashMoodTxt">Bereit zum Flashen</span></span>
+            </div>
+          </div>
+
+          <div class="precfg-warn" id="flashBlockHint" role="alert"></div>
+          <esp-web-install-button id="installBtn" manifest="./manifest_de.json">
+            <button slot="activate" class="btn-flash" id="tFlashBtn">CoreS3 verbinden &amp; flashen</button>
+            <span slot="unsupported" id="tUnsupported"></span>
+            <span slot="not-allowed" id="tNotAllowed"></span>
+          </esp-web-install-button>
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.25.1.bin" download="fieldbuddy-cores3-ota-v2.25.1.bin">
+            &darr; Datei für kabelloses Update (Web-OTA)
+          </a>
+        </div>
+        </div>
+      </div>
     </section>
 
     <footer id="tFooter">
@@ -1088,7 +1135,13 @@
         precfgApP: "Leer lassen für Standard (FieldBuddy / fieldbuddy). WPA2 benötigt mind. 8 Zeichen.",
         lblApSsid: "Hotspot-Name (SSID)",
         lblApPass: "Hotspot-Passwort (mind. 8 Zeichen)",
-        apWarn: "Hotspot-Passwort braucht mind. 8 Zeichen (sonst bleibt Standard aktiv).",
+        apWarn: "Hotspot-Passwort zu kurz: mindestens 8 Zeichen eingeben oder das Feld leeren.",
+        step1Title: "CoreS3 vorbereiten",
+        step3Title: "Verbinden & flashen",
+        step3Desc: "Klicke auf den Button und wähle den CoreS3 in der Liste aus. Danach fragt das Flash-Werkzeug (auf Englisch), ob das Gerät gelöscht werden soll:",
+        eraseUpdate: "<strong>Update:</strong> Haken bei „Erase device“ <strong>weglassen</strong>. WLAN, Wetter-Standort und alle Einstellungen bleiben erhalten.",
+        eraseNew: "<strong>Erste Installation oder Neustart bei null:</strong> Haken bei „Erase device“ <strong>setzen</strong>. Alles auf dem Gerät wird gelöscht.",
+        manifestFail: "Firmware-Infos konnten nicht geladen werden. Bitte die Seite neu laden.",
         precfgPrivacy: "🔒 Alles bleibt lokal in deinem Browser – keine Daten werden an einen Server übertragen.",
         cfgAddedSta: "WLAN",
         cfgAddedAp: "Hotspot",
@@ -1220,7 +1273,13 @@
         precfgApP: "Leave blank for defaults (FieldBuddy / fieldbuddy). WPA2 passwords need at least 8 characters.",
         lblApSsid: "Hotspot Name (SSID)",
         lblApPass: "Hotspot Password (min. 8 chars)",
-        apWarn: "Hotspot password must be at least 8 characters (otherwise default stays active).",
+        apWarn: "Hotspot password too short: enter at least 8 characters or clear the field.",
+        step1Title: "Prepare your CoreS3",
+        step3Title: "Connect & flash",
+        step3Desc: "Click the button and select your CoreS3 from the list. The flash tool then asks whether to erase the device:",
+        eraseUpdate: "<strong>Updating:</strong> leave “Erase device” <strong>unticked</strong>. Wi-Fi, weather location and all settings are kept.",
+        eraseNew: "<strong>First install or fresh start:</strong> <strong>tick</strong> “Erase device”. Everything on the device is erased.",
+        manifestFail: "Could not load firmware info. Please reload the page.",
         precfgPrivacy: "🔒 Stays 100% local in your browser — nothing is ever sent to any server.",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "Hotspot",
@@ -1352,7 +1411,13 @@
         precfgApP: "Dejar vacío para el valor por defecto (FieldBuddy / fieldbuddy). WPA2 requiere mín. 8 caracteres.",
         lblApSsid: "Nombre del Hotspot (SSID)",
         lblApPass: "Clave del Hotspot (mín. 8 caract.)",
-        apWarn: "La clave del Hotspot necesita mín. 8 caracteres (si no, queda la predeterminada).",
+        apWarn: "Clave del Hotspot demasiado corta: escribe al menos 8 caracteres o vacía el campo.",
+        step1Title: "Prepara tu CoreS3",
+        step3Title: "Conectar y flashear",
+        step3Desc: "Pulsa el botón y elige tu CoreS3 en la lista. Después, la herramienta pregunta (en inglés) si quieres borrar el dispositivo:",
+        eraseUpdate: "<strong>Actualización:</strong> deja “Erase device” <strong>sin marcar</strong>. Se conservan el Wi-Fi, la ubicación del tiempo y todos los ajustes.",
+        eraseNew: "<strong>Primera instalación o empezar de cero:</strong> <strong>marca</strong> “Erase device”. Se borra todo el dispositivo.",
+        manifestFail: "No se pudo cargar la información del firmware. Recarga la página.",
         precfgPrivacy: "🔒 Todo se procesa localmente en tu navegador — nada se envía a servidores.",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "Hotspot",
@@ -1484,7 +1549,13 @@
         precfgApP: "留空则使用默认 (FieldBuddy / fieldbuddy)。WPA2 密码至少需要 8 位字符。",
         lblApSsid: "热点名称 (SSID)",
         lblApPass: "热点密码 (至少 8 位)",
-        apWarn: "热点密码至少需要 8 位字符（否则将保留默认密码）。",
+        apWarn: "热点密码太短：请输入至少 8 位字符，或清空该栏。",
+        step1Title: "准备 CoreS3",
+        step3Title: "连接并刷机",
+        step3Desc: "点击按钮并在列表中选择 CoreS3。随后刷机工具会用英文询问是否清除设备：",
+        eraseUpdate: "<strong>更新固件：</strong><strong>不要勾选</strong>“Erase device”，Wi-Fi、天气位置和所有设置都会保留。",
+        eraseNew: "<strong>首次安装或恢复初始状态：</strong><strong>勾选</strong>“Erase device”，设备上的所有数据将被清除。",
+        manifestFail: "无法加载固件信息，请刷新页面。",
         precfgPrivacy: "🔒 全程在本地浏览器中生成固件配置，不会上传任何密码到服务器。",
         cfgAddedSta: "Wi-Fi",
         cfgAddedAp: "热点",
@@ -1588,9 +1659,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.25.0";
-    let loadedMergedPath = "./firmware/fieldbuddy-cores3-merged-v2.25.0.bin";
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.25.0.bin";
+    let loadedFwVersion = "2.25.1";
+    let loadedManifest = null; // Static manifest of the current language-independent firmware parts
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.25.1.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -1647,6 +1718,19 @@
       document.getElementById("cfgApWarn").classList.toggle("show", apPassTooShort);
       const validApPass = apPass.length >= 8 ? apPass : "";
 
+      // Never flash with a password the user believes is set but which would silently be ignored
+      const wantsSeed = staSsid.length > 0 || apSsid.length > 0 || apPass.length > 0;
+      const canFlash = !apPassTooShort && (!wantsSeed || !!loadedManifest);
+      document.getElementById("tFlashBtn").disabled = !canFlash;
+      const blockHint = document.getElementById("flashBlockHint");
+      blockHint.textContent = canFlash ? "" : (apPassTooShort ? t.apWarn : t.manifestFail);
+      blockHint.classList.toggle("show", !canFlash);
+      if (!canFlash) {
+        document.getElementById("precfgBox").open = true;
+        document.getElementById("cfgSummaryStatus").textContent = "";
+        return;
+      }
+
       const hasSta = staSsid.length > 0;
       const hasAp  = apSsid.length > 0 || validApPass.length >= 8;
 
@@ -1666,7 +1750,8 @@
       if (activeManifestBlobUrl) { URL.revokeObjectURL(activeManifestBlobUrl); activeManifestBlobUrl = null; }
 
       if (!hasSta && !hasAp) {
-        const staticUrl = "./manifest_" + currentLang + ".json";
+        // Unique query: a cached manifest would point to firmware files of an older release
+        const staticUrl = "./manifest_" + currentLang + ".json?t=" + Date.now();
         installBtn.setAttribute("manifest", staticUrl);
         installBtn.manifest = staticUrl;
         return;
@@ -1705,17 +1790,20 @@
       sector[15] = (crc >>> 24) & 0xFF;
 
       activeSeedBlobUrl = URL.createObjectURL(new Blob([sector], { type: "application/octet-stream" }));
-      const mergedAbsUrl = new URL(loadedMergedPath, window.location.href).href;
+      // Same firmware parts as the static manifest, only the config seed is replaced
+      const fwParts = loadedManifest.builds[0].parts
+        .filter(p => p.offset !== FLASH_SEED_OFFSET)
+        .map(p => ({ path: new URL(p.path, window.location.href).href, offset: p.offset }));
 
       const manifestObj = {
         name: "FieldBuddy – FPV Field Station",
         version: loadedFwVersion,
-        new_install_prompt_erase: false,
+        new_install_prompt_erase: true, // ask first; false would erase the whole chip
         builds: [
           {
             chipFamily: "ESP32-S3",
             parts: [
-              { path: mergedAbsUrl, offset: 0 },
+              ...fwParts,
               { path: activeSeedBlobUrl, offset: FLASH_SEED_OFFSET }
             ]
           }
@@ -2833,6 +2921,11 @@
       document.getElementById("tUnsupported").textContent = t.unsupported;
       document.getElementById("tNotAllowed").textContent = t.notAllowed;
       document.getElementById("tTipBox").innerHTML = t.tipBox;
+      document.getElementById("tStep1Title").textContent = t.step1Title;
+      document.getElementById("tStep3Title").textContent = t.step3Title;
+      document.getElementById("tStep3Desc").textContent = t.step3Desc;
+      document.getElementById("tEraseUpdate").innerHTML = t.eraseUpdate;
+      document.getElementById("tEraseNew").innerHTML = t.eraseNew;
       document.getElementById("tFooter").textContent = t.footer;
 
       buildDynamicFlashManifest();
@@ -2874,8 +2967,7 @@
           if (m.version) {
             loadedFwVersion = m.version;
             document.getElementById("fwVersion").textContent = "v" + m.version;
-            const part0 = m.builds && m.builds[0] && m.builds[0].parts && m.builds[0].parts[0] && m.builds[0].parts[0].path;
-            loadedMergedPath = part0 ? ("./" + part0.replace(/^\.?\//, "")) : `./firmware/fieldbuddy-cores3-merged-v${m.version}.bin`;
+            if (m.builds && m.builds[0] && Array.isArray(m.builds[0].parts)) loadedManifest = m;
             loadedOtaPath = m.ota ? ("./" + m.ota.replace(/^\.?\//, "")) : `./firmware/fieldbuddy-cores3-ota-v${m.version}.bin`;
             updateOtaDownloadLink();
             buildDynamicFlashManifest();

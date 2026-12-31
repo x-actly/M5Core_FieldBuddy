@@ -1,15 +1,15 @@
 <div align="center">
 
-# FieldBuddy
+<a href="https://x-actly.github.io/M5Core_FieldBuddy/"><img src="docs/img/hero.gif" alt="FieldBuddy: leave the laptop at home, your CoreS3 handles the field work" width="100%"></a>
 
-**Leave the laptop at home — your M5Stack CoreS3 handles the field work.**
+**A pocket-sized FPV field companion for the M5Stack CoreS3 / CoreS3 SE, compatible with Betaflight / MSP.**
 
-A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compatible with Betaflight / MSP).
-
-[![Live Web-Flasher & Interactive Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.25.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Web-Flasher & Live Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.25.1-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
+
+[Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
 
 </div>
 
@@ -17,17 +17,193 @@ A pocket-sized FPV field companion for the **M5Stack CoreS3 / CoreS3 SE** (compa
 
 ## Why FieldBuddy?
 
-Many FPV drones don't have built-in Bluetooth. Out at the field, that usually means hauling a laptop or wrestling with dangling phone OTG adapters just to tweak a setting in Betaflight.
+Many FPV drones have no built-in Bluetooth. Changing one setting in Betaflight at the field then means carrying a laptop or fiddling with phone OTG adapters.
 
-**FieldBuddy** turns an **M5Stack CoreS3** into a small, handy field companion: plug your quad in with a short USB-C cable and connect wirelessly from your phone over Bluetooth. Everyday tasks work straight from the CoreS3 touchscreen — put your receiver into **ELRS bind mode**, **warm up your GPS** before plugging in a flight pack, check **live FPV flight weather** before heading out, or pull **Blackbox logs** onto a MicroSD card right after landing.
+With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable and connect from your phone over Bluetooth. Many everyday jobs don't even need the phone: bind your receiver, warm up the GPS, check the weather or save your Blackbox logs right on the touchscreen.
 
-Whenever you want to grab those logs for a **Betaflight Autotune** or your own **PID & rate tuning**, turn on the built-in **Web Interface** — FieldBuddy can either host its own Wi-Fi hotspot in the field or join your existing home/workshop Wi-Fi so you can download `.BBL` files wirelessly to your phone, tablet, or PC.
+<table>
+  <tr>
+    <td width="33%"><img src="docs/img/photo-quad.jpg" alt="FieldBuddy connected to a small FPV quad by USB-C" width="100%"></td>
+    <td width="33%"><img src="docs/img/photo-menu.jpg" alt="FieldBuddy on its stand showing the main menu" width="100%"></td>
+    <td width="33%"><img src="docs/img/photo-desk.jpg" alt="FieldBuddy on its stand showing animated eyes" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Connected to a quad</strong></td>
+    <td align="center"><strong>Main menu</strong></td>
+    <td align="center"><strong>Idle on the workbench</strong></td>
+  </tr>
+</table>
 
-> **Try it before you flash:** The [FieldBuddy Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/) includes an **interactive CoreS3 display tour** where you can click through the menus right in your browser.
+> **Try it before you flash:** the [interactive display tour](https://x-actly.github.io/M5Core_FieldBuddy/#tutorial) lets you click through the menus in your browser.
 
 ---
 
-## What It Does at the Field
+## The Menus
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-menu.png" alt="FieldBuddy main menu with six tiles" width="100%"><br>
+      <strong>Main Menu</strong><br>
+      FieldBuddy boots straight into it. Every tool is one tap away, and the tiles already show live values such as satellites and flight weather.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-bridge.png" alt="Bridge screen with flight controller and Bluetooth status" width="100%"><br>
+      <strong>Bridge</strong><br>
+      Plug in your quad by USB-C and connect from your phone by Bluetooth. ELRS Bind, Quad Diagnose and 5V OTG power sit right at the bottom.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-gps.png" alt="GPS warm-up screen with satellites and HDOP" width="100%"><br>
+      <strong>GPS Warm-Up</strong><br>
+      Lock satellites before you plug in a flight pack. Keeps running in the background while you use other menus.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-weather.png" alt="Flight weather screen with rating, wind and forecast" width="100%"><br>
+      <strong>Flight Weather</strong><br>
+      Wind, gusts, rain and a clear verdict: <code>FLY OK</code>, <code>WINDY</code> or <code>WARNING</code>. Free Open-Meteo data, no account needed.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-blackbox.png" alt="Blackbox download to MicroSD with progress bar" width="100%"><br>
+      <strong>Blackbox to MicroSD</strong><br>
+      Save your logs right after landing, without a laptop. Earlier flights are never overwritten, and you get a warning before erasing unsaved logs.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/screen-wifi.png" alt="Wi-Fi screen with off, hotspot and network modes" width="100%"><br>
+      <strong>Wi-Fi</strong><br>
+      Open a hotspot at the field or join your Wi-Fi at home. Switch at any time without a reboot.
+    </td>
+  </tr>
+</table>
+
+**Also on board:** `System` holds Display & Idle, Audio, Telemetry and SD-Card settings. The built-in speaker plays signals for GPS fix, ELRS bind, finished downloads and low battery.
+
+---
+
+## Quad Diagnostics
+
+Find out why your quad won't arm, or whether it survived the last crash. The diagnostics never spin a motor, so your props can stay on.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag.png" alt="Quad Diagnose menu" width="100%"><br>
+      <strong>Six tools in one place</strong><br>
+      Open it from Bridge with <code>DIAGNOSE</code>.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag-preflight.png" alt="Pre-flight check showing blocked arming" width="100%"><br>
+      <strong>Pre-Flight Check</strong><br>
+      Shows why your quad won’t arm, plus LiPo, VTX and flash status.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag-rc.png" alt="Live RC channel bars" width="100%"><br>
+      <strong>RC &amp; Modes</strong><br>
+      Live stick positions and active Betaflight modes.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag-gyro.png" alt="Artificial horizon and gyro noise" width="100%"><br>
+      <strong>Crash Check</strong><br>
+      Horizon, alignment and gyro noise after a hard landing.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag-profiles.png" alt="PID and rate profile switcher" width="100%"><br>
+      <strong>Profiles</strong><br>
+      Switch PID and rate profiles without a reboot.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/img/screen-diag-uart.png" alt="UART overview" width="100%"><br>
+      <strong>UART &amp; Setup</strong><br>
+      See which UART does what, plus ESC protocol and loop rate.
+    </td>
+  </tr>
+</table>
+
+The sixth tool, **Acc Calibration**, works with one tap from the same menu.
+
+---
+
+## A Buddy with Personality
+
+When idle, FieldBuddy turns into a pair of animated eyes. One look tells you how it's doing, and what the weather is like.
+
+<img src="docs/img/eyes-moods.gif" alt="Animated eyes: ready, charging, quad connected, sunny, rain, snow, snooze and low battery" width="100%">
+
+Choose from **7 eye designs** and **6 colors** under `System → Display & Idle`. The eyes even follow the progress of a firmware update.
+
+<img src="docs/img/eyes-designs.gif" alt="The seven eye designs and the firmware update animation" width="100%">
+
+---
+
+## Web UI
+
+Turn on Wi-Fi and open **`http://fieldbuddy.local`**. Download `.BBL` files for **Betaflight Autotune** or your own PID tuning, change settings on a bigger screen, or update the firmware wirelessly.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/web-dashboard.png" alt="Web UI dashboard on desktop" width="100%"><br>
+      <strong>Dashboard</strong><br>
+      Live telemetry and quick actions.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/web-diagnostics.png" alt="Web UI quad diagnostics on desktop" width="100%"><br>
+      <strong>Quad Diagnostics</strong><br>
+      All six tools on one page.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/web-gps.png" alt="Web UI satellite list on desktop" width="100%"><br>
+      <strong>GPS Satellites</strong><br>
+      Signal strength for every satellite.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/web-settings.png" alt="Web UI system settings on desktop" width="100%"><br>
+      <strong>Display &amp; System</strong><br>
+      Settings and a live resource monitor.
+    </td>
+  </tr>
+</table>
+
+It works just as well on your phone:
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <img src="docs/img/phone-dashboard.png" alt="Web UI dashboard on a phone" width="100%"><br>
+      <strong>Dashboard</strong>
+    </td>
+    <td width="25%" valign="top">
+      <img src="docs/img/phone-weather.png" alt="Web UI flight weather on a phone" width="100%"><br>
+      <strong>Flight Weather</strong>
+    </td>
+    <td width="25%" valign="top">
+      <img src="docs/img/phone-blackbox.png" alt="Web UI Blackbox page on a phone" width="100%"><br>
+      <strong>Blackbox</strong>
+    </td>
+    <td width="25%" valign="top">
+      <img src="docs/img/phone-gps.png" alt="Web UI GPS page on a phone" width="100%"><br>
+      <strong>GPS</strong>
+    </td>
+  </tr>
+</table>
+
+<sub>The Web UI is currently in German. The touchscreen supports English, German, Spanish and Chinese. Except for the photos, all pictures on this page are rendered from the display tour and the Web UI with sample data.</sub>
+
+---
+
+## All Features in Detail
+
+<details>
+<summary><strong>Show the full feature list</strong></summary>
+
+<br>
 
 | Screen / Feature | How you use it in practice |
 | :--- | :--- |
@@ -42,6 +218,8 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 | **Desktop & Mobile Web UI** | Switch Wi-Fi live without rebooting: **OFF** (max battery), **Hotspot** (`FieldBuddy` / `fieldbuddy`, customizable → `http://192.168.4.1`), or **Join Wi-Fi** (scan & enter password right on the CoreS3 touchscreen → `http://fieldbuddy.local`). Mirrors every touchscreen control plus **Flight Weather**, **Live CoreS3 Resource Monitor** (CPU/loop load, RAM/Heap, PSRAM, Flash, ESP32-S3 die temp, VBAT/VBUS/OTG, Wi-Fi RSSI & uptime), **Eyes & Behavior** settings (7 eye designs, 6 colors, speed, icon/mood toggles, 180° display rotation, 5V OTG auto-off), clickable **fullscreen Emotions**, SD file downloads, and wireless **Web-OTA** firmware updates with synced animated flashing eyes. |
 | **MicroSD & Live Diagnostics** | Automatic SPI clock fallback, on-device **FAT32 formatting** (with confirmation prompt), BLE-deferred SD flushing (zero SPI stalls during active Betaflight sessions), and rich diagnostics (**BLE HCI disconnect reasons**, last-8 MSP trace, USB transfer errors, VBUS/VBAT/heap/loop-stall metrics) saved to `/logs/bridge.log` and viewable live in the Web UI even without an SD card. Includes an automatic **Pause Wi-Fi during BLE session** toggle (default ON) to eliminate 2.4 GHz radio contention while tuning. |
 | **Idle Mode, Weather Eyes & 3-Min Snooze** | Configurable right on the CoreS3 under **System → Display & Idle**. On the bench, FieldBuddy switches to expressive animated eyes (default **30 s**, configurable `10s / 30s / 60s / OFF`) with **7 switchable eye designs** (**Smooth**, **LED-Matrix**, **Analog-FPV CRT**, **Neon-Outline**, **FPV-HUD Camera Optics**, **Expressive Pupils (WALL-E)**, **Dot-Matrix**), **6 base colors**, and optional **live weather effects** (sunglasses on sunny days, falling raindrops, thunderstorm lightning, drifting snowflakes, and wind streaks across all 7 styles). Eyes reflect battery & charging state (happy green while charging via USB or wireless base, thoughtful in the Web UI when an FC is connected, yellow/orange-red warnings on low battery, and pulsing `%` + auto-dim at ≤ 5%), play a **battery-aware boot wink**, **sleepy snooze wake-up**, **animated firmware-flashing eyes** (eyes track progress with falling data sparks and celebrate with green sparkles before rebooting — synced across CoreS3, Web UI, and Web-Flasher), and clean **~1 s power-button** or Web UI shutdown, and support **8 interactive fullscreen emotions** (`6s / 15s / 30s / ∞`) from the Web UI. When **Wi-Fi is active**, animated color-coded Wi-Fi arcs appear above the eyes (**purple** = Hotspot, **green** = joined Wi-Fi, **amber** = connecting) while staying awake so the Web UI remains fast. Active **GPS Warm-Up** keeps the display awake. |
+
+</details>
 
 ---
 
@@ -59,6 +237,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 1. Open **[https://x-actly.github.io/M5Core_FieldBuddy/](https://x-actly.github.io/M5Core_FieldBuddy/)** in **Google Chrome** or **Microsoft Edge**.
 2. Pick your preferred device language (**English, Deutsch, Español, 中文**) in the top bar — and optionally pre-configure your **Wi-Fi network** or a **custom Hotspot name & password** right in your browser (100% local, nothing sent to any server).
 3. Connect the CoreS3 via USB-C and click **Connect & Flash CoreS3**.
+4. When asked **“Erase device”**: leave it **unticked** for updates (keeps Wi-Fi, weather location & all settings), tick it for a first install or a fresh start.
 
 > **Tip when re-flashing via USB:** Because the USB-C port runs in Host mode listening for your flight controller during normal use, hold the **side Reset button for ~2–3 seconds** until the **green LED** lights up (Download Mode) before clicking flash.
 
@@ -66,7 +245,7 @@ Whenever you want to grab those logs for a **Betaflight Autotune** or your own *
 Once FieldBuddy is installed, you don't even need a USB cable for future updates:
 1. On the CoreS3, open **Menu → Wi-Fi** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
-3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.25.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.25.1.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
 
 ---
 
@@ -77,13 +256,19 @@ pio run
 ```
 
 This compiles the firmware and automatically generates all versioned Web-Flasher & Web-OTA artifacts inside `docs/firmware/`:
-* `docs/firmware/fieldbuddy-cores3-merged-v<version>.bin` — full ESP32-S3 flash image (`0x0`)
+* `docs/firmware/fieldbuddy-cores3-merged-v<version>.bin` — full ESP32-S3 flash image (`0x0`, for manual flashing with esptool; **resets all settings**)
+* `docs/firmware/fieldbuddy-cores3-{boot,otadata}-v<version>.bin` — small parts used by the Web-Flasher so USB updates keep your settings
 * `docs/firmware/fieldbuddy-cores3-ota-v<version>.bin` — standalone app binary for wireless Web-OTA
 * `docs/manifest_{en,de,es,zh}.json` — per-language ESP Web Tools manifests
 
 To test the Web-Flasher locally on Windows:
 ```powershell
 .\start_webflasher.ps1
+```
+
+To render the pictures in this README again after UI changes (needs Node 22+, Google Chrome and ffmpeg):
+```bash
+node scripts/gen_readme_images.mjs
 ```
 
 ---

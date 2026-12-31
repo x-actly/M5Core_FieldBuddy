@@ -1,4 +1,5 @@
 #include "robot_eyes.h"
+#include "ui_fonts.h"
 
 #include <Arduino.h>
 #include <math.h>
@@ -546,7 +547,7 @@ void RobotEyes::drawSleepingEyes(M5Canvas& canvas, uint32_t nowMs, BatteryTier t
         }
 
         canvas.setTextDatum(middle_center);
-        canvas.setFont((i == 0) ? &fonts::Font2 : &fonts::Font4);
+        canvas.setFont((i == 0) ? UiFonts::label() : UiFonts::big());
         canvas.setTextColor(col);
         if (zy > 14 && zx < 306) {
             canvas.drawString(zChars[i], zx, zy);
@@ -583,7 +584,7 @@ void RobotEyes::drawIdleBatteryOverlay(M5Canvas& canvas, int32_t batteryPct, boo
     }
 
     canvas.setTextDatum(top_right);
-    canvas.setFont(&fonts::Font2);
+    canvas.setFont(UiFonts::label());
     canvas.setTextColor(txtCol);
     canvas.drawString(batBuf, 314, 6);
 }
@@ -869,7 +870,7 @@ void drawCriticalPct(M5Canvas& canvas, int32_t batteryPct, uint32_t nowMs) {
     snprintf(batBuf, sizeof(batBuf), "%ld%%", static_cast<long>(pct));
     const uint32_t txtCol = (((nowMs / 350) % 2) == 0) ? 0xFF453Au : 0x7A1814u;
     canvas.setTextDatum(top_right);
-    canvas.setFont(&fonts::Font2);
+    canvas.setFont(UiFonts::label());
     canvas.setTextColor(txtCol);
     canvas.drawString(batBuf, 314, 6);
 }
@@ -972,7 +973,7 @@ void RobotEyes::playBootWink(M5Canvas& canvas, int32_t batteryPct, bool isChargi
         if (el >= 220UL) {
             const uint32_t sigCol = (el < 420UL) ? pal->glowOut : pal->glowMid;
             canvas.setTextDatum(bottom_center);
-            canvas.setFont(&fonts::Font2);
+            canvas.setFont(UiFonts::label());
             canvas.setTextColor(sigCol);
             canvas.drawString("FieldBuddy", SCREEN_CX, 232);
         }
@@ -1102,7 +1103,7 @@ void RobotEyes::drawEmoteFrame(M5Canvas& canvas, uint32_t nowMs, Emote emote, bo
             const int zx = rightCx + 30 + static_cast<int>(zPhase * 28.0f);
             const int zy = baseCy - 20 - static_cast<int>(zPhase * 52.0f);
             canvas.setTextDatum(middle_center);
-            canvas.setFont(&fonts::Font4);
+            canvas.setFont(UiFonts::big());
             canvas.setTextColor((zPhase < 0.72f) ? PAL_CYAN.glowMid : PAL_CYAN.glowOut);
             if (zy > 14 && zx < 306) {
                 canvas.drawString("z", zx, zy);
@@ -1272,7 +1273,7 @@ void RobotEyes::playShutdown(M5Canvas& canvas, int32_t batteryPct, bool isChargi
                 const int zx = rightCx + 34 + static_cast<int>(f * 18.0f);
                 const int zy = SCREEN_CY - 12 - static_cast<int>(f * 34.0f);
                 canvas.setTextDatum(middle_center);
-                canvas.setFont(&fonts::Font4);
+                canvas.setFont(UiFonts::big());
                 canvas.setTextColor((f < 0.65f) ? pal->glowMid : pal->glowOut);
                 canvas.drawString("z", zx, zy);
                 const uint8_t br = static_cast<uint8_t>(roundf(static_cast<float>(startBrightness) * (1.0f - f)));
@@ -1513,7 +1514,7 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         applyPostStylePass(canvas, nowMs, BatteryTier::SCARED_RED);
 
         canvas.setTextDatum(middle_center);
-        canvas.setFont(&fonts::Font2);
+        canvas.setFont(UiFonts::label());
         canvas.setTextColor(0xEF4444u);
         canvas.drawString(subText && subText[0] ? subText : "OTA Fehler", 160, 212);
         canvas.pushSprite(0, 0);
@@ -1545,7 +1546,7 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         canvas.fillRoundRect(24, 192, 272, 12, 6, 0x0A331Bu);
         canvas.fillRoundRect(24, 192, 272, 12, 6, 0x22C55Eu);
         canvas.setTextDatum(middle_center);
-        canvas.setFont(&fonts::Font2);
+        canvas.setFont(UiFonts::label());
         canvas.setTextColor(0x4ADE80u);
         canvas.drawString(subText && subText[0] ? subText : "UPDATE OK! NEUSTART...", 160, 222);
         canvas.pushSprite(0, 0);
@@ -1613,7 +1614,7 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         snprintf(lbl, sizeof(lbl), "FLASHING  %.0f KB", static_cast<float>(bytesWritten) / 1024.0f);
     }
     canvas.setTextDatum(middle_center);
-    canvas.setFont(&fonts::Font2);
+    canvas.setFont(UiFonts::label());
     canvas.setTextColor(0x8CE8FFu);
     canvas.drawString(lbl, 160, 222);
 

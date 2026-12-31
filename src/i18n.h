@@ -237,6 +237,12 @@ struct UiStrings {
     const char* cfgSoundTouch;
     const char* cfgSoundTest;
     const char* cfgSoundTestBadge;
+
+    // Blackbox erase protection & calibration feedback
+    const char* eraseUnsavedLine;
+    const char* eraseSaveTop;
+    const char* eraseSaveMain;
+    const char* diagCalFail;
 };
 
 const UiStrings& getUiStrings(AppConfig::Language lang);

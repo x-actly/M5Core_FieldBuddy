@@ -111,7 +111,11 @@ const UiStrings STR_DE = {
     "AUDIO", "Audio", "Lautstärke",
     "AUS", "LEISE", "MITTEL", "LAUT",
     "Signaltöne (Feld)", "Buddy-Stimme", "Touch-Klicks",
-    "Test-Ton abspielen", "TEST"
+    "Test-Ton abspielen", "TEST",
+
+    "Log ist NICHT auf SD gesichert!",
+    "EMPFOHLEN", "SICHERN & LEEREN",
+    "Keine Bestätigung vom FC"
 };
 
 const UiStrings STR_EN = {
@@ -223,7 +227,11 @@ const UiStrings STR_EN = {
     "AUDIO", "Audio", "Volume",
     "OFF", "LOW", "MED", "HIGH",
     "Field Signals", "Buddy Voice", "Touch Clicks",
-    "Play Test Tone", "TEST"
+    "Play Test Tone", "TEST",
+
+    "Log is NOT saved to SD!",
+    "RECOMMENDED", "SAVE & ERASE",
+    "No confirmation from FC"
 };
 
 const UiStrings STR_ES = {
@@ -335,7 +343,11 @@ const UiStrings STR_ES = {
     "AUDIO", "Audio", "Volumen",
     "NO", "BAJO", "MEDIO", "ALTO",
     "Señales campo", "Voz Buddy", "Clics táctil",
-    "Probar sonido", "TEST"
+    "Probar sonido", "TEST",
+
+    "¡Log NO guardado en la SD!",
+    "RECOMENDADO", "GUARDAR Y BORRAR",
+    "Sin confirmación del FC"
 };
 
 const UiStrings STR_ZH = {
@@ -447,7 +459,11 @@ const UiStrings STR_ZH = {
     "音频", "音频", "音量",
     "静音", "低", "中", "高",
     "外场提示音", "Buddy 语音", "触屏点击音",
-    "播放测试音", "测试"
+    "播放测试音", "测试",
+
+    "日志尚未保存到SD卡!",
+    "推荐", "保存并清空",
+    "飞控未确认"
 };
 
 } // namespace

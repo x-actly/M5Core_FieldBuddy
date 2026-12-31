@@ -5,6 +5,7 @@
 #include <FS.h>
 #include <SD.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <freertos/stream_buffer.h>
 #include <stdint.h>
 
@@ -33,6 +34,9 @@ public:
     // Next sequential filename e.g. /blackbox/BF_0001.BBL
     bool makeNextBlackboxPath(char* outPath, size_t outSize);
 
+    // True if the file is readable on the currently inserted card with at least minBytes
+    bool hasFile(const char* path, uint32_t minBytes);
+
     // Thread-safe debug logging (can be called from any task; flushed to SD on main loop)
     // Also retains the most recent ~6 KB in RAM for live Web-UI viewing even without an SD card.
     void setDebugLogEnabled(bool enabled) { _debugEnabled = enabled; }
@@ -49,6 +53,7 @@ private:
     void ensureSpiReady();
 
     StreamBufferHandle_t _logQueue = nullptr;
+    SemaphoreHandle_t _logWriteMutex = nullptr; // Stream buffers only support a single writer
     bool _spiInited = false;
     bool _mounted = false;
     bool _debugEnabled = true;

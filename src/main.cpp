@@ -68,6 +68,9 @@ bool bootCompleted = false;
 bool gpsFixAnnounced = false;
 bool gpsTargetAnnounced = false;
 BlackboxState prevBblState = BlackboxState::IDLE;
+bool eraseUnsaved = false;    // Snapshot for the open erase dialog
+bool eraseCanSave = false;
+bool accCalFromTouch = false; // Show the calibration result banner on the display
 bool uiDirty = false;
 
 uint32_t lastUiRefreshMs = 0;
@@ -1141,6 +1144,8 @@ UiState buildUiState(uint32_t nowMs) {
   s.bblProgressPct = blackboxDl.getProgressPct();
   s.bblSpeedKbps = blackboxDl.getSpeedKbps();
   s.bblStatusMsg = blackboxDl.getStatusMsg();
+  s.eraseUnsaved = eraseUnsaved;
+  s.eraseCanSave = eraseCanSave;
 
   s.sdMounted = sdMgr.isMounted();
   s.sdCardType = sdMgr.getCardTypeName();
@@ -1345,20 +1350,24 @@ void setup() {
     savePreferences();
     uiDirty = true;
   };
-  webCb.startBlackboxDownload = []() {
+  webCb.startBlackboxDownload = [](bool eraseAfter) {
     if (usbHost.isConnected() && !bleBridge.isClientConnected() &&
         sdMgr.isMounted() && mspTelem.isFlashSupported() &&
         mspTelem.getFlashUsedBytes() > 0) {
       currentScreen = UiScreen::BLACKBOX;
       uiDirty = true;
       return blackboxDl.startDownload(usbHost, sdMgr,
-                                      mspTelem.getFlashUsedBytes());
+                                      mspTelem.getFlashUsedBytes(), eraseAfter);
     }
     return false;
   };
   webCb.cancelBlackbox = []() {
     blackboxDl.cancel(&sdMgr);
     uiDirty = true;
+  };
+  webCb.isBlackboxUnsaved = []() {
+    const uint32_t used = mspTelem.getFlashUsedBytes();
+    return used > 0 && !blackboxDl.isBackedUp(sdMgr, used);
   };
   webCb.startBlackboxErase = []() {
     if (usbHost.isConnected() && !bleBridge.isClientConnected() &&
@@ -1584,6 +1593,7 @@ void loop() {
     sdMgr.logf("USB", "FC disconnected");
     usbHost.resetCounters();
     mspTelem.reset();
+    blackboxDl.forgetBackup();
   }
   if (prevBleConnected && !bleConnected) {
     sdMgr.logf("DIAG",
@@ -1678,6 +1688,23 @@ void loop() {
 
   updateElrsBindMonitor(nowMs, fcConnected, bleConnected, bblBusy);
 
+  // Report Acc calibration only once the FC has answered (or timed out)
+  const auto accCalResult = mspTelem.pollAccCalResult(nowMs);
+  if (accCalResult != MspTelemetry::AccCalState::NONE) {
+    const bool accOk = (accCalResult == MspTelemetry::AccCalState::ACKED);
+    soundMgr.play(accOk ? SoundEvent::ACC_CAL_OK : SoundEvent::BBL_ERROR);
+    sdMgr.logf("DIAG", "Acc-Kalibrierung: %s",
+               accOk ? "vom FC bestaetigt" : "keine Bestaetigung vom FC");
+    if (accCalFromTouch && currentScreen == UiScreen::DIAG_ACC_CAL) {
+      const auto &tr = getUiStrings(sysCfg.language);
+      ui.showBanner(tr.diagT4, accOk ? tr.diagCalSent : tr.diagCalFail,
+                    accOk ? 0x38BDF8u : 0xEF4444u);
+      delay(1500);
+      uiDirty = true;
+    }
+    accCalFromTouch = false;
+  }
+
   // Audio alerts for GPS 3D-Fix, GPS target satellite count & Blackbox completion
   if (fcConnected && (gpsWarmupActive || currentScreen == UiScreen::GPS_WARMUP) &&
       mspTelem.hasValidGps(nowMs)) {
@@ -1696,11 +1723,25 @@ void loop() {
   const BlackboxState curBblState = blackboxDl.getState();
   if (curBblState != prevBblState) {
     if (curBblState == BlackboxState::DONE) {
-      soundMgr.play(SoundEvent::BBL_DONE);
+      bool eraseStarted = false;
+      if (blackboxDl.takeEraseAfterDownload()) {
+        // "Save & erase": only erase once the complete file is verified on SD
+        if (fcConnected && !bleConnected &&
+            blackboxDl.isBackedUp(sdMgr, blackboxDl.getTotalBytes())) {
+          eraseStarted = blackboxDl.startErase(usbHost, sdMgr);
+        }
+        if (!eraseStarted) {
+          sdMgr.logf("BBL", "Gesichert, aber FC Dataflash nicht geleert");
+        }
+        uiDirty = true;
+      }
+      if (!eraseStarted) {
+        soundMgr.play(SoundEvent::BBL_DONE);
+      }
     } else if (curBblState == BlackboxState::ERROR) {
       soundMgr.play(SoundEvent::BBL_ERROR);
     }
-    prevBblState = curBblState;
+    prevBblState = blackboxDl.getState();
   }
 
   if (!blackboxDl.isBusy() && sleepState == PowerSleepState::AWAKE) {
@@ -1910,11 +1951,9 @@ void loop() {
 
         case UiAction::DIAG_CAL_ACC:
           if (fcConnected && !bleConnected) {
+            accCalFromTouch = true;
             mspTelem.sendAccCalibration(usbHost);
-            soundMgr.play(SoundEvent::ACC_CAL_OK);
             sdMgr.logf("DIAG", "Acc-Kalibrierung vom Touchscreen gestartet");
-            ui.showBanner(tr.diagT4, tr.diagCalSent, 0x38BDF8u);
-            delay(1500);
           }
           break;
 
@@ -2275,7 +2314,19 @@ void loop() {
 
         case UiAction::ASK_ERASE_FLASH:
           if (fcConnected && !bleConnected && mspTelem.isFlashSupported()) {
+            const uint32_t used = mspTelem.getFlashUsedBytes();
+            eraseUnsaved = used > 0 && !blackboxDl.isBackedUp(sdMgr, used);
+            eraseCanSave = sdMgr.isMounted();
             currentScreen = UiScreen::CONFIRM_ERASE;
+          }
+          break;
+
+        case UiAction::CONFIRM_SAVE_ERASE_FLASH:
+          currentScreen = UiScreen::BLACKBOX;
+          if (fcConnected && !bleConnected && sdMgr.isMounted() &&
+              mspTelem.isFlashSupported() && mspTelem.getFlashUsedBytes() > 0) {
+            blackboxDl.startDownload(usbHost, sdMgr,
+                                     mspTelem.getFlashUsedBytes(), true);
           }
           break;
 

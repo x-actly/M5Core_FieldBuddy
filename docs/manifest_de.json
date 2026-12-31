@@ -1,15 +1,23 @@
 {
   "name": "FieldBuddy – FPV Field Station (Deutsch)",
-  "version": "2.25.0",
-  "ota": "firmware/fieldbuddy-cores3-ota-v2.25.0.bin",
-  "new_install_prompt_erase": false,
+  "version": "2.25.1",
+  "ota": "firmware/fieldbuddy-cores3-ota-v2.25.1.bin",
+  "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "firmware/fieldbuddy-cores3-merged-v2.25.0.bin",
+          "path": "firmware/fieldbuddy-cores3-boot-v2.25.1.bin",
           "offset": 0
+        },
+        {
+          "path": "firmware/fieldbuddy-cores3-otadata-v2.25.1.bin",
+          "offset": 57344
+        },
+        {
+          "path": "firmware/fieldbuddy-cores3-ota-v2.25.1.bin",
+          "offset": 65536
         },
         {
           "path": "firmware/lang_de.bin",

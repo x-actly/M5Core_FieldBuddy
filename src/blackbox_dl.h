@@ -21,10 +21,16 @@ class BlackboxDownloader {
 public:
     BlackboxDownloader() = default;
 
-    bool startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes);
+    bool startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, bool eraseAfter = false);
     bool startErase(UsbCdcHost& usb, SdManager& sd);
     void cancel(SdManager* sd = nullptr);
     void clearResult();
+
+    // Backup tracking: was exactly this FC flash content saved completely (and is the file still on SD)?
+    bool isBackedUp(SdManager& sd, uint32_t flashUsedBytes) const;
+    void forgetBackup() { _backedUpBytes = 0; } // e.g. FC unplugged: next one may be a different quad
+    // One-shot: finished download was started with eraseAfter
+    bool takeEraseAfterDownload();
 
     // Must be called from the main loop() task ONLY (writes directly to shared-SPI SD)
     void poll(UsbCdcHost& usb, SdManager& sd, MspTelemetry& telem);
@@ -77,6 +83,9 @@ private:
     char _filePath[40] = "";
     char _statusMsg[64] = "Bereit";
 
+    uint32_t _backedUpBytes = 0;
+    bool _eraseAfter = false;
+
     uint32_t _offset = 0;
     uint32_t _totalBytes = 0;
     uint32_t _lastFlushOffset = 0;
@@ -85,6 +94,7 @@ private:
     uint32_t _lastTempReqMs = 0;
     bool _awaitingTemp = false;
     uint8_t _retries = 0;
+    bool _lastReplyEmpty = false; // FC answered the current chunk with 0 bytes
     float _speedKbps = 0.0f;
 
     RxState _rxState = RxState::IDLE;

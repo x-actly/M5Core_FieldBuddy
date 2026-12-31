@@ -292,6 +292,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/weather/refresh", HTTP_POST, [this]() { handleWeatherRefresh(); });
     _web.on("/api/diag", HTTP_GET, [this]() { handleDiagApi(); });
     _web.on("/api/diag/cal_acc", HTTP_POST, [this]() { handleDiagCalAcc(); });
+    _web.on("/api/diag/cal_acc", HTTP_GET, [this]() { handleDiagCalAccState(); });
     _web.on("/api/diag/profile", HTTP_POST, [this]() { handleDiagSelectProfile(); });
     _web.on("/api/audio/test", HTTP_POST, [this]() { handleAudioTest(); });
     _web.on(
@@ -670,7 +671,7 @@ void WifiBridge::handleEyesEmote() {
 }
 
 void WifiBridge::handleBlackboxDownload() {
-    bool ok = _cb.startBlackboxDownload ? _cb.startBlackboxDownload() : false;
+    bool ok = _cb.startBlackboxDownload ? _cb.startBlackboxDownload(_web.arg("erase") == "1") : false;
     _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Nicht bereit");
 }
 
@@ -680,6 +681,11 @@ void WifiBridge::handleBlackboxCancel() {
 }
 
 void WifiBridge::handleBlackboxErase() {
+    if (_web.arg("force") != "1" && _bbl && !_bbl->isBusy() &&
+        _cb.isBlackboxUnsaved && _cb.isBlackboxUnsaved()) {
+        _web.send(412, "text/plain; charset=utf-8", "Blackbox-Log ist noch nicht vollständig auf SD gesichert");
+        return;
+    }
     bool ok = _cb.startBlackboxErase ? _cb.startBlackboxErase() : false;
     _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Nicht bereit");
 }
@@ -1135,7 +1141,8 @@ void WifiBridge::handleDiagApi() {
     _diagViewUntilMs = nowMs + 4500UL;
 
     const bool fcConn  = _usb && _usb->isConnected();
-    const bool bleBusy = (_ble && _ble->isClientConnected()) || (_bbl && _bbl->isBusy());
+    const bool bleBusy = _ble && _ble->isClientConnected();
+    const bool bblBusy = _bbl && _bbl->isBusy();
 
     String out;
     out.reserve(1536);
@@ -1148,10 +1155,10 @@ void WifiBridge::handleDiagApi() {
     const bool imuValid = fcConn && _telemetry && _telemetry->hasValidImu(nowMs);
     const bool attValid = fcConn && _telemetry && _telemetry->hasValidAttitude(nowMs);
 
-    char hdr[640];
+    char hdr[768];
     snprintf(
         hdr, sizeof(hdr),
-        "{\"fc\":%s,\"bleBusy\":%s,\"fcTarget\":\"%s\",\"fcVer\":\"%s\",\"fcMcu\":\"%s\","
+        "{\"fc\":%s,\"bleBusy\":%s,\"bblBusy\":%s,\"fcTarget\":\"%s\",\"fcVer\":\"%s\",\"fcMcu\":\"%s\","
         "\"statusValid\":%s,\"armFlags\":%lu,\"sensors\":%u,\"cycleUs\":%u,\"i2cErr\":%u,"
         "\"cpu\":%u,\"tempValid\":%s,\"tempC\":%d,\"pidProf\":%u,\"rateProf\":%u,"
         "\"vbatValid\":%s,\"vbat\":%.2f,\"cells\":%u,\"amps\":%.2f,\"mah\":%u,\"rssi\":%u,"
@@ -1162,6 +1169,7 @@ void WifiBridge::handleDiagApi() {
         "\"rxCfgValid\":%s,\"rxProto\":%u,\"rcValid\":%s,\"serialValid\":%s,",
         fcConn ? "true" : "false",
         bleBusy ? "true" : "false",
+        bblBusy ? "true" : "false",
         escapeJson((_telemetry && _telemetry->hasFcTarget()) ? _telemetry->getFcTarget() : (_usb ? _usb->getDeviceName() : "")).c_str(),
         escapeJson((_telemetry && _telemetry->hasFcVersion()) ? _telemetry->getFcVersion() : "").c_str(),
         escapeJson((_telemetry && _telemetry->hasFcMcu()) ? _telemetry->getFcMcu() : "").c_str(),
@@ -1269,13 +1277,19 @@ void WifiBridge::handleDiagCalAcc() {
     if (_telemetry) {
         _telemetry->sendAccCalibration(*_usb);
     }
-    if (_cb.playAudioSignal) {
-        _cb.playAudioSignal(1); // ACC_CAL_OK
-    }
     if (_sd) {
         _sd->logf("DIAG", "Accelerometer-Kalibrierung (MSP_ACC_CALIBRATION) gestartet");
     }
-    _web.send(200, "text/plain; charset=utf-8", "Acc-Kalibrierung gestartet – Quad 2 Sek. ruhig halten!");
+    // Result (FC reply or timeout) is polled via GET /api/diag/cal_acc
+    _web.send(202, "text/plain; charset=utf-8", "Acc-Kalibrierung gesendet – Quad ruhig halten!");
+}
+
+void WifiBridge::handleDiagCalAccState() {
+    // 0 = none, 1 = waiting for FC, 2 = confirmed by FC, 3 = failed / no reply
+    char json[24];
+    snprintf(json, sizeof(json), "{\"state\":%u}",
+             _telemetry ? static_cast<unsigned>(_telemetry->getAccCalState()) : 0u);
+    _web.send(200, "application/json", json);
 }
 
 void WifiBridge::handleDiagSelectProfile() {
@@ -1326,6 +1340,15 @@ void WifiBridge::handleOtaUpload() {
     HTTPUpload& upload = _web.upload();
 
     if (upload.status == UPLOAD_FILE_START) {
+        _otaRejected = _bbl && _bbl->isBusy();
+        if (_otaRejected) {
+            _otaOk = false;
+            snprintf(_otaError, sizeof(_otaError), "Blackbox-Vorgang laeuft - bitte erst abwarten");
+            if (_sd) {
+                _sd->logf("OTA", "Upload abgelehnt: Blackbox-Vorgang laeuft");
+            }
+            return;
+        }
         _otaInProgress = true;
         _otaOk = false;
         _otaWritten = 0;
@@ -1353,6 +1376,8 @@ void WifiBridge::handleOtaUpload() {
         if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
             snprintf(_otaError, sizeof(_otaError), "Update.begin fehlgeschlagen: %s", Update.errorString());
         }
+    } else if (_otaRejected) {
+        return; // Drain the request body without touching the flash
     } else if (upload.status == UPLOAD_FILE_WRITE) {
         if (_otaError[0] == '\0') {
             if (_otaWritten == 0 && upload.currentSize > 0 && upload.buf[0] != 0xE9) {
@@ -1403,6 +1428,12 @@ void WifiBridge::handleOtaUpload() {
 }
 
 void WifiBridge::handleOtaComplete() {
+    if (_otaRejected) {
+        _otaRejected = false;
+        _web.sendHeader("Connection", "close");
+        _web.send(409, "text/plain", _otaError);
+        return;
+    }
     if (_otaOk) {
         if (_sd) {
             _sd->logf("OTA", "Update erfolgreich (%u B), Neustart...", static_cast<unsigned>(_otaWritten));

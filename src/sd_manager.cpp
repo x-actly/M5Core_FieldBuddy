@@ -40,7 +40,10 @@ const char* cardTypeToStr(sdcard_type_t ct) {
 
 bool SdManager::begin(bool debugLogEnabled) {
     _debugEnabled = debugLogEnabled;
-    if (!_logQueue) {
+    if (!_logWriteMutex) {
+        _logWriteMutex = xSemaphoreCreateMutex();
+    }
+    if (!_logQueue && _logWriteMutex) {
         _logQueue = xStreamBufferCreate(LOG_QUEUE_BYTES, 1);
     }
 
@@ -373,8 +376,15 @@ void SdManager::logf(const char* tag, const char* fmt, ...) {
     portEXIT_CRITICAL(&_ringMux);
 
     if (_debugEnabled && _logQueue) {
-        size_t sent = xStreamBufferSend(_logQueue, line, total, 0);
-        if (sent < total) {
+        bool queued = false;
+        if (xSemaphoreTake(_logWriteMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+            // Queue whole lines only, so a full buffer never leaves truncated lines in the log
+            if (xStreamBufferSpacesAvailable(_logQueue) >= total) {
+                queued = (xStreamBufferSend(_logQueue, line, total, 0) == total);
+            }
+            xSemaphoreGive(_logWriteMutex);
+        }
+        if (!queued) {
             _droppedLines++;
         }
     }
@@ -464,6 +474,20 @@ size_t SdManager::copyRecentLogs(char* outBuf, size_t outSize) const {
     return toCopy;
 }
 
+bool SdManager::hasFile(const char* path, uint32_t minBytes) {
+    if (!_mounted || !path || !path[0]) {
+        return false;
+    }
+    M5.Display.waitDisplay();
+    File f = SD.open(path, FILE_READ);
+    if (!f) {
+        return false;
+    }
+    const bool ok = !f.isDirectory() && f.size() >= minBytes;
+    f.close();
+    return ok;
+}
+
 void SdManager::clearDebugLog() {
     clearRamLogs();
     if (!_mounted) {
@@ -471,7 +495,9 @@ void SdManager::clearDebugLog() {
     }
     M5.Display.waitDisplay();
     if (_logQueue) {
+        xSemaphoreTake(_logWriteMutex, portMAX_DELAY);
         xStreamBufferReset(_logQueue);
+        xSemaphoreGive(_logWriteMutex);
     }
     SD.remove(AppConfig::SD_DEBUG_LOG);
     SD.remove("/logs/bridge.old");

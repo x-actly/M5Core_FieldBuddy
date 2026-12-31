@@ -121,6 +121,7 @@ enum class UiAction : uint8_t {
     BBL_CANCEL,
     ASK_ERASE_FLASH,
     CONFIRM_ERASE_FLASH,
+    CONFIRM_SAVE_ERASE_FLASH,
 };
 
 enum class ElrsBindState : uint8_t {
@@ -183,6 +184,8 @@ struct UiState {
     uint8_t bblProgressPct = 0;
     float bblSpeedKbps = 0.0f;
     const char* bblStatusMsg = "";
+    bool eraseUnsaved = false; // Confirm dialog: FC log has no complete backup on SD
+    bool eraseCanSave = false; // Confirm dialog: offer "save & erase"
 
     // SD Card state
     bool sdMounted = false;
@@ -342,6 +345,7 @@ private:
     void drawWifiConfigScreen(const UiState& s);
     void drawWifiScanScreen(const UiState& s);
     void drawWifiKeyboardScreen(const UiState& s);
+    void drawEraseUnsavedScreen(const UiState& s);
     void drawConfirmScreen(const UiState& s, const char* title, const char* line1,
                            const char* line2, const char* confirmLabel);
 

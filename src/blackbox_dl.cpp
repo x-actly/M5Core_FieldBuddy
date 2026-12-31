@@ -138,10 +138,23 @@ void BlackboxDownloader::requestNextChunk(UsbCdcHost& usb) {
     sendReadRequest(usb, _offset, nextLen);
 }
 
-bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes) {
+bool BlackboxDownloader::isBackedUp(SdManager& sd, uint32_t flashUsedBytes) const {
+    return _backedUpBytes > 0 && flashUsedBytes == _backedUpBytes &&
+           sd.hasFile(_filePath, _backedUpBytes);
+}
+
+bool BlackboxDownloader::takeEraseAfterDownload() {
+    const bool wanted = _eraseAfter && _state == BlackboxState::DONE;
+    _eraseAfter = false;
+    return wanted;
+}
+
+bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, bool eraseAfter) {
     if (isBusy()) {
         return false;
     }
+    _backedUpBytes = 0;
+    _eraseAfter = false;
     if (!usb.isConnected()) {
         finishError(&sd, "Kein FC verbunden");
         return false;
@@ -181,6 +194,7 @@ bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t 
     resetRxParser();
 
     _state = BlackboxState::DOWNLOADING;
+    _eraseAfter = eraseAfter;
     _offset = 0;
     _totalBytes = totalBytes;
     _lastFlushOffset = 0;
@@ -188,6 +202,7 @@ bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t 
     _lastTempReqMs = _startMs;
     _awaitingTemp = false;
     _retries = 0;
+    _lastReplyEmpty = false;
     _speedKbps = 0.0f;
 
     snprintf(_statusMsg, sizeof(_statusMsg), "Lade %s...", _filePath + 10); // skip "/blackbox/"
@@ -211,6 +226,8 @@ bool BlackboxDownloader::startErase(UsbCdcHost& usb, SdManager& sd) {
     resetRxParser();
 
     _state = BlackboxState::ERASING;
+    _backedUpBytes = 0;
+    _eraseAfter = false;
     _offset = 0;
     _totalBytes = 0;
     _startMs = millis();
@@ -238,6 +255,7 @@ void BlackboxDownloader::cancel(SdManager* sd) {
     _fileCreatedByUs = false;
 
     _state = BlackboxState::CANCELED;
+    _eraseAfter = false;
     snprintf(_statusMsg, sizeof(_statusMsg), "Abgebrochen");
     if (sd) {
         sd->refreshStats();
@@ -255,6 +273,7 @@ void BlackboxDownloader::finishError(SdManager* sd, const char* msg) {
     _fileCreatedByUs = false;
 
     _state = BlackboxState::ERROR;
+    _eraseAfter = false;
     snprintf(_statusMsg, sizeof(_statusMsg), "%s", msg ? msg : "Fehler");
     if (sd) {
         sd->refreshStats();
@@ -299,6 +318,7 @@ void BlackboxDownloader::handleReadReply(const uint8_t* payload, uint16_t len, U
         }
         _offset += dataLen;
         _retries = 0;
+        _lastReplyEmpty = false;
 
         uint32_t elapsedMs = millis() - _startMs;
         if (elapsedMs > 50) {
@@ -311,12 +331,19 @@ void BlackboxDownloader::handleReadReply(const uint8_t* payload, uint16_t len, U
         }
     }
 
-    // Complete if we reached totalBytes OR FC returned 0 bytes (EOF)
-    if (dataLen == 0 || _offset >= _totalBytes) {
+    // 0 bytes before the expected end is NOT a complete log (e.g. flash busy).
+    // Let the chunk timeout in poll() pace the retries and eventually report an error.
+    if (dataLen == 0 && _offset < _totalBytes) {
+        _lastReplyEmpty = true;
+        return;
+    }
+
+    if (_offset >= _totalBytes) {
         _file.flush();
         _file.close();
         _fileCreatedByUs = false;
         _state = BlackboxState::DONE;
+        _backedUpBytes = _totalBytes;
         const char* base = strrchr(_filePath, '/');
         snprintf(_statusMsg, sizeof(_statusMsg), "Gespeichert: %s", base ? (base + 1) : _filePath);
         sd.refreshStats();
@@ -543,6 +570,19 @@ void BlackboxDownloader::poll(UsbCdcHost& usb, SdManager& sd, MspTelemetry& tele
             }
         } else if (nowMs - _lastReqMs >= CHUNK_TIMEOUT_MS) {
             if (_retries >= MAX_CHUNK_RETRIES) {
+                if (_lastReplyEmpty && _offset > 0) {
+                    // Keep the partial file, but never report it as a finished download
+                    _file.flush();
+                    _file.close();
+                    _fileCreatedByUs = false;
+                    sd.logf("BBL", "Download unvollstaendig: %s (%lu von %lu B)", _filePath,
+                            static_cast<unsigned long>(_offset), static_cast<unsigned long>(_totalBytes));
+                    char msg[64];
+                    snprintf(msg, sizeof(msg), "Unvollstaendig (%u%%) - FC nicht loeschen!",
+                             static_cast<unsigned>(getProgressPct()));
+                    finishError(&sd, msg);
+                    return;
+                }
                 finishError(&sd, "MSP Timeout beim Lesen");
                 return;
             }

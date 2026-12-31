@@ -39,7 +39,8 @@ struct WifiWebCallbacks {
     std::function<AppConfig::SystemSettings()> getSysSettings;
     std::function<void(const AppConfig::SystemSettings&)> setSysSettings;
 
-    std::function<bool()> startBlackboxDownload;
+    std::function<bool(bool)> startBlackboxDownload; // arg: erase FC flash after verified save
+    std::function<bool()> isBlackboxUnsaved;
     std::function<void()> cancelBlackbox;
     std::function<bool()> startBlackboxErase;
 
@@ -143,6 +144,7 @@ private:
     void handleWeatherRefresh();
     void handleDiagApi();
     void handleDiagCalAcc();
+    void handleDiagCalAccState();
     void handleDiagSelectProfile();
     void handleAudioTest();
     void handleOtaComplete();
@@ -169,6 +171,7 @@ private:
 
     bool _otaInProgress = false;
     bool _otaOk = false;
+    bool _otaRejected = false; // Blackbox transfer was running: nothing touched
     size_t _otaWritten = 0;
     size_t _otaTotal = 0;
     uint32_t _lastOtaBannerMs = 0;

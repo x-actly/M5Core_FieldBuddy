@@ -252,7 +252,9 @@ void WeatherManager::poll(uint32_t nowMs, bool internetAvailable, bool busyWithR
         if (_lastAttemptMs == 0 || (nowMs - _lastAttemptMs >= RETRY_AFTER_ERR_MS)) {
             shouldFetch = true;
         }
-    } else if (nowMs - _data.updatedAtMs >= AUTO_REFRESH_MS) {
+    } else if (nowMs - _data.updatedAtMs >= AUTO_REFRESH_MS &&
+               nowMs - _lastAttemptMs >= RETRY_AFTER_ERR_MS) {
+        // Stale data: respect the retry gap too, or failed fetches would loop back-to-back
         shouldFetch = true;
     }
 

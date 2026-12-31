@@ -27,6 +27,7 @@ constexpr uint16_t MSP_STATUS_EX            = 150;
 constexpr uint16_t MSP_GPSSVINFO            = 164;
 constexpr uint16_t MSP_GPSSTATISTICS        = 166;
 constexpr uint16_t MSP_ACC_CALIBRATION      = 205;
+constexpr uint32_t ACC_CAL_ACK_TIMEOUT_MS   = 1500;
 constexpr uint16_t MSP_SELECT_SETTING       = 210;
 constexpr uint16_t MSP_EEPROM_WRITE         = 250;
 constexpr uint16_t MSP2_COMMON_SERIAL_CONFIG = 0x1009;
@@ -72,6 +73,9 @@ void MspTelemetry::reset() {
     _crc = 0;
     _v2Error = false;
     _rxBindResult = RxBindResult::NONE;
+    if (_accCalState == AccCalState::PENDING) {
+        _accCalState = AccCalState::FAILED; // FC unplugged before it replied
+    }
 
     snprintf(_fcVariant, sizeof(_fcVariant), "BF");
     _fcVersion[0] = '\0';
@@ -198,21 +202,30 @@ bool MspTelemetry::isTrackedCmd(uint16_t cmd) {
 
 const char* MspTelemetry::mcuIdToName(uint8_t id) {
     switch (id) {
-        case 1:  return "STM32F103";
-        case 2:  return "STM32F303";
-        case 3:  return "STM32F405";
-        case 4:  return "STM32F411";
-        case 5:  return "STM32F446";
-        case 6:  return "STM32F722";
-        case 7:  return "STM32F745";
-        case 8:  return "STM32F746";
-        case 9:  return "STM32F765";
-        case 10: return "STM32H750";
+        // Order of mcuTypeId_e in Betaflight (build_config.h, 4.5 to 2025.12)
+        case 1:  return "STM32F405";
+        case 2:  return "STM32F411";
+        case 3:  return "STM32F446";
+        case 4:  return "STM32F722";
+        case 5:  return "STM32F745";
+        case 6:  return "STM32F746";
+        case 7:  return "STM32F765";
+        case 8:  return "STM32H750";
+        case 9:  return "STM32H743";
+        case 10: return "STM32H743";
         case 11: return "STM32H743";
-        case 12: return "STM32H723";
-        case 13: return "STM32G474";
-        case 14: return "STM32H730";
-        case 15: return "AT32F435";
+        case 12: return "STM32H743";
+        case 13: return "STM32H7A3";
+        case 14: return "STM32H723";
+        case 15: return "STM32G474";
+        case 16: return "STM32H730";
+        case 17: return "AT32F435";
+        case 18: return "APM32F405";
+        case 19: return "APM32F407";
+        case 20: return "AT32F435";
+        case 21: return "RP2350A";
+        case 22: return "RP2350B";
+        case 23: return "STM32H735";
         default: return "";
     }
 }
@@ -321,7 +334,23 @@ bool MspTelemetry::hasValidAttitude(uint32_t nowMs) const {
 
 void MspTelemetry::sendAccCalibration(UsbCdcHost& usb) {
     if (!usb.isConnected()) return;
+    _accCalState = AccCalState::PENDING;
+    _accCalReported = false;
+    _accCalSentMs = millis();
     sendMspV1(usb, static_cast<uint8_t>(MSP_ACC_CALIBRATION));
+}
+
+MspTelemetry::AccCalState MspTelemetry::pollAccCalResult(uint32_t nowMs) {
+    // Signed compare: nowMs may have been sampled slightly before the request was sent
+    if (_accCalState == AccCalState::PENDING &&
+        static_cast<int32_t>(nowMs - _accCalSentMs) >= static_cast<int32_t>(ACC_CAL_ACK_TIMEOUT_MS)) {
+        _accCalState = AccCalState::FAILED;
+    }
+    if (_accCalReported || _accCalState == AccCalState::PENDING) {
+        return AccCalState::NONE;
+    }
+    _accCalReported = true;
+    return _accCalState;
 }
 
 bool MspTelemetry::sendSelectPidProfile(UsbCdcHost& usb, uint8_t profileIdx) {
@@ -671,6 +700,11 @@ void MspTelemetry::handleFrame(uint16_t cmd, const uint8_t* payload, uint16_t le
             break;
         case MSP_BOARD_INFO:
             parseBoardInfo(payload, len);
+            break;
+        case MSP_ACC_CALIBRATION:
+            if (_accCalState == AccCalState::PENDING) {
+                _accCalState = AccCalState::ACKED;
+            }
             break;
         case MSP2_BETAFLIGHT_BIND:
             _rxBindResult = RxBindResult::OK;
@@ -1140,13 +1174,20 @@ void MspTelemetry::parseSerialConfigV1(const uint8_t* payload, uint16_t len) {
 }
 
 void MspTelemetry::parseSerialConfigV2(const uint8_t* payload, uint16_t len) {
-    // MSP2_COMMON_SERIAL_CONFIG (0x1009): 9 bytes per port [id(u8), funcMask(u32), 4x baud(u8)]
-    uint8_t count = static_cast<uint8_t>(len / 9);
+    // MSP2_COMMON_SERIAL_CONFIG (0x1009): count(u8), then per port [id(u8), funcMask(u32), 4x baud(u8)]
+    if (len < 1 || payload[0] == 0) {
+        return;
+    }
+    uint8_t count = payload[0];
+    const uint16_t recSize = static_cast<uint16_t>((len - 1) / count); // tolerate future record extensions
+    if (recSize < 5) {
+        return;
+    }
     if (count > MAX_SERIAL_PORTS) {
         count = MAX_SERIAL_PORTS;
     }
     for (uint8_t i = 0; i < count; ++i) {
-        const uint8_t* rec = payload + (i * 9);
+        const uint8_t* rec = payload + 1 + (i * recSize);
         _serialPorts[i].id = rec[0];
         _serialPorts[i].funcMask = readU32Le(rec + 1);
     }
