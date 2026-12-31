@@ -311,6 +311,14 @@ node scripts/gen_readme_images.mjs
 
 ---
 
+## License
+
+FieldBuddy is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it. If you distribute a modified version, you must publish its source code under the same license.
+
+The libraries and fonts it uses keep their own licenses, listed in [licenses/](licenses/README.md).
+
+---
+
 <div align="center">
 <sub>FieldBuddy is an independent open-source project for the M5Stack CoreS3, compatible with Betaflight / MSP flight controllers.<br>Not affiliated with or endorsed by Betaflight.</sub>
 </div>
