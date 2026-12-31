@@ -200,6 +200,7 @@
     .video-play::after { content: ""; border-left: 23px solid #fff; border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 5px; }
     @media (max-width: 640px) { .video-play { transform: translate(-50%, -50%) scale(.55); } }
     .video-box:hover .video-play { background: #F43F4B; }
+    .support-cta { display: flex; flex-wrap: wrap; gap: 10px; }
     .video-note { text-align: center; color: #94A3B8; font-size: .85rem; margin: 10px 0 0; }
     .hero-cta {
       display: flex;
@@ -1124,6 +1125,20 @@
       </div>
     </section>
 
+    <!-- ================= HELP & SUPPORT ================= -->
+    <section class="section" id="support">
+      <div class="sec-head">
+        <div>
+          <h2 id="tSupTitle">Hilfe &amp; Support</h2>
+          <p id="tSupSub"></p>
+        </div>
+      </div>
+      <div class="support-cta">
+        <a class="btn-primary" id="tSupAsk" href="https://github.com/x-actly/M5Core_FieldBuddy/discussions/categories/q-a" target="_blank" rel="noopener"></a>
+        <a class="btn-ghost" id="tSupBug" href="https://github.com/x-actly/M5Core_FieldBuddy/issues/new?template=bug_report.yml" target="_blank" rel="noopener"></a>
+      </div>
+    </section>
+
     <footer id="tFooter">
       FieldBuddy für M5Stack CoreS3 &middot; Kompatibel mit Betaflight / MSP &middot; Powered by ESP Web Tools
     </footer>
@@ -1184,6 +1199,7 @@
         unsupported: "Für Web-Flashing bitte Google Chrome oder Microsoft Edge am PC nutzen.",
         notAllowed: "Web Serial funktioniert nur über HTTPS oder http://localhost.",
         tipBox: "<strong>Kurzer Hinweis beim erneuten Flashen per USB:</strong> Weil der USB-C-Anschluss im normalen Betrieb auf deine Drohne wartet, halte vor dem erneuten Flashen einfach den <strong>seitlichen Reset-Knopf ca. 2–3 Sekunden gedrückt</strong>, bis die <strong>grüne LED</strong> leuchtet. Noch bequemer geht es später kabellos im Webinterface über <code>http://fieldbuddy.local</code>.",
+        supTitle: "Hilfe & Support", supSub: "Fragen, Probleme oder Ideen? Melde dich auf GitHub, gern auf Deutsch oder Englisch. Du brauchst dafür ein kostenloses GitHub-Konto, und die Beiträge sind öffentlich.", supAsk: "Frage stellen", supBug: "Fehler melden",
         footer: "FieldBuddy für M5Stack CoreS3 · Kompatibel mit Betaflight / MSP · Powered by ESP Web Tools",
         fileAlert: "<strong>Hinweis:</strong> Du hast die Datei direkt per <code>file://</code> geöffnet. Für das Flashen im Browser starte einfach <code>start_webflasher.ps1</code> im Projektordner.",
         noSerial: "<strong>Browser nicht unterstützt:</strong> Bitte öffne diese Seite in <strong>Google Chrome</strong> oder <strong>Microsoft Edge</strong>.",
@@ -1324,6 +1340,7 @@
         unsupported: "Please use Google Chrome or Microsoft Edge on a desktop PC.",
         notAllowed: "Web Serial requires HTTPS or http://localhost.",
         tipBox: "<strong>Quick tip when re-flashing via USB:</strong> Because the USB-C port listens for your flight controller during normal use, hold the <strong>side Reset button for ~2–3 seconds</strong> until the <strong>green LED</strong> turns on before flashing again. Even easier: update wirelessly later via <code>http://fieldbuddy.local</code>.",
+        supTitle: "Help & Support", supSub: "Questions, problems or ideas? Get in touch on GitHub, in English or German. You need a free GitHub account, and posts are public.", supAsk: "Ask a question", supBug: "Report a bug",
         footer: "FieldBuddy for M5Stack CoreS3 · Compatible with Betaflight / MSP · Powered by ESP Web Tools",
         fileAlert: "<strong>Note:</strong> Opened via <code>file://</code>. Run <code>start_webflasher.ps1</code> in the project folder to start the local server.",
         noSerial: "<strong>Browser not supported:</strong> Please open this page in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.",
@@ -1464,6 +1481,7 @@
         unsupported: "Usa Google Chrome o Microsoft Edge en un ordenador.",
         notAllowed: "Web Serial necesita HTTPS o http://localhost.",
         tipBox: "<strong>Consejo al volver a flashear por USB:</strong> Como el puerto USB-C espera a tu dron en uso normal, mantén pulsado el <strong>botón lateral Reset 2–3 segundos</strong> hasta ver el <strong>LED verde</strong>. Después podrás actualizar sin cables desde <code>http://fieldbuddy.local</code>.",
+        supTitle: "Ayuda y soporte", supSub: "¿Preguntas, problemas o ideas? Escribe en GitHub, en inglés o alemán. Necesitas una cuenta gratuita de GitHub y los mensajes son públicos.", supAsk: "Hacer una pregunta", supBug: "Informar de un error",
         footer: "FieldBuddy para M5Stack CoreS3 · Compatible con Betaflight / MSP · Powered by ESP Web Tools",
         fileAlert: "<strong>Aviso:</strong> Abierto con <code>file://</code>. Ejecuta <code>start_webflasher.ps1</code> en la carpeta del proyecto.",
         noSerial: "<strong>Navegador no compatible:</strong> Abre esta página en <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.",
@@ -1604,6 +1622,7 @@
         unsupported: "请在电脑上使用 Google Chrome 或 Microsoft Edge 浏览器。",
         notAllowed: "Web Serial 需要 HTTPS 或 http://localhost 环境。",
         tipBox: "<strong>通过 USB 重新刷机小贴士：</strong> 正常运行时 USB-C 处于连接飞控的 Host 模式。再次用 USB 刷机前，按住<strong>侧面 Reset 按钮约 2–3 秒</strong>直到<strong>绿色 LED 亮起</strong>即可；之后也可以直接在网页端 <code>http://fieldbuddy.local</code> 无线更新。",
+        supTitle: "帮助与支持", supSub: "有疑问、问题或建议？欢迎在 GitHub 上用英语或德语联系。需要免费的 GitHub 账号，发布的内容是公开的。", supAsk: "提问", supBug: "报告问题",
         footer: "FieldBuddy for M5Stack CoreS3 · 兼容 Betaflight / MSP · Powered by ESP Web Tools",
         fileAlert: "<strong>提示：</strong> 当前为 <code>file://</code> 打开方式，请运行项目目录中的 <code>start_webflasher.ps1</code>。",
         noSerial: "<strong>浏览器不支持：</strong> 请使用 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong> 打开本页。",
@@ -2974,6 +2993,7 @@
       document.getElementById("tEraseUpdate").innerHTML = t.eraseUpdate;
       document.getElementById("tEraseNew").innerHTML = t.eraseNew;
       document.getElementById("tFooter").textContent = t.footer;
+      ["Title", "Sub", "Ask", "Bug"].forEach(k => { document.getElementById("tSup" + k).textContent = t["sup" + k]; });
 
       buildDynamicFlashManifest();
       document.querySelectorAll(".lang-btn").forEach(btn => {

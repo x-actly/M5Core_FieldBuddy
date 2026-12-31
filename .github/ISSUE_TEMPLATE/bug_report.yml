@@ -1,0 +1,79 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English and German are both welcome.
+        Please check first whether the [latest version](https://x-actly.github.io/M5Core_FieldBuddy/#flash) fixes the problem.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Photos and screenshots help a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FieldBuddy version
+      description: Shown at the top and bottom of the Web UI.
+      placeholder: e.g. 2.26.0
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - M5Stack CoreS3 SE
+        - M5Stack CoreS3
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options:
+        - Bluetooth bridge / Betaflight App
+        - USB connection to the quad / 5V OTG
+        - ELRS bind
+        - Blackbox / SD card
+        - Quad diagnostics
+        - GPS warm-up
+        - Flight weather
+        - Wi-Fi / Web UI
+        - Installing or updating
+        - Display, eyes or sound
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: fc
+    attributes:
+      label: Quad / flight controller and Betaflight version
+      description: Shown on the Bridge screen when the quad is connected.
+      placeholder: e.g. BETAFPVG473, Betaflight 4.5.1
+  - type: input
+    id: phone
+    attributes:
+      label: Phone, tablet or computer
+      description: Only for problems with Bluetooth, the Web UI or flashing.
+      placeholder: e.g. Pixel 9, Android 16, Chrome
+  - type: textarea
+    id: log
+    attributes:
+      label: Diagnostic log
+      description: |
+        In the Web UI, open "SD Card & Logs", go to "Live Debug Log" and press "Copy" right after the problem occurs.
+        **This report is public.** Remove your Wi-Fi or hotspot name (SSID) and any location coordinates before you post the log.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed Wi-Fi names, passwords and location coordinates from my text, log and screenshots.
+          required: true

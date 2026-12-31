@@ -9,7 +9,7 @@
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
-[Video](#watch-the-video) · [Bluetooth Bridge](#bluetooth-bridge-for-betaflight) · [Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
+[Video](#watch-the-video) · [Bluetooth Bridge](#bluetooth-bridge-for-betaflight) · [Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Help](#help--support) · [Build](#build-from-source-platformio)
 
 </div>
 
@@ -274,6 +274,16 @@ Once FieldBuddy is installed, you don't even need a USB cable for future updates
 1. On the CoreS3, open **Menu → Wi-Fi** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
 3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.26.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+
+---
+
+## Help & Support
+
+* **Questions and setup help:** ask in [Discussions](https://github.com/x-actly/M5Core_FieldBuddy/discussions/categories/q-a)
+* **Something is broken:** [report a bug](https://github.com/x-actly/M5Core_FieldBuddy/issues/new?template=bug_report.yml)
+* **Ideas and feature requests:** share them under [Ideas](https://github.com/x-actly/M5Core_FieldBuddy/discussions/categories/ideas)
+
+English and German are both welcome. Everything there is public, so remove Wi-Fi names and location coordinates from logs and screenshots first.
 
 ---
 
