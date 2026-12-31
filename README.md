@@ -9,7 +9,7 @@
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
-[Bluetooth Bridge](#bluetooth-bridge-for-betaflight) · [Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
+[Video](#watch-the-video) · [Bluetooth Bridge](#bluetooth-bridge-for-betaflight) · [Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
 
 </div>
 
@@ -35,6 +35,15 @@ With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable a
 </table>
 
 > **Try it before you flash:** the [interactive display tour](https://x-actly.github.io/M5Core_FieldBuddy/#tutorial) lets you click through the menus in your browser.
+
+---
+
+## Watch the Video
+
+<div align="center">
+<a href="https://www.youtube.com/watch?v=sbPad-Xm6a0"><img src="docs/img/video-play.jpg" alt="Watch on YouTube: Betaflight without a laptop, with FieldBuddy" width="80%"></a>
+<br><sub>Plug in, connect by Bluetooth, use Betaflight wirelessly. About 90 seconds on YouTube.</sub>
+</div>
 
 ---
 

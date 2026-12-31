@@ -188,6 +188,19 @@
     }
     .story-p strong { color: var(--tx); }
 
+    .video-box {
+      position: relative; display: block; width: 100%; max-width: 860px; margin: 0 auto; padding: 0; aspect-ratio: 16 / 9;
+      border: 1px solid #334155; border-radius: 14px; overflow: hidden; background: #000; cursor: pointer;
+    }
+    .video-box img, .video-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+    .video-play {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84px; height: 58px; border-radius: 15px;
+      background: #E11D2A; display: grid; place-items: center;
+    }
+    .video-play::after { content: ""; border-left: 23px solid #fff; border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 5px; }
+    @media (max-width: 640px) { .video-play { transform: translate(-50%, -50%) scale(.55); } }
+    .video-box:hover .video-play { background: #F43F4B; }
+    .video-note { text-align: center; color: #94A3B8; font-size: .85rem; margin: 10px 0 0; }
     .hero-cta {
       display: flex;
       flex-wrap: wrap;
@@ -959,6 +972,21 @@
       </div>
     </section>
 
+    <!-- ================= VIDEO (YouTube is only contacted after a click) ================= -->
+    <section class="section" id="video">
+      <div class="sec-head">
+        <div>
+          <h2 id="tVideoTitle">FieldBuddy im Video</h2>
+          <p id="tVideoSub"></p>
+        </div>
+      </div>
+      <button class="video-box" id="videoBox" type="button" onclick="playVideo()">
+        <img src="./img/video-thumb.jpg" alt="" width="1280" height="720" loading="lazy">
+        <span class="video-play"></span>
+      </button>
+      <p class="video-note" id="tVideoNote"></p>
+    </section>
+
     <!-- ================= 2. INTERAKTIVES CORES3-TUTORIAL ================= -->
     <section class="section" id="tutorial">
       <div class="sec-head">
@@ -1108,6 +1136,7 @@
         eyebrow: "FPV-Begleiter für unterwegs",
         heroTitle: "Lass den Laptop zu Hause – dein CoreS3 übernimmt am Flugfeld.",
         heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und nutzt ihn als Bluetooth-Brücke: So öffnest du Betaflight kabellos auf Smartphone, Tablet oder Laptop.",
+        videoTitle: "FieldBuddy im Video", videoSub: "In gut 90 Sekunden: Quad anstecken, per Bluetooth verbinden, Betaflight kabellos nutzen. Auf Englisch.", videoNote: "Beim Abspielen wird das Video von YouTube geladen.", videoPlay: "Video abspielen",
         heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning. Und bevor du losfährst, verrät dir FieldBuddy noch, ob Wind und Regen am Spot mitspielen.",
         ctaFlash: "Jetzt auf CoreS3 flashen",
         ctaTour: "Menüs ausprobieren",
@@ -1247,6 +1276,7 @@
         eyebrow: "Pocket companion for FPV sessions",
         heroTitle: "Leave the laptop at home – your CoreS3 handles the field work.",
         heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and use it as a Bluetooth bridge: Betaflight opens wirelessly on your phone, tablet or laptop.",
+        videoTitle: "Watch FieldBuddy in action", videoSub: "In about 90 seconds: plug in your quad, connect by Bluetooth and use Betaflight wirelessly.", videoNote: "The video loads from YouTube when you press play.", videoPlay: "Play video",
         heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning. And before you head out, FieldBuddy tells you whether wind and rain at your spot will play along.",
         ctaFlash: "Flash to CoreS3 now",
         ctaTour: "Try the menus interactively",
@@ -1386,6 +1416,7 @@
         eyebrow: "Compañero de bolsillo para sesiones FPV",
         heroTitle: "Deja el portátil en casa: tu CoreS3 se encarga en el campo.",
         heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y úsalo como puente Bluetooth: Betaflight se abre sin cables en el móvil, la tableta o el portátil.",
+        videoTitle: "FieldBuddy en vídeo", videoSub: "En unos 90 segundos: conecta el dron, enlaza por Bluetooth y usa Betaflight sin cables. En inglés.", videoNote: "El vídeo se carga desde YouTube al reproducirlo.", videoPlay: "Reproducir vídeo",
         heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates. Y antes de salir, FieldBuddy te dice si el viento y la lluvia acompañan en tu spot.",
         ctaFlash: "Instalar en el CoreS3",
         ctaTour: "Probar los menús",
@@ -1525,6 +1556,7 @@
         eyebrow: "户外 FPV 飞行随身助手",
         heroTitle: "不用再背笔记本电脑出门——外场调参交给 CoreS3。",
         heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，它就是一座蓝牙桥：手机、平板或笔记本都能无线打开 Betaflight 调参。",
+        videoTitle: "FieldBuddy 演示视频", videoSub: "约 90 秒：插上飞机，蓝牙连接，无线使用 Betaflight。英文解说。", videoNote: "点击播放后，视频将从 YouTube 加载。", videoPlay: "播放视频",
         heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。出发前，FieldBuddy 还能告诉你飞场的风和雨是否适合飞行。",
         ctaFlash: "立即刷入 CoreS3",
         ctaTour: "交互体验各个界面",
@@ -1663,6 +1695,13 @@
 
     let currentLang = "de";
     let currentStep = 0;
+    function playVideo() {
+      const box = document.createElement("div");
+      box.className = "video-box";
+      box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/sbPad-Xm6a0?autoplay=1&rel=0" title="FieldBuddy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+      document.getElementById("videoBox").replaceWith(box);
+    }
+
     let loadedFwVersion = "2.26.0";
     let loadedManifest = null; // Static manifest of the current language-independent firmware parts
     let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.26.0.bin";
@@ -2898,6 +2937,10 @@
       document.getElementById("tHeroTitle").textContent = t.heroTitle;
       document.getElementById("tHeroP1").textContent = t.heroP1;
       document.getElementById("tHeroP2").textContent = t.heroP2;
+      document.getElementById("tVideoTitle").textContent = t.videoTitle;
+      document.getElementById("tVideoSub").textContent = t.videoSub;
+      document.getElementById("tVideoNote").textContent = t.videoNote;
+      document.getElementById("videoBox")?.setAttribute("aria-label", t.videoPlay);
       document.getElementById("tCtaFlash").textContent = t.ctaFlash;
       document.getElementById("tCtaTour").textContent = t.ctaTour;
       document.getElementById("tTutTitle").textContent = t.tutTitle;
