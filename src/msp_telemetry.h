@@ -71,6 +71,8 @@ public:
     const char* getFcTarget() const { return _fcTarget; }
     bool hasFcMcu() const { return _hasFcMcu; }
     const char* getFcMcu() const { return _fcMcu; }
+    // Craft name from Betaflight, else the board target ("" if neither is known yet)
+    const char* getQuadName() const { return _craftName[0] ? _craftName : _fcTarget; }
 
     // Core temperature (from MSP_STATUS / MSP_STATUS_EX)
     bool hasValidTemp(uint32_t nowMs) const;
@@ -228,6 +230,8 @@ private:
     bool _hasFcTarget = false;
     char _fcMcu[20] = "";
     bool _hasFcMcu = false;
+    char _craftName[20] = "";
+    bool _hasCraftName = false;
     uint8_t _infoRetries = 0;
 
     // Telemetry values

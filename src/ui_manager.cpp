@@ -57,6 +57,11 @@ const lgfx::IFont* fontSmall() {
                ? static_cast<const lgfx::IFont*>(&fonts::efontCN_12)
                : UiFonts::small();
 }
+const lgfx::IFont* fontTiny() { // Translated captions only: numbers and codes can use UiFonts::tiny()
+    return (s_activeFontLang == AppConfig::Language::ZH)
+               ? static_cast<const lgfx::IFont*>(&fonts::efontCN_12)
+               : UiFonts::tiny();
+}
 const lgfx::IFont* fontMed() {
     return (s_activeFontLang == AppConfig::Language::ZH)
                ? static_cast<const lgfx::IFont*>(&fonts::efontCN_16)
@@ -683,6 +688,9 @@ void UiManager::drawBlackboxScreen(const UiState& s) {
         _canvas.setTextDatum(top_left);
     }
 
+    char msgBuf[80];
+    const char* bblMsg = localizeMsg(s.sysCfg.language, s.bblStatusMsg, msgBuf, sizeof(msgBuf));
+
     // Line 3: Progress bar OR status message
     if (s.bblState == BlackboxState::DOWNLOADING) {
         const int bx = 16, by = 92, bw = 288, bh = 16;
@@ -693,16 +701,16 @@ void UiManager::drawBlackboxScreen(const UiState& s) {
             _canvas.fillRoundRect(bx + 2, by + 2, fw, bh - 4, 3, COL_GREEN);
         }
 
-        char progTxt[56];
+        char progTxt[112];
         snprintf(progTxt, sizeof(progTxt), "%u%% | %.1f KB/s | %s",
-                 s.bblProgressPct, s.bblSpeedKbps, s.bblStatusMsg);
+                 s.bblProgressPct, s.bblSpeedKbps, bblMsg);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_TEXT);
         _canvas.drawString(progTxt, 16, 114);
     } else {
         _canvas.setFont(fontSmall());
         uint32_t msgCol = COL_MUTED;
-        const char* msg = s.bblStatusMsg;
+        const char* msg = bblMsg;
         if (s.wirelessClientConnected) {
             msg = tr.bblDisconnectHint;
             msgCol = COL_AMBER;
@@ -988,7 +996,9 @@ void UiManager::drawWeatherScreen(const UiState& s) {
         _canvas.drawString(tr.wxNoLoc, 160, 92);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_MUTED);
-        _canvas.drawString("Web-UI -> Wetter / GPS", 160, 126);
+        char webPath[40];
+        snprintf(webPath, sizeof(webPath), "Web-UI -> %s", tr.hdrWeather);
+        _canvas.drawString(webPath, 160, 126);
         _canvas.setTextColor(COL_CYAN);
         _canvas.drawString("http://fieldbuddy.local", 160, 152);
         return;
@@ -1056,7 +1066,7 @@ void UiManager::drawWeatherScreen(const UiState& s) {
     if (w.valid) {
         char windLine[32], gustLine[32], rainLine[32];
         snprintf(windLine, sizeof(windLine), "%s: %.0f km/h %s",
-                 tr.wxWindLbl, w.windKmh, WeatherManager::windDirToCompass(w.windDirDeg));
+                 tr.wxWindLbl, w.windKmh, tr.compass[WeatherManager::windDirToIndex(w.windDirDeg)]);
         snprintf(gustLine, sizeof(gustLine), "%s: %.0f km/h", tr.wxGustLbl, w.gustKmh);
         snprintf(rainLine, sizeof(rainLine), "%s: %u%% (%.1fmm)",
                  tr.wxRainLbl, static_cast<unsigned>(w.nextHourRainProb), w.precipMm);
@@ -1074,12 +1084,13 @@ void UiManager::drawWeatherScreen(const UiState& s) {
         if (ageMin == 0) snprintf(ageBuf, sizeof(ageBuf), "%s", tr.wxJustNow);
         else snprintf(ageBuf, sizeof(ageBuf), tr.wxAgoMinFmt, static_cast<unsigned>(ageMin));
         _canvas.setTextDatum(bottom_right);
-        _canvas.setFont(UiFonts::tiny());
+        _canvas.setFont(fontTiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(ageBuf, 306, 128);
     } else if (w.hasError) {
         _canvas.setTextColor(COL_RED);
-        _canvas.drawString(w.errorMsg, 168, 76);
+        char errBuf[48];
+        _canvas.drawString(localizeMsg(s.sysCfg.language, w.errorMsg, errBuf, sizeof(errBuf)), 168, 76);
     } else if (!hasInternet) {
         _canvas.setTextColor(COL_AMBER);
         _canvas.drawString(tr.wxNoWifi, 168, 76);
@@ -1338,7 +1349,7 @@ void UiManager::drawDiagPreflightScreen(const UiState& s) {
         _canvas.setTextDatum(middle_center);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(s.diagStatusValid ? COL_GREEN : COL_MUTED);
-        _canvas.drawString(s.diagStatusValid ? "OK - Keine Blocker" : "Lese FC Status...", 160, 100);
+        _canvas.drawString(s.diagStatusValid ? tr.diagNoBlockers : tr.diagReadStatus, 160, 100);
     }
 
     // Bottom 2x2 quick-check cards
@@ -1346,7 +1357,7 @@ void UiManager::drawDiagPreflightScreen(const UiState& s) {
         _canvas.fillRoundRect(x, y, 149, 44, 7, COL_CARD);
         _canvas.drawRoundRect(x, y, 149, 44, 7, COL_BORDER);
         _canvas.setTextDatum(top_left);
-        _canvas.setFont(UiFonts::tiny());
+        _canvas.setFont(fontTiny());
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(lbl, x + 8, y + 6);
         _canvas.setFont(fontSmall());
@@ -1365,19 +1376,19 @@ void UiManager::drawDiagPreflightScreen(const UiState& s) {
     if (s.vbatValid && s.vbatV > 0.5f) {
         snprintf(batStr, sizeof(batStr), "%.1fV %uS %.1fA", s.vbatV, static_cast<unsigned>(s.cellCount), s.diagCurrentA);
     } else {
-        snprintf(batStr, sizeof(batStr), "USB (kein LiPo)");
+        snprintf(batStr, sizeof(batStr), "%s", tr.diagNoLipo);
     }
 
     char flStr[24];
     if (s.flashSupported && s.flashTotalBytes > 0) {
         unsigned pct = static_cast<unsigned>((static_cast<uint64_t>(s.flashUsedBytes) * 100ULL) / s.flashTotalBytes);
-        snprintf(flStr, sizeof(flStr), "%u%% belegt", pct);
+        snprintf(flStr, sizeof(flStr), tr.diagUsedFmt, pct);
     } else {
         snprintf(flStr, sizeof(flStr), "N/A");
     }
 
-    drawMini(  8, 136, "SENSOREN", sensStr, (s.diagSensors & 32) ? COL_GREEN : COL_RED);
-    drawMini(163, 136, "LIPO / STROM", batStr, lowCell ? COL_RED : (s.vbatValid && s.vbatV > 0.5f ? COL_GREEN : COL_MUTED));
+    drawMini(  8, 136, tr.diagSensorsLbl, sensStr, (s.diagSensors & 32) ? COL_GREEN : COL_RED);
+    drawMini(163, 136, tr.diagPowerLbl, batStr, lowCell ? COL_RED : (s.vbatValid && s.vbatV > 0.5f ? COL_GREEN : COL_MUTED));
     drawMini(  8, 186, "VTX", s.vtxValid ? s.vtxLabel : "--", pitWarn ? COL_RED : (s.vtxValid ? COL_PURPLE : COL_MUTED));
     drawMini(163, 186, "BLACKBOX FLASH", flStr, COL_CYAN);
 }
@@ -1423,9 +1434,9 @@ void UiManager::drawDiagRcScreen(const UiState& s) {
     }
     if (mShown == 0) {
         _canvas.setTextDatum(middle_center);
-        _canvas.setFont(UiFonts::tiny());
+        _canvas.setFont(fontTiny());
         _canvas.setTextColor(COL_MUTED);
-        _canvas.drawString("Modi: Schalter an Funke testen", 160, 50);
+        _canvas.drawString(tr.diagModesHint, 160, 50);
     }
 
     // 2 columns x 4 rows RC bars: Left = R/P/Y/T, Right = AUX1..4
@@ -1519,7 +1530,7 @@ void UiManager::drawDiagImuScreen(const UiState& s) {
         _canvas.setTextDatum(middle_center);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_MUTED);
-        _canvas.drawString("Lese IMU...", cx, cy);
+        _canvas.drawString(tr.diagReadImu, cx, cy);
     }
 
     // Rolling 12-sample gyro spread tracker for rest-noise verdict
@@ -1633,26 +1644,26 @@ void UiManager::drawDiagProfilesScreen(const UiState& s) {
     _canvas.setTextDatum(top_left);
     _canvas.setFont(fontSmall());
     _canvas.setTextColor(COL_CYAN);
-    _canvas.drawString("PID PROFIL", 10, 38);
+    _canvas.drawString(tr.diagPidTitle, 10, 38);
 
     for (int i = 0; i < 3; ++i) {
         const bool act = s.diagStatusValid && (s.diagPidProf == static_cast<uint8_t>(i));
         char lbl[10];
         snprintf(lbl, sizeof(lbl), "PID %d", i + 1);
-        drawButton(8 + i * 104, 58, 96, 68, act ? "AKTIV" : "WAHL", lbl,
+        drawButton(8 + i * 104, 58, 96, 68, act ? tr.diagProfActive : tr.diagProfSelect, lbl,
                    act ? COL_CYAN_DK : COL_CARD, act ? COL_CYAN : COL_BORDER, act ? COL_ICE : COL_TEXT);
     }
 
     _canvas.setTextDatum(top_left);
     _canvas.setFont(fontSmall());
     _canvas.setTextColor(COL_PURPLE);
-    _canvas.drawString("RATE PROFIL", 10, 138);
+    _canvas.drawString(tr.diagRateTitle, 10, 138);
 
     for (int i = 0; i < 4; ++i) {
         const bool act = s.diagStatusValid && (s.diagRateProf == static_cast<uint8_t>(i));
         char lbl[10];
         snprintf(lbl, sizeof(lbl), "R%d", i + 1);
-        drawButton(8 + i * 78, 158, 70, 72, act ? "AKTIV" : "RATE", lbl,
+        drawButton(8 + i * 78, 158, 70, 72, act ? tr.diagProfActive : "RATE", lbl,
                    act ? COL_PURPLE_DK : COL_CARD, act ? COL_PURPLE : COL_BORDER, act ? COL_PURPLE : COL_TEXT);
     }
 }
@@ -1696,7 +1707,7 @@ void UiManager::drawDiagUartScreen(const UiState& s) {
         _canvas.setTextDatum(middle_center);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_MUTED);
-        _canvas.drawString("Lese UART-Ports...", 160, 154);
+        _canvas.drawString(tr.diagReadPorts, 160, 154);
         return;
     }
 
@@ -1752,7 +1763,8 @@ void UiManager::drawSdCardScreen(const UiState& s) {
         _canvas.drawString(tr.sdNotMounted, 16, 46);
         _canvas.setFont(fontSmall());
         _canvas.setTextColor(COL_TEXT);
-        _canvas.drawString(s.sdLastError, 16, 72);
+        char errBuf[80];
+        _canvas.drawString(localizeMsg(s.sysCfg.language, s.sdLastError, errBuf, sizeof(errBuf)), 16, 72);
         _canvas.setTextColor(COL_MUTED);
         _canvas.drawString(tr.sdInsertHint, 16, 92);
     }
@@ -1902,7 +1914,7 @@ void UiManager::drawWifiConfigScreen(const UiState& s) {
         _canvas.setFont(fontSmall());
         if (s.wifiSavedSsid && s.wifiSavedSsid[0]) {
             char savedLine[48];
-            snprintf(savedLine, sizeof(savedLine), "WLAN: %.28s", s.wifiSavedSsid);
+            snprintf(savedLine, sizeof(savedLine), "SSID: %.28s", s.wifiSavedSsid);
             _canvas.setTextColor(COL_CYAN);
             _canvas.drawString(savedLine, 16, 78);
             _canvas.setTextColor(COL_MUTED);
@@ -1911,7 +1923,9 @@ void UiManager::drawWifiConfigScreen(const UiState& s) {
             _canvas.setTextColor(COL_AMBER);
             _canvas.drawString(tr.wifiNoSsidHint, 16, 78);
             _canvas.setTextColor(COL_MUTED);
-            _canvas.drawString("Web-UI: Hotspot / WLAN", 16, 106);
+            char webLine[40];
+            snprintf(webLine, sizeof(webLine), "Web-UI: %s / %s", tr.wifiModeAp, tr.wifiModeSta);
+            _canvas.drawString(webLine, 16, 106);
         }
     } else if (s.wifiMode == AppConfig::WifiMode::HOTSPOT) {
         _canvas.setFont(fontMed());
@@ -1937,7 +1951,7 @@ void UiManager::drawWifiConfigScreen(const UiState& s) {
 
         _canvas.setFont(fontSmall());
         char ssidLine[48];
-        snprintf(ssidLine, sizeof(ssidLine), "WLAN: %.28s", s.wifiActiveSsid);
+        snprintf(ssidLine, sizeof(ssidLine), "SSID: %.28s", s.wifiActiveSsid);
         _canvas.setTextColor(COL_TEXT);
         _canvas.drawString(ssidLine, 16, 68);
 
@@ -2337,7 +2351,9 @@ void UiManager::renderOtaEyes(uint32_t bytesWritten, int8_t pct, bool done, bool
     if (!_ready) {
         return;
     }
-    _eyes.renderOta(_canvas, bytesWritten, pct, done, error, subText, millis());
+    char msgBuf[64];
+    const char* msg = subText ? localizeMsg(s_activeFontLang, subText, msgBuf, sizeof(msgBuf)) : nullptr;
+    _eyes.renderOta(_canvas, bytesWritten, pct, done, error, msg, millis());
 }
 
 void UiManager::showBanner(const char* title, const char* subtitle, uint32_t accentColor) {

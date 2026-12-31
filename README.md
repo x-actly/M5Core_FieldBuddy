@@ -2,14 +2,14 @@
 
 <a href="https://x-actly.github.io/M5Core_FieldBuddy/"><img src="docs/img/hero.gif" alt="FieldBuddy: leave the laptop at home, your CoreS3 handles the field work" width="100%"></a>
 
-**A pocket-sized FPV field companion for the M5Stack CoreS3 / CoreS3 SE, compatible with Betaflight / MSP.**
+**A wireless Bluetooth bridge to Betaflight for your phone, tablet or laptop, and a pocket-sized FPV field companion.<br>Runs on the M5Stack CoreS3 / CoreS3 SE.**
 
 [![Web-Flasher & Live Tour](https://img.shields.io/badge/Web--Flasher_%26_Live_Tour-Open_Now-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=070B12)](https://x-actly.github.io/M5Core_FieldBuddy/)
-[![Firmware](https://img.shields.io/badge/Firmware-v2.25.1-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
+[![Firmware](https://img.shields.io/badge/Firmware-v2.26.0-0C2D48?style=for-the-badge&labelColor=121820&color=38BDF8)](https://x-actly.github.io/M5Core_FieldBuddy/#flash)
 [![Hardware](https://img.shields.io/badge/Hardware-M5Stack_CoreS3_SE-22C55E?style=for-the-badge&labelColor=121820)](https://openelab.de/products/m5stack-cores3-se)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_DE_%7C_ES_%7C_ZH-A78BFA?style=for-the-badge&labelColor=121820)](https://x-actly.github.io/M5Core_FieldBuddy/)
 
-[Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
+[Bluetooth Bridge](#bluetooth-bridge-for-betaflight) · [Menus](#the-menus) · [Quad Diagnostics](#quad-diagnostics) · [Eyes](#a-buddy-with-personality) · [Web UI](#web-ui) · [Hardware](#hardware-needed) · [Install](#install--update) · [Build](#build-from-source-platformio)
 
 </div>
 
@@ -19,7 +19,7 @@
 
 Many FPV drones have no built-in Bluetooth. Changing one setting in Betaflight at the field then means carrying a laptop or fiddling with phone OTG adapters.
 
-With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable and connect from your phone over Bluetooth. Many everyday jobs don't even need the phone: bind your receiver, warm up the GPS, check the weather or save your Blackbox logs right on the touchscreen.
+With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable and open Betaflight on your phone, tablet or laptop over Bluetooth. Many everyday jobs don't even need the phone: bind your receiver, warm up the GPS, check the weather or save your Blackbox logs right on the touchscreen.
 
 <table>
   <tr>
@@ -38,6 +38,24 @@ With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable a
 
 ---
 
+## Bluetooth Bridge for Betaflight
+
+FieldBuddy gives any quad with a USB port wireless access to Betaflight, even if its flight controller has no Bluetooth.
+
+```mermaid
+flowchart LR
+    A["Quad<br>flight controller"] <-->|USB-C cable| B["FieldBuddy<br>CoreS3"]
+    B <-->|Bluetooth LE| C["Betaflight App<br>phone, tablet or laptop"]
+```
+
+1. Plug your quad into FieldBuddy by USB-C and open **Bridge**. If no flight pack is connected, turn on **5V OTG OUT**.
+2. Open the Betaflight App: the Android app, or [app.betaflight.com](https://app.betaflight.com) in a browser with Web Bluetooth such as Chrome or Edge.
+3. Choose Bluetooth, pick **`FieldBuddy`** and connect. Now you can change settings as if the quad were plugged in directly.
+
+While the app is connected, FieldBuddy leaves the flight controller to it: Quad Diagnostics and Blackbox saving on the device wait until you disconnect. Wi-Fi can pause automatically so it doesn't disturb the Bluetooth link.
+
+---
+
 ## The Menus
 
 <table>
@@ -50,7 +68,7 @@ With **FieldBuddy**, you plug your quad into a CoreS3 with a short USB-C cable a
     <td width="50%" valign="top">
       <img src="docs/img/screen-bridge.png" alt="Bridge screen with flight controller and Bluetooth status" width="100%"><br>
       <strong>Bridge</strong><br>
-      Plug in your quad by USB-C and connect from your phone by Bluetooth. ELRS Bind, Quad Diagnose and 5V OTG power sit right at the bottom.
+      Plug in your quad by USB-C and use Betaflight wirelessly from your phone, tablet or laptop. ELRS Bind, Quad Diagnose and 5V OTG power sit right at the bottom.
     </td>
   </tr>
   <tr>
@@ -194,7 +212,7 @@ It works just as well on your phone:
   </tr>
 </table>
 
-<sub>The Web UI is currently in German. The touchscreen supports English, German, Spanish and Chinese. Except for the photos, all pictures on this page are rendered from the display tour and the Web UI with sample data.</sub>
+<sub>The touchscreen supports English, German, Spanish and Chinese. The Web UI follows that setting in English or German. Except for the photos, all pictures on this page are rendered from the display tour and the Web UI with sample data.</sub>
 
 ---
 
@@ -208,11 +226,12 @@ It works just as well on your phone:
 | Screen / Feature | How you use it in practice |
 | :--- | :--- |
 | **Main Menu & Bridge** | Boots straight into the **Main Menu** (`Bridge`, `Blackbox`, `Weather`, `GPS`, `Wi-Fi`, `System` — with `Display & Idle`, `Audio`, `Telemetry` & `SD-Card` neatly grouped inside `System`). Inside **Bridge**, plug in your quad via USB-C and immediately see Betaflight version, board target, MCU chip, and live stats, with one-tap **`ELRS BIND`**, **`DIAGNOSE`**, and **`5V OTG OUT`** right at the bottom. |
+| **Bluetooth Bridge** | Connects the Betaflight App on a phone, tablet or laptop to your flight controller over Bluetooth LE (Nordic UART Service, MSP). No Bluetooth module on the quad needed. |
 | **One-Tap ELRS Bind** | Hit **`ELRS BIND`** right on the home screen to put SPI-ELRS or serial CRSF/ELRS receivers straight into bind mode (via official `MSP2_BETAFLIGHT_BIND`, no CLI or FC reboot needed) — with **live bind confirmation** once the radio link comes up. |
 | **5V OTG Power** | No LiPo plugged into the quad yet? Toggle **`5V OTG OUT`** to power the flight controller directly from the CoreS3 battery. Always boots **OFF** and blocks itself if external 5V is detected. |
 | **GPS Warm-Up** | Accessible straight from the Main Menu (showing live satellite counts whenever warm-up is running). Lock satellites before your flight pack or VTX heats up — tracks live and peak satellite counts (`Max`), HDOP, packets, altitude (only once a real 3D fix is locked), timer, and FC temperature, and keeps running in the background when you return to Bridge. In the **Web UI**, view a full **Betaflight-style satellite breakdown** (`MSP_GPSSVINFO`) with GNSS constellation badges (`GPS`, `Galileo`, `GLONASS`, `BeiDou`), per-satellite C/N0 signal bars (dBHz), lock/used status, coordinates, speed, and packet error stats. |
 | **Flight Weather (Open-Meteo)** | Right in the Main Menu — shows weather icon, temperature, **FPV flight rating** (`FLY OK` / `WINDY` / `WARNING`), wind speed & compass direction, gusts, rain probability/precipitation, and a **3-hour forecast** (4-hour in the Web UI). Auto-updates every 20 minutes via free, keyless **Open-Meteo** when joined to Wi-Fi with internet and keeps the last reading cached offline. Send your flying spot from the **Web UI** via city/ZIP search, manual Lat/Lon, **one-click copy from your quad's GPS**, or browser location (saved in NVS). |
-| **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/BF_XXXX.BBL` without ever overwriting earlier flights, while keeping live FC temperature on screen. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
+| **Blackbox → MicroSD** | Save your FC's onboard Dataflash directly to `/blackbox/` without ever overwriting earlier flights, while keeping live FC temperature on screen. File names carry number, date and quad name, e.g. `BF_0013_2026-12-31_Pavo20.BBL`. Transfer logs wirelessly via the Web UI for **Betaflight Autotune** or **rate & PID tuning**. |
 | **Quad Diagnostics (Touchscreen & Web UI)** | 100% props-on-safe pre-flight suite right from Bridge (**`DIAGNOSE`**) and in the Web UI with 6 dedicated tools: **Pre-Flight Traffic Light & Arming Blockers** (`MSP_STATUS_EX` in plain text + sensor/LiPo/VTX Pit-Mode/Dataflash checks), **Live RC Stick & Betaflight Mode Monitor** (`MSP_RC` + `MSP_BOXIDS`), **Crash Check** (live artificial horizon, roll/pitch/yaw alignment & gyro rest-noise check), **1-Tap Accelerometer Calibration** (`MSP_ACC_CALIBRATION`), **PID & Rate Profile Viewer/Switcher** (1–3 / 1–4 saved without reboot), and a **UART & Setup Overview** (ESC protocol, PID loop rate, RX provider, and per-UART port map). |
 | **Audio, Field Alerts & Buddy Voice** | Uses the CoreS3 SE's built-in 1 W speaker (`AW88298`) via a zero-blocking Core-0 sequencer with its own **Audio** settings menu on both touchscreen and Web UI (**Volume:** `OFF / LOW / MED / HIGH`, plus separate toggles for **Field Signals**, **Buddy Voice**, and **Touch Clicks**, plus 6 live preview buttons in the Web UI). Plays helpful acoustic cues for **GPS 3D-Fix & target sats**, **ELRS bind result**, **Blackbox done**, **Acc calibration**, **1–4 Betaflight-style PID/Rate profile pips**, FC/BLE connect, low battery, and OTA completion — plus WALL-E-style chirps for boot, shutdown, snooze wake, charging, and all 8 emotions (auto-muted in 3-min snooze). |
 | **Desktop & Mobile Web UI** | Switch Wi-Fi live without rebooting: **OFF** (max battery), **Hotspot** (`FieldBuddy` / `fieldbuddy`, customizable → `http://192.168.4.1`), or **Join Wi-Fi** (scan & enter password right on the CoreS3 touchscreen → `http://fieldbuddy.local`). Mirrors every touchscreen control plus **Flight Weather**, **Live CoreS3 Resource Monitor** (CPU/loop load, RAM/Heap, PSRAM, Flash, ESP32-S3 die temp, VBAT/VBUS/OTG, Wi-Fi RSSI & uptime), **Eyes & Behavior** settings (7 eye designs, 6 colors, speed, icon/mood toggles, 180° display rotation, 5V OTG auto-off), clickable **fullscreen Emotions**, SD file downloads, and wireless **Web-OTA** firmware updates with synced animated flashing eyes. |
@@ -245,7 +264,7 @@ It works just as well on your phone:
 Once FieldBuddy is installed, you don't even need a USB cable for future updates:
 1. On the CoreS3, open **Menu → Wi-Fi** and enable **Hotspot** or join your **Wi-Fi**.
 2. Open **`http://fieldbuddy.local`** (or the IP shown on screen) in your browser.
-3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.25.1.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
+3. Under **Wi-Fi & OTA**, upload the versioned OTA binary (`docs/firmware/fieldbuddy-cores3-ota-v2.26.0.bin`, or download it directly from the [Web-Flasher](https://x-actly.github.io/M5Core_FieldBuddy/#flash)).
 
 ---
 

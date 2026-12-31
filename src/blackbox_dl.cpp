@@ -1,4 +1,5 @@
 #include "blackbox_dl.h"
+#include "device_clock.h"
 #include "msp_telemetry.h"
 #include "sd_manager.h"
 #include "usb_cdc_host.h"
@@ -149,7 +150,8 @@ bool BlackboxDownloader::takeEraseAfterDownload() {
     return wanted;
 }
 
-bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, bool eraseAfter) {
+bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, const char* quadName,
+                                       bool eraseAfter) {
     if (isBusy()) {
         return false;
     }
@@ -172,7 +174,9 @@ bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t 
         return false;
     }
 
-    if (!sd.makeNextBlackboxPath(_filePath, sizeof(_filePath))) {
+    char date[12];
+    DeviceClock::formatDate(date, sizeof(date));
+    if (!sd.makeNextBlackboxPath(_filePath, sizeof(_filePath), date, quadName)) {
         finishError(&sd, "Kein Dateiname frei");
         return false;
     }
@@ -205,7 +209,7 @@ bool BlackboxDownloader::startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t 
     _lastReplyEmpty = false;
     _speedKbps = 0.0f;
 
-    snprintf(_statusMsg, sizeof(_statusMsg), "Lade %s...", _filePath + 10); // skip "/blackbox/"
+    snprintf(_statusMsg, sizeof(_statusMsg), "Lade %.7s...", _filePath + 10); // "BF_0013": the full name does not fit on the display
     sd.logf("BBL", "Download gestartet: %s (%lu B)", _filePath, static_cast<unsigned long>(totalBytes));
 
     uint16_t firstLen = (totalBytes < CHUNK_SIZE) ? static_cast<uint16_t>(totalBytes) : CHUNK_SIZE;
@@ -344,8 +348,7 @@ void BlackboxDownloader::handleReadReply(const uint8_t* payload, uint16_t len, U
         _fileCreatedByUs = false;
         _state = BlackboxState::DONE;
         _backedUpBytes = _totalBytes;
-        const char* base = strrchr(_filePath, '/');
-        snprintf(_statusMsg, sizeof(_statusMsg), "Gespeichert: %s", base ? (base + 1) : _filePath);
+        snprintf(_statusMsg, sizeof(_statusMsg), "Gespeichert: %.7s", _filePath + 10);
         sd.refreshStats();
         sd.logf("BBL", "Download fertig: %s (%lu B, %.1f KB/s)",
                 _filePath, static_cast<unsigned long>(_offset), _speedKbps);

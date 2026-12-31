@@ -1,4 +1,5 @@
 #include "blackbox_dl.h"
+#include "device_clock.h"
 #include "ble_bridge.h"
 #include "config.h"
 #include "i18n.h"
@@ -1246,6 +1247,7 @@ void setup() {
   cfg.internal_spk = true; // Enable built-in 1W CoreS3 speaker (AW88298)
   cfg.output_power = false;
   M5.begin(cfg);
+  DeviceClock::begin();
   // Configure AXP2101 side Power key:
   // - Reg 0x27 = 0x04: Long-Press IRQ after 1.0 s (bits 1:0=00), Hardware
   // hard-off after 6 s (bits 3:2=01)
@@ -1357,7 +1359,8 @@ void setup() {
       currentScreen = UiScreen::BLACKBOX;
       uiDirty = true;
       return blackboxDl.startDownload(usbHost, sdMgr,
-                                      mspTelem.getFlashUsedBytes(), eraseAfter);
+                                      mspTelem.getFlashUsedBytes(),
+                                      mspTelem.getQuadName(), eraseAfter);
     }
     return false;
   };
@@ -1569,6 +1572,10 @@ void loop() {
                             wifiWeb.isConnected());
   weatherMgr.poll(nowMs, staInternet, bleConnected || bblBusy);
   ui.setWeatherEffect(weatherMgr.getSnapshot().effect);
+  time_t weatherTime;
+  if (weatherMgr.takeLocalTime(&weatherTime)) {
+    DeviceClock::setLocal(weatherTime);
+  }
 
   if (!prevFcConnected && fcConnected) {
     resetWirelessChargeBaseline();
@@ -2276,7 +2283,10 @@ void loop() {
             ui.showBanner(tr.banSdReadyTitle, sdMgr.getCardTypeName(),
                           0x22C55Eu);
           } else {
-            ui.showBanner(tr.banSdFailTitle, sdMgr.getLastError(), 0xF59E0Bu);
+            char msgBuf[80];
+            ui.showBanner(tr.banSdFailTitle,
+                          localizeMsg(sysCfg.language, sdMgr.getLastError(), msgBuf, sizeof(msgBuf)),
+                          0xF59E0Bu);
           }
           delay(900);
           break;
@@ -2291,7 +2301,9 @@ void loop() {
           if (sdMgr.formatFat32(err, sizeof(err))) {
             ui.showBanner(tr.banFmtOkTitle, tr.banFmtOkSub, 0x22C55Eu);
           } else {
-            ui.showBanner(tr.banFmtFailTitle, err[0] ? err : "Error",
+            char msgBuf[80];
+            ui.showBanner(tr.banFmtFailTitle,
+                          localizeMsg(sysCfg.language, err[0] ? err : "Fehler", msgBuf, sizeof(msgBuf)),
                           0xEF4444u);
           }
           delay(1500);
@@ -2304,7 +2316,8 @@ void loop() {
           if (fcConnected && !bleConnected && sdMgr.isMounted() &&
               mspTelem.isFlashSupported() && mspTelem.getFlashUsedBytes() > 0) {
             blackboxDl.startDownload(usbHost, sdMgr,
-                                     mspTelem.getFlashUsedBytes());
+                                     mspTelem.getFlashUsedBytes(),
+                                     mspTelem.getQuadName());
           }
           break;
 
@@ -2326,7 +2339,8 @@ void loop() {
           if (fcConnected && !bleConnected && sdMgr.isMounted() &&
               mspTelem.isFlashSupported() && mspTelem.getFlashUsedBytes() > 0) {
             blackboxDl.startDownload(usbHost, sdMgr,
-                                     mspTelem.getFlashUsedBytes(), true);
+                                     mspTelem.getFlashUsedBytes(),
+                                     mspTelem.getQuadName(), true);
           }
           break;
 

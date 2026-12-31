@@ -918,7 +918,7 @@
           <div class="brand-title">FIELD<span>BUDDY</span></div>
           <div class="brand-sub">
             <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.25.1</span>
+            <span class="ver-chip" id="fwVersion">v2.26.0</span>
           </div>
         </div>
       </a>
@@ -1088,7 +1088,7 @@
             <span slot="unsupported" id="tUnsupported"></span>
             <span slot="not-allowed" id="tNotAllowed"></span>
           </esp-web-install-button>
-          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.25.1.bin" download="fieldbuddy-cores3-ota-v2.25.1.bin">
+          <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.26.0.bin" download="fieldbuddy-cores3-ota-v2.26.0.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
         </div>
@@ -1107,7 +1107,7 @@
         brandSub: "Für M5Stack CoreS3",
         eyebrow: "FPV-Begleiter für unterwegs",
         heroTitle: "Lass den Laptop zu Hause – dein CoreS3 übernimmt am Flugfeld.",
-        heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und verbindest dich per Bluetooth vom Handy aus mit Betaflight.",
+        heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und nutzt ihn als Bluetooth-Brücke: So öffnest du Betaflight kabellos auf Smartphone, Tablet oder Laptop.",
         heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning. Und bevor du losfährst, verrät dir FieldBuddy noch, ob Wind und Regen am Spot mitspielen.",
         ctaFlash: "Jetzt auf CoreS3 flashen",
         ctaTour: "Menüs ausprobieren",
@@ -1167,6 +1167,7 @@
           wxTitle: "WETTER", wxGood: "FLUG OK", wxCaution: "WINDIG", wxWarn: "WARNUNG", wxRefresh: "AKTUALISIEREN", wxLoading: "LADE WETTER...",
           wxWind: "Wind", wxGust: "Böen", wxRain: "Regen", wxLoc: "Flugwiese Nord", wxAge: "Gerade eben",
           wifiTitle: "WI-FI", wifiOff: "AUS", wifiAp: "HOTSPOT", wifiSta: "WLAN",
+          wifiApTop: "EIGENES", wifiStaTop: "NETZWERK", wifiNet: "WLAN: Werkstatt", wifiSaved: "Gespeichert: Werkstatt", wifiHint: "Tippe auf WLAN zum Verbinden",
           wifiOffTxt: "Wi-Fi aus (spart Akku)", wifiApTxt: "Hotspot aktiv · 192.168.4.1", wifiStaTxt: "Verbunden · fieldbuddy.local",
           diagTitle: "QUAD-DIAGNOSE", diagPreflight: "AMPEL", diagRc: "RC & MODI", diagImu: "GYRO/LAGE",
           diagAcc: "ACC KAL.", diagProf: "PROFILE", diagUart: "UART/INFO",
@@ -1181,14 +1182,14 @@
             title: "Alles sauber sortiert – direkt beim Start",
             body: "FieldBuddy startet direkt im Hauptmenü. Von hier aus springst du mit einem Tipp in die Bridge, die Blackbox-Sicherung, das Flugwetter, das GPS-Vorwärmen, direkt ins Wi-Fi-Menü oder in die Systemeinstellungen (mit Display & Idle, Telemetrie und SD-Karte).",
             tipTitle: "Tipp für unterwegs",
-            tip: "Klicke links einfach direkt auf eine der Kacheln im Display, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
+            tip: "Tippe im simulierten Display einfach auf eine der Kacheln, um in den jeweiligen Bereich zu springen – genau so funktioniert es auch auf dem echten Touchscreen."
           },
           {
             tab: "2. Bridge",
             screenName: "Bridge",
             title: "Drohne anstecken – kabellos in Betaflight",
-            body: "Sobald du deinen Quad per USB-C ansteckst und die Bridge öffnest, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Vom Smartphone aus verbindest du dich per Bluetooth einfach mit „FieldBuddy“ – ganz ohne Kabelsalat am Handy.",
-            tipTitle: "Direkt ausprobieren (links im Display)",
+            body: "Sobald du deinen Quad per USB-C ansteckst und die Bridge öffnest, zeigt FieldBuddy dir direkt Betaflight-Version, Board-Target, Chip und wichtige Live-Werte wie FC-Temperatur oder Akkuspannung. Danach wählst du in der Betaflight-App auf Smartphone, Tablet oder Laptop per Bluetooth einfach „FieldBuddy“ aus und stellst alles kabellos ein – auch wenn dein Quad selbst kein Bluetooth hat.",
+            tipTitle: "Direkt im Display ausprobieren",
             tip: "Unten hast du die drei wichtigsten Handgriffe immer griffbereit: Klicke auf „ELRS BIND“, um den Empfänger ohne CLI sofort in den Bind-Modus zu schicken, auf „QUAD DIAGNOSE“ für den Vorflug-Check oder auf „5V OTG OUT“, wenn gerade kein LiPo an der Drohne hängt."
           },
           {
@@ -1197,7 +1198,7 @@
             title: "Pre-Flight-Check & Crash-Diagnose – 100 % Props-On-sicher",
             body: "Direkt aus der Bridge öffnest du die 6 Diagnose-Werkzeuge – komplett ohne Motoren zu drehen: Pre-Flight-Ampel mit Arming-Blockern im Klartext (inkl. VTX Pit-Mode), Live RC-Sticks & Modi, Künstlicher Horizont & Gyro-Ruhetest nach einem Crash, 1-Tap ACC-Kalibrierung, PID-/Rate-Profil-Umschalter ohne Neustart sowie die UART- & Setup-Übersicht.",
             tipTitle: "Alle 6 Kacheln direkt testbar",
-            tip: "Klicke links einfach auf eine der 6 Diagnose-Kacheln (z. B. AMPEL, RC & MODI, GYRO/LAGE oder PROFILE), um die jeweiligen Live-Ansichten auf dem CoreS3 auszuprobieren."
+            tip: "Tippe im Display auf eine der 6 Diagnose-Kacheln (z. B. AMPEL, RC & MODI, GYRO/LAGE oder PROFILE), um die jeweiligen Live-Ansichten auf dem CoreS3 auszuprobieren."
           },
           {
             tab: "4. GPS Warm-Up",
@@ -1213,15 +1214,15 @@
             title: "Kurz checken, ob sich der Weg zum Spot lohnt",
             body: "Im Hauptmenü findest du das Flugwetter. Ist FieldBuddy in einem WLAN mit Internet, holt er sich alle 20 Minuten die aktuellen Werte von Open-Meteo – Temperatur, Wind, Böen und Regenwahrscheinlichkeit – und sagt dir mit FLUG OK, WINDIG oder WARNUNG direkt, wie es fürs Fliegen aussieht. Dazu gibt’s eine kleine Vorschau für die nächsten Stunden.",
             tipTitle: "Standort per Handy oder PC schicken",
-            tip: "Den Ort legst du im Webinterface fest: Stadt oder PLZ suchen, Koordinaten eintragen oder mit einem Klick die GPS-Position deines Quads übernehmen. Klick links ruhig mehrmals auf „AKTUALISIEREN“, um verschiedene Wetterlagen durchzuspielen."
+            tip: "Den Ort legst du im Webinterface fest: Stadt oder PLZ suchen, Koordinaten eintragen oder mit einem Klick die GPS-Position deines Quads übernehmen. Tippe im Display ruhig mehrmals auf „AKTUALISIEREN“, um verschiedene Wetterlagen durchzuspielen."
           },
           {
             tab: "6. Blackbox → SD",
             screenName: "Blackbox",
             title: "Blackbox-Logs sichern für Autotune & PID-Tuning",
-            body: "Nach einem Testflug ziehst du deine Blackbox-Daten mit einem Tipp direkt aus dem Flight Controller auf die MicroSD-Karte. Bestehende Logs werden dabei nie überschrieben (BF_0001.BBL, BF_0002.BBL …), und die FC-Temperatur bleibt die ganze Zeit gut sichtbar.",
+            body: "Nach einem Testflug ziehst du deine Blackbox-Daten mit einem Tipp direkt aus dem Flight Controller auf die MicroSD-Karte. Bestehende Logs werden dabei nie überschrieben (der Dateiname enthält Nummer, Datum und Quad-Name), und die FC-Temperatur bleibt die ganze Zeit gut sichtbar.",
             tipTitle: "Kabellos auswerten",
-            tip: "Über das Webinterface überträgst du die .BBL-Dateien anschließend ganz ohne Kabel aufs Handy, Tablet oder den PC – super praktisch für Betaflight Autotune oder eigenes Rate- und PID-Tuning. Probier links mal „AUF SD LADEN“ aus!"
+            tip: "Über das Webinterface überträgst du die .BBL-Dateien anschließend ganz ohne Kabel aufs Handy, Tablet oder den PC – super praktisch für Betaflight Autotune oder eigenes Rate- und PID-Tuning. Probier im Display mal „AUF SD LADEN“ aus!"
           },
           {
             tab: "7. WLAN & Web-UI",
@@ -1229,7 +1230,7 @@
             title: "Hotspot auf dem Feld, Heim-WLAN in der Werkstatt",
             body: "Wenn du deine Blackbox-Dateien herunterladen, Einstellungen bequem am großen Bildschirm ändern oder ein Firmware-Update einspielen willst, schaltest du einfach Wi-Fi ein – ohne Neustart. Unterwegs spannt FieldBuddy seinen eigenen Hotspot auf, zu Hause wählt er sich direkt in dein bestehendes WLAN ein.",
             tipTitle: "Desktop- & Mobile-Ansicht",
-            tip: "Das Webinterface passt sich automatisch an PC-Browser und Smartphone an und spiegelt alles, was du auch am Touchscreen steuern kannst – klick links gern mal zwischen AUS, HOTSPOT und WLAN hin und her."
+            tip: "Das Webinterface passt sich automatisch an PC-Browser und Smartphone an und spiegelt alles, was du auch am Touchscreen steuern kannst – schalte im Display gern mal zwischen AUS, HOTSPOT und WLAN um."
           },
           {
             tab: "8. Idle-Modus",
@@ -1245,7 +1246,7 @@
         brandSub: "For M5Stack CoreS3",
         eyebrow: "Pocket companion for FPV sessions",
         heroTitle: "Leave the laptop at home – your CoreS3 handles the field work.",
-        heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and connect wirelessly from your phone.",
+        heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and use it as a Bluetooth bridge: Betaflight opens wirelessly on your phone, tablet or laptop.",
         heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning. And before you head out, FieldBuddy tells you whether wind and rain at your spot will play along.",
         ctaFlash: "Flash to CoreS3 now",
         ctaTour: "Try the menus interactively",
@@ -1305,6 +1306,7 @@
           wxTitle: "WEATHER", wxGood: "FLY OK", wxCaution: "WINDY", wxWarn: "WARNING", wxRefresh: "REFRESH", wxLoading: "LOADING...",
           wxWind: "Wind", wxGust: "Gusts", wxRain: "Rain", wxLoc: "North Field", wxAge: "Just now",
           wifiTitle: "WI-FI", wifiOff: "OFF", wifiAp: "HOTSPOT", wifiSta: "WI-FI",
+          wifiApTop: "HOTSPOT", wifiStaTop: "NETWORK", wifiNet: "Network: Workshop", wifiSaved: "Saved: Workshop", wifiHint: "Tap WI-FI to connect",
           wifiOffTxt: "Wi-Fi off (saves battery)", wifiApTxt: "Hotspot active · 192.168.4.1", wifiStaTxt: "Connected · fieldbuddy.local",
           diagTitle: "QUAD DIAGNOSE", diagPreflight: "PRE-FLIGHT", diagRc: "RC & MODES", diagImu: "GYRO/LEVEL",
           diagAcc: "ACC CAL.", diagProf: "PROFILES", diagUart: "UART/INFO",
@@ -1325,8 +1327,8 @@
             tab: "2. Bridge",
             screenName: "Bridge",
             title: "Plug in your quad – open Betaflight wirelessly",
-            body: "Plug your quad in via USB-C and open Bridge to see Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. On your phone, simply connect over Bluetooth to “FieldBuddy” – no dangling OTG cables.",
-            tipTitle: "Try clicking the screen on the left",
+            body: "Plug your quad in via USB-C and open Bridge to see Betaflight version, board target, MCU, and live vitals like FC temperature and battery voltage. Then pick “FieldBuddy” over Bluetooth in the Betaflight App on your phone, tablet or laptop and change settings wirelessly – even if your quad has no Bluetooth of its own.",
+            tipTitle: "Try it on the screen",
             tip: "Your three most-used actions sit right at the bottom: hit “ELRS BIND” to trigger receiver binding without CLI, open “QUAD DIAGNOSE” for your pre-flight checks, or toggle “5V OTG OUT” to power the FC from the CoreS3 battery when no LiPo is connected."
           },
           {
@@ -1334,7 +1336,7 @@
             screenName: "Quad Diagnose",
             title: "Pre-flight check & crash diagnosis – 100% props-on safe",
             body: "Open 6 dedicated diagnostic tools straight from Bridge without ever spinning a motor: Pre-Flight traffic light with plain-text arming blockers (including VTX Pit-Mode), live RC sticks & Betaflight modes, live artificial horizon & post-crash gyro noise check, 1-tap Acc calibration, reboot-free PID/Rate profile switching, and a full UART & setup overview.",
-            tipTitle: "Try all 6 tiles on the left",
+            tipTitle: "Try all 6 tiles",
             tip: "Click any tile inside the simulated CoreS3 screen (e.g. PRE-FLIGHT, RC & MODES, GYRO/LEVEL, or PROFILES) to explore the live views."
           },
           {
@@ -1351,15 +1353,15 @@
             title: "A quick check before you drive to the spot",
             body: "The main menu has a flight weather screen. When FieldBuddy is on a Wi-Fi network with internet, it pulls fresh Open-Meteo data every 20 minutes – temperature, wind, gusts, and rain probability – and sums it up as FLY OK, WINDY, or WARNING, plus a short forecast for the next few hours.",
             tipTitle: "Send your location from phone or PC",
-            tip: "Set your spot in the web interface: search a city or ZIP code, type in coordinates, or copy your quad's GPS position with one click. Tap “REFRESH” on the left a few times to cycle through different weather situations."
+            tip: "Set your spot in the web interface: search a city or ZIP code, type in coordinates, or copy your quad's GPS position with one click. Tap “REFRESH” on the screen a few times to cycle through different weather situations."
           },
           {
             tab: "6. Blackbox → SD",
             screenName: "Blackbox",
             title: "Grab Blackbox logs for Autotune & PID tuning",
-            body: "After a test pack, pull Blackbox logs straight from your FC onto the MicroSD card with one tap. Previous files are never overwritten (BF_0001.BBL, BF_0002.BBL…), and live FC temperature stays visible the whole time.",
+            body: "After a test pack, pull Blackbox logs straight from your FC onto the MicroSD card with one tap. Previous files are never overwritten (file names carry number, date and quad name), and live FC temperature stays visible the whole time.",
             tipTitle: "Wireless transfer to your device",
-            tip: "Open the web interface afterwards to download the .BBL files wirelessly to your phone or PC for Betaflight Autotune or custom rate & PID tuning. Try clicking “SAVE TO SD” on the left!"
+            tip: "Open the web interface afterwards to download the .BBL files wirelessly to your phone or PC for Betaflight Autotune or custom rate & PID tuning. Try “SAVE TO SD” on the screen!"
           },
           {
             tab: "7. Wi-Fi & Web-UI",
@@ -1367,7 +1369,7 @@
             title: "Hotspot in the field, home Wi-Fi on the bench",
             body: "Need to grab logs, tweak settings on a bigger screen, or flash a wireless update? Turn on Wi-Fi without rebooting. In the field FieldBuddy creates its own hotspot; at home it joins your existing Wi-Fi network.",
             tipTitle: "Desktop & mobile layouts",
-            tip: "The web UI automatically adapts to desktop browsers and smartphones and mirrors every touchscreen control. Try switching between OFF, HOTSPOT, and WI-FI on the left."
+            tip: "The web UI automatically adapts to desktop browsers and smartphones and mirrors every touchscreen control. Try switching between OFF, HOTSPOT, and WI-FI on the screen."
           },
           {
             tab: "8. Idle Mode",
@@ -1383,7 +1385,7 @@
         brandSub: "Para M5Stack CoreS3",
         eyebrow: "Compañero de bolsillo para sesiones FPV",
         heroTitle: "Deja el portátil en casa: tu CoreS3 se encarga en el campo.",
-        heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y entra sin cables por Bluetooth.",
+        heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y úsalo como puente Bluetooth: Betaflight se abre sin cables en el móvil, la tableta o el portátil.",
         heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates. Y antes de salir, FieldBuddy te dice si el viento y la lluvia acompañan en tu spot.",
         ctaFlash: "Instalar en el CoreS3",
         ctaTour: "Probar los menús",
@@ -1443,6 +1445,7 @@
           wxTitle: "CLIMA", wxGood: "APTO", wxCaution: "VIENTO", wxWarn: "AVISO", wxRefresh: "ACTUALIZAR", wxLoading: "CARGANDO...",
           wxWind: "Viento", wxGust: "Rachas", wxRain: "Lluvia", wxLoc: "Campo Norte", wxAge: "Ahora",
           wifiTitle: "WI-FI", wifiOff: "NO", wifiAp: "HOTSPOT", wifiSta: "RED",
+          wifiApTop: "PUNTO AP", wifiStaTop: "RED WI-FI", wifiNet: "Red: Taller", wifiSaved: "Guardada: Taller", wifiHint: "Pulsa RED para conectar",
           wifiOffTxt: "Wi-Fi apagado (ahorra batería)", wifiApTxt: "Hotspot activo · 192.168.4.1", wifiStaTxt: "Conectado · fieldbuddy.local",
           diagTitle: "DIAGNÓSTICO", diagPreflight: "SEMÁFORO", diagRc: "RC Y MODOS", diagImu: "GIRO/NIVEL",
           diagAcc: "CAL. ACC", diagProf: "PERFILES", diagUart: "UART/INFO",
@@ -1457,14 +1460,14 @@
             title: "Todo ordenado nada más encender",
             body: "FieldBuddy arranca directamente en el Menú Principal. Desde aquí accedes con un toque a Bridge, Blackbox, el clima de vuelo, GPS Warm-Up, Wi-Fi y ajustes del sistema (con Pantalla & Idle, Telemetría y SD).",
             tipTitle: "Haz clic en las tarjetas",
-            tip: "Toca cualquier tarjeta en la pantalla simulada de la izquierda para saltar directamente a esa sección."
+            tip: "Toca cualquier tarjeta en la pantalla simulada para saltar directamente a esa sección."
           },
           {
             tab: "2. Bridge",
             screenName: "Bridge",
             title: "Conecta el dron y abre Betaflight sin cables",
-            body: "Al enchufar el dron por USB-C y abrir Bridge verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Desde el móvil te conectas por Bluetooth a «FieldBuddy».",
-            tipTitle: "Pruébalo en la pantalla de la izquierda",
+            body: "Al enchufar el dron por USB-C y abrir Bridge verás al instante la versión de Betaflight, el target, el chip y datos en vivo como temperatura y voltaje. Después elige «FieldBuddy» por Bluetooth en la app de Betaflight del móvil, la tableta o el portátil y ajusta todo sin cables, aunque tu dron no tenga Bluetooth.",
+            tipTitle: "Pruébalo en la pantalla",
             tip: "Abajo tienes los accesos más útiles: «ELRS BIND» para enlazar tu emisora sin usar CLI, «QUAD DIAGNOSE» para el chequeo previo al vuelo y «SALIDA 5V» para alimentar el FC desde la batería del CoreS3 cuando no hay LiPo conectada."
           },
           {
@@ -1473,7 +1476,7 @@
             title: "Chequeo previo al vuelo y tras golpes – 100 % seguro con hélices",
             body: "Desde Bridge abres 6 herramientas de diagnóstico sin girar motores: semáforo Pre-Flight con bloqueos de armado en texto claro (incl. VTX Pit-Mode), canales RC y modos en vivo, horizonte artificial y ruido del giroscopio tras un golpe, calibración ACC en 1 toque, cambio de perfiles PID/Rate sin reiniciar y resumen de UARTs.",
             tipTitle: "Prueba las 6 tarjetas",
-            tip: "Pulsa cualquiera de las 6 tarjetas en la pantalla izquierda (SEMÁFORO, RC Y MODOS, GIRO/NIVEL, PERFILES…) para ver las vistas interactivas."
+            tip: "Pulsa cualquiera de las 6 tarjetas en la pantalla (SEMÁFORO, RC Y MODOS, GIRO/NIVEL, PERFILES…) para ver las vistas interactivas."
           },
           {
             tab: "4. GPS Warm-Up",
@@ -1489,7 +1492,7 @@
             title: "Comprueba si merece la pena ir al spot",
             body: "En el menú principal tienes el clima de vuelo. Si FieldBuddy está en un Wi-Fi con Internet, consulta Open-Meteo cada 20 minutos – temperatura, viento, rachas y probabilidad de lluvia – y lo resume como APTO, VIENTO o AVISO, con una pequeña previsión de las próximas horas.",
             tipTitle: "Envía tu ubicación desde el móvil o PC",
-            tip: "Fija tu spot en la interfaz web: busca una ciudad o código postal, escribe coordenadas o copia la posición GPS de tu dron con un clic. Pulsa varias veces «ACTUALIZAR» a la izquierda para ver distintas situaciones."
+            tip: "Fija tu spot en la interfaz web: busca una ciudad o código postal, escribe coordenadas o copia la posición GPS de tu dron con un clic. Pulsa varias veces «ACTUALIZAR» en la pantalla para ver distintas situaciones."
           },
           {
             tab: "6. Blackbox → SD",
@@ -1497,7 +1500,7 @@
             title: "Guarda tus logs para Autotune y ajuste PID",
             body: "Tras el vuelo, descarga el flash Blackbox del FC directamente a la MicroSD con un toque. Nunca sobrescribe vuelos anteriores y mantiene visible la temperatura del FC.",
             tipTitle: "Descarga sin cables",
-            tip: "Luego entra en la interfaz web para pasar los .BBL a tu móvil o PC sin cables y analizarlos para Betaflight Autotune o ajustar tus rates y PID. ¡Prueba «GUARDAR SD» a la izquierda!"
+            tip: "Luego entra en la interfaz web para pasar los .BBL a tu móvil o PC sin cables y analizarlos para Betaflight Autotune o ajustar tus rates y PID. ¡Prueba «GUARDAR SD» en la pantalla!"
           },
           {
             tab: "7. Wi-Fi y Web-UI",
@@ -1521,13 +1524,13 @@
         brandSub: "适用于 M5Stack CoreS3",
         eyebrow: "户外 FPV 飞行随身助手",
         heroTitle: "不用再背笔记本电脑出门——外场调参交给 CoreS3。",
-        heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，就能用手机蓝牙直接连接调参。",
+        heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，它就是一座蓝牙桥：手机、平板或笔记本都能无线打开 Betaflight 调参。",
         heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。出发前，FieldBuddy 还能告诉你飞场的风和雨是否适合飞行。",
         ctaFlash: "立即刷入 CoreS3",
         ctaTour: "交互体验各个界面",
         heroHint: "点击切换表情",
         tutTitle: "直接体验 FieldBuddy 界面",
-        tutSub: "按步骤浏览，或直接点击左侧模拟 CoreS3 屏幕上的按钮。",
+        tutSub: "按步骤浏览，或直接点击模拟 CoreS3 屏幕上的按钮。",
         simInteract: "屏幕按钮可直接点击",
         prev: "← 上一步",
         next: "下一步 →",
@@ -1581,6 +1584,7 @@
           wxTitle: "飞行天气", wxGood: "适飞", wxCaution: "有风", wxWarn: "警示", wxRefresh: "刷新天气", wxLoading: "获取中...",
           wxWind: "风速", wxGust: "阵风", wxRain: "降水", wxLoc: "北郊飞场", wxAge: "刚刚",
           wifiTitle: "WI-FI", wifiOff: "关", wifiAp: "热点", wifiSta: "Wi-Fi",
+          wifiApTop: "自建热点", wifiStaTop: "加入网络", wifiNet: "网络: 工作室", wifiSaved: "已保存: 工作室", wifiHint: "点击 Wi-Fi 进行连接",
           wifiOffTxt: "Wi-Fi 已关闭 (省电)", wifiApTxt: "热点已开启 · 192.168.4.1", wifiStaTxt: "已连接 · fieldbuddy.local",
           diagTitle: "穿越机诊断", diagPreflight: "起飞检查", diagRc: "通道/模式", diagImu: "陀螺/姿态",
           diagAcc: "校准ACC", diagProf: "配置切换", diagUart: "串口/概览",
@@ -1595,14 +1599,14 @@
             title: "开机直达主菜单，常用工具一目了然",
             body: "FieldBuddy 开机后直接进入主菜单。一键即可进入无线桥接、黑匣子导出、飞行天气、GPS 预热、Wi-Fi 与系统设置（含显示与待机、遥测开关与 MicroSD 管理）。",
             tipTitle: "点击屏幕磁贴",
-            tip: "你可以直接点击左侧模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
+            tip: "你可以直接点击模拟屏幕中的任意一个磁贴，立刻跳转到对应的功能界面。"
           },
           {
             tab: "2. 无线桥接",
             screenName: "无线桥接",
             title: "插上飞机，手机蓝牙直连 Betaflight",
-            body: "用 USB-C 连上飞控并进入无线桥接后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。打开手机 Betaflight App 搜索并连接蓝牙 “FieldBuddy”，彻底告别拖着线调参。",
-            tipTitle: "直接点击左侧屏幕试试",
+            body: "用 USB-C 连上飞控并进入无线桥接后，屏幕立刻显示固件版本、飞控型号、芯片以及飞控温度和电压。在手机、平板或笔记本的 Betaflight App 里通过蓝牙选择 “FieldBuddy”，即可无线调参——飞机本身没有蓝牙也没问题。",
+            tipTitle: "直接点击屏幕试试",
             tip: "底部三个常用快捷按钮随手可用：点“ELRS 对频”无需敲命令行即可对频，点“QUAD DIAGNOSE”进入起飞前诊断，没插电池时点“5V 供电”由 CoreS3 直接给飞控供电。"
           },
           {
@@ -1611,7 +1615,7 @@
             title: "带桨安全诊断——起飞前与炸机后一键体检",
             body: "在无线桥接底部即可进入 6 项不转电机的安全诊断工具：起飞红绿灯与明文解锁阻断原因（含图传 Pit-Mode 提醒）、实时遥控通道与模式、人工地平线与炸机后陀螺静止噪声检测、一键加速度计校准、免重启切换 PID/Rate 配置，以及完整串口与协议概览。",
             tipTitle: "6 个磁贴均可点击体验",
-            tip: "点击左侧模拟屏幕中的任意诊断磁贴（起飞检查、通道/模式、陀螺/姿态、配置切换等）即可预览实时界面。"
+            tip: "点击模拟屏幕中的任意诊断磁贴（起飞检查、通道/模式、陀螺/姿态、配置切换等）即可预览实时界面。"
           },
           {
             tab: "4. GPS 预热",
@@ -1627,7 +1631,7 @@
             title: "出发前先看看飞场天气",
             body: "主菜单中新增了飞行天气。FieldBuddy 连入可上网的 Wi-Fi 后，每 20 分钟从 Open-Meteo 获取气温、风速、阵风和降水概率，并直接给出“适飞”、“有风”或“警示”的评估，还附带未来几小时的简要预报。",
             tipTitle: "用手机或电脑发送位置",
-            tip: "在网页端设置飞场位置：搜索城市或邮编、手动填写经纬度，或一键使用飞机 GPS 的当前位置。多点几次左侧“刷新天气”可以体验不同的天气情况。"
+            tip: "在网页端设置飞场位置：搜索城市或邮编、手动填写经纬度，或一键使用飞机 GPS 的当前位置。多点几次屏幕上的“刷新天气”可以体验不同的天气情况。"
           },
           {
             tab: "6. 黑匣子备份",
@@ -1635,7 +1639,7 @@
             title: "一键存日志，轻松做 Autotune 与 PID 精调",
             body: "飞完一轮后，一键把飞控里的黑匣子闪存保存到 MicroSD 卡上。每次自动递增编号永不覆盖旧记录，下载过程中还能随时盯着飞控温度。",
             tipTitle: "无线传到电脑或手机",
-            tip: "随后打开网页端即可把 .BBL 日志无线下载到手机或电脑，用来做 Betaflight Autotune 或手调 Rate/PID 非常顺手。点一下左侧“保存到SD卡”试试看！"
+            tip: "随后打开网页端即可把 .BBL 日志无线下载到手机或电脑，用来做 Betaflight Autotune 或手调 Rate/PID 非常顺手。点一下屏幕上的“保存到SD卡”试试看！"
           },
           {
             tab: "7. Wi-Fi 网页端",
@@ -1643,7 +1647,7 @@
             title: "户外自建热点，在家连入现有 Wi-Fi",
             body: "想传黑匣子文件、在大屏上改设置或无线更新固件时，随时开启 Wi-Fi（无需重启）。户外可自建热点，在家则直接连入现有路由器。",
             tipTitle: "桌面端与手机端双适配",
-            tip: "网页端自动适配电脑浏览器与手机屏幕，几乎涵盖所有触屏功能。点击左侧按钮可切换关闭、热点与 Wi-Fi 状态。"
+            tip: "网页端自动适配电脑浏览器与手机屏幕，几乎涵盖所有触屏功能。点击屏幕上的按钮可切换关闭、热点与 Wi-Fi 状态。"
           },
           {
             tab: "8. 待机模式",
@@ -1659,9 +1663,9 @@
 
     let currentLang = "de";
     let currentStep = 0;
-    let loadedFwVersion = "2.25.1";
+    let loadedFwVersion = "2.26.0";
     let loadedManifest = null; // Static manifest of the current language-independent firmware parts
-    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.25.1.bin";
+    let loadedOtaPath = "./firmware/fieldbuddy-cores3-ota-v2.26.0.bin";
     let activeSeedBlobUrl = null;
     let activeManifestBlobUrl = null;
 
@@ -2746,7 +2750,7 @@
                     <div class="sim-sub-txt" style="margin-top:3px;color:#F8FAFC">${simState.bblPct}% | 218 KB/s | BF_0013.BBL</div>
                   </div>` : `
                   <div>
-                    <div class="sim-sub-txt" style="color:${done ? "#22C55E" : "#94A3B8"};font-size:9.5px">${done ? s.bblDone : "/blackbox/BF_XXXX.BBL"}</div>
+                    <div class="sim-sub-txt" style="color:${done ? "#22C55E" : "#94A3B8"};font-size:9.5px">${done ? s.bblDone : "SD: /blackbox"}</div>
                     <div class="sim-sub-txt pu" style="margin-top:2px">Web-UI: http://fieldbuddy.local</div>
                   </div>`}
               </div>
@@ -2772,13 +2776,13 @@
             <div class="sim-body">
               <div class="sim-card ${cardCls}" style="flex:1;justify-content:center;gap:4px;">
                 <div style="font-size:12px;font-weight:800;color:${statusCol}">${statusTxt}</div>
-                <div class="sim-sub-txt" style="color:#F8FAFC;font-size:9.5px">${wm === 1 ? "SSID: FieldBuddy  PW: fieldbuddy" : (wm === 2 ? "WLAN: Werkstatt-WLAN" : "WLAN gespeichert: Werkstatt-WLAN")}</div>
-                <div class="sim-sub-txt cy" style="font-size:9.5px">${wm === 0 ? "Web-UI bei Bedarf direkt aktivierbar" : "http://fieldbuddy.local"}</div>
+                <div class="sim-sub-txt" style="color:#F8FAFC;font-size:9.5px">${wm === 1 ? "SSID: FieldBuddy  PW: fieldbuddy" : (wm === 2 ? s.wifiNet : s.wifiSaved)}</div>
+                <div class="sim-sub-txt cy" style="font-size:9.5px">${wm === 0 ? s.wifiHint : "http://fieldbuddy.local"}</div>
               </div>
               <div class="sim-btns3">
                 <button class="sim-btn ${wm === 0 ? "rd" : ""}" type="button" onclick="simSetWifi(0)"><span class="t">WI-FI</span><span class="m">${s.wifiOff}</span></button>
-                <button class="sim-btn ${wm === 1 ? "pu" : ""}" type="button" onclick="simSetWifi(1)"><span class="t">AP</span><span class="m">${s.wifiAp}</span></button>
-                <button class="sim-btn ${wm === 2 ? "gn" : ""}" type="button" onclick="simSetWifi(2)"><span class="t">NETZ</span><span class="m">${s.wifiSta}</span></button>
+                <button class="sim-btn ${wm === 1 ? "pu" : ""}" type="button" onclick="simSetWifi(1)"><span class="t">${s.wifiApTop}</span><span class="m">${s.wifiAp}</span></button>
+                <button class="sim-btn ${wm === 2 ? "gn" : ""}" type="button" onclick="simSetWifi(2)"><span class="t">${s.wifiStaTop}</span><span class="m">${s.wifiSta}</span></button>
               </div>
             </div>
           </div>`;

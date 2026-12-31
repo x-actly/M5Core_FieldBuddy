@@ -126,6 +126,7 @@ private:
     void handleBlackboxCancel();
     void handleBlackboxErase();
     void handleGpsToggle();
+    void handleTimeSync();
     void handleGpsSatsApi();
     void handleRxBind();
     void handleSdFilesApi();

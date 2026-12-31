@@ -48,6 +48,24 @@ bool parseJsonFloat(const char* json, const char* key, float* out, const char* e
     return true;
 }
 
+// "Thu, 31 Dec 2026 06:55:58 GMT" -> UTC epoch, 0 if malformed
+time_t parseHttpDate(const char* s) {
+    char mon[4] = "";
+    tm t = {};
+    if (!s || sscanf(s, "%*3s, %d %3s %d %d:%d:%d", &t.tm_mday, mon, &t.tm_year,
+                     &t.tm_hour, &t.tm_min, &t.tm_sec) != 6) {
+        return 0;
+    }
+    static constexpr const char* MONTHS = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    const char* m = strstr(MONTHS, mon);
+    if (!m || (m - MONTHS) % 3 != 0) {
+        return 0;
+    }
+    t.tm_mon = static_cast<int>(m - MONTHS) / 3;
+    t.tm_year -= 1900;
+    return mktime(&t); // no TZ configured: mktime works in UTC
+}
+
 bool parseJsonInt(const char* json, const char* key, int* out, const char* endLimit = nullptr) {
     const char* p = findJsonKey(json, key, endLimit);
     if (!p || !out) return false;
@@ -208,10 +226,13 @@ WeatherData WeatherManager::getSnapshot() const {
     return copy;
 }
 
+uint8_t WeatherManager::windDirToIndex(uint16_t deg) {
+    return static_cast<uint8_t>((((deg + 22u) % 360u) / 45u) & 7u);
+}
+
 const char* WeatherManager::windDirToCompass(uint16_t deg) {
     static constexpr const char* DIRS[8] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
-    const uint16_t idx = ((deg + 22u) % 360u) / 45u;
-    return DIRS[idx & 7u];
+    return DIRS[windDirToIndex(deg)];
 }
 
 WeatherEffect WeatherManager::classifyEffect(uint8_t wmoCode, bool isDay,
@@ -281,6 +302,16 @@ void WeatherManager::poll(uint32_t nowMs, bool internetAvailable, bool busyWithR
     }
 }
 
+bool WeatherManager::takeLocalTime(time_t* out) {
+    if (!out || _localTime == 0 || xSemaphoreTake(weatherMutex, 0) != pdTRUE) {
+        return false;
+    }
+    *out = _localTime + static_cast<time_t>((millis() - _localTimeAtMs) / 1000UL);
+    _localTime = 0;
+    xSemaphoreGive(weatherMutex);
+    return true;
+}
+
 void WeatherManager::fetchTaskEntry(void* arg) {
     auto* self = static_cast<WeatherManager*>(arg);
     if (self) {
@@ -321,13 +352,25 @@ void WeatherManager::runFetchJob() {
 
     WeatherData fresh;
     bool ok = false;
+    time_t localTime = 0;
+    uint32_t localTimeAtMs = 0;
     char err[48] = "";
 
     if (http.begin(client, url)) {
+        const char* wantedHeaders[] = {"Date"};
+        http.collectHeaders(wantedHeaders, 1);
         const int code = http.GET();
         if (code == 200) {
+            localTimeAtMs = millis();
             String body = http.getString();
             const char* raw = body.c_str();
+
+            // Server time (UTC) + offset of the flying spot = local time for the device clock
+            int utcOffset = 0;
+            const time_t utc = parseHttpDate(http.header("Date").c_str());
+            if (utc > 0 && parseJsonInt(raw, "utc_offset_seconds", &utcOffset)) {
+                localTime = utc + utcOffset;
+            }
 
             const char* curObj = strstr(raw, "\"current\":{");
             const char* curEnd = curObj ? strchr(curObj, '}') : nullptr;
@@ -421,6 +464,10 @@ void WeatherManager::runFetchJob() {
     }
 
     if (xSemaphoreTake(weatherMutex, pdMS_TO_TICKS(150)) == pdTRUE) {
+        if (localTime > 0) {
+            _localTime = localTime;
+            _localTimeAtMs = localTimeAtMs;
+        }
         if (ok) {
             _data = fresh;
         } else {

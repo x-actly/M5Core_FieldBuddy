@@ -289,13 +289,40 @@ bool SdManager::formatFat32(char* errOut, size_t errSize) {
     return true;
 }
 
-bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize) {
-    if (!_mounted || !outPath || outSize < 24) {
+bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize, const char* date, const char* quadName) {
+    if (!_mounted || !outPath || outSize < 56) {
         return false;
     }
+
+    char suffix[32] = "";
+    size_t n = 0;
+    if (date && date[0]) {
+        n = static_cast<size_t>(snprintf(suffix, sizeof(suffix), "_%.10s", date));
+    }
+    // Quad name: only characters that are safe in FAT file names, URLs and HTTP headers
+    size_t added = 0;
+    bool gap = false;
+    for (const char* p = quadName ? quadName : ""; *p && added < 16; ++p) {
+        const char c = *p;
+        const bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        if (!ok) {
+            gap = added > 0;
+            continue;
+        }
+        if (added == 0) suffix[n++] = '_';
+        if (gap) {
+            suffix[n++] = '-';
+            added++;
+            gap = false;
+        }
+        suffix[n++] = c;
+        added++;
+    }
+    suffix[n] = '\0';
+
     ensureDirectories();
 
-    // Scan /blackbox to find the highest existing BF_XXXX.BBL index so we NEVER
+    // Scan /blackbox to find the highest existing BF_XXXX*.BBL index so we NEVER
     // overwrite or collide with existing logs (even if earlier files were deleted).
     uint16_t maxIdx = 0;
     File dir = SD.open(AppConfig::SD_BLACKBOX_DIR);
@@ -308,7 +335,7 @@ bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize) {
                 base = base ? (base + 1) : rawName;
 
                 unsigned int num = 0;
-                if (sscanf(base, "BF_%u.", &num) == 1 || sscanf(base, "bf_%u.", &num) == 1) {
+                if (sscanf(base, "BF_%u", &num) == 1 || sscanf(base, "bf_%u", &num) == 1) {
                     if (num > maxIdx && num < 9999) {
                         maxIdx = static_cast<uint16_t>(num);
                     }
@@ -321,7 +348,7 @@ bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize) {
     }
 
     for (uint16_t idx = static_cast<uint16_t>(maxIdx + 1); idx <= 9999; ++idx) {
-        snprintf(outPath, outSize, "%s/BF_%04u.BBL", AppConfig::SD_BLACKBOX_DIR, idx);
+        snprintf(outPath, outSize, "%s/BF_%04u%s.BBL", AppConfig::SD_BLACKBOX_DIR, idx, suffix);
         if (!SD.exists(outPath)) {
             return true;
         }
@@ -329,7 +356,7 @@ bool SdManager::makeNextBlackboxPath(char* outPath, size_t outSize) {
 
     // Fallback scan from 1 only if 9999 was reached
     for (uint16_t idx = 1; idx <= maxIdx; ++idx) {
-        snprintf(outPath, outSize, "%s/BF_%04u.BBL", AppConfig::SD_BLACKBOX_DIR, idx);
+        snprintf(outPath, outSize, "%s/BF_%04u%s.BBL", AppConfig::SD_BLACKBOX_DIR, idx, suffix);
         if (!SD.exists(outPath)) {
             return true;
         }

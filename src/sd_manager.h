@@ -31,8 +31,9 @@ public:
 
     void refreshStats();
 
-    // Next sequential filename e.g. /blackbox/BF_0001.BBL
-    bool makeNextBlackboxPath(char* outPath, size_t outSize);
+    // Next sequential filename e.g. /blackbox/BF_0001_2026-12-31_MyQuad.BBL
+    // date and quadName are optional ("" = left out); unsafe characters are replaced
+    bool makeNextBlackboxPath(char* outPath, size_t outSize, const char* date, const char* quadName);
 
     // True if the file is readable on the currently inserted card with at least minBytes
     bool hasFile(const char* path, uint32_t minBytes);

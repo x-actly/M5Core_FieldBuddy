@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 enum class FpvFlightRating : uint8_t {
     UNKNOWN = 0,
@@ -71,11 +72,15 @@ public:
     // Thread-safe snapshot copy of latest weather data
     WeatherData getSnapshot() const;
 
+    // One-shot: local time at the flying spot, taken from the last weather response
+    bool takeLocalTime(time_t* out);
+
     // Synchronous geocoding helper for Web-UI city search (returns JSON array string)
     // Format: [{"name":"Berlin","admin":"Berlin","country":"DE","lat":52.52,"lon":13.40}, ...]
     static void searchLocationJson(const char* query, char* outJson, size_t outSize);
 
-    static const char* windDirToCompass(uint16_t deg);
+    static uint8_t windDirToIndex(uint16_t deg); // 0 = N, 1 = NE ... 7 = NW
+    static const char* windDirToCompass(uint16_t deg); // German, used by the web UI
     static WeatherEffect classifyEffect(uint8_t wmoCode, bool isDay, float windKmh, float gustKmh);
     static FpvFlightRating classifyFlightRating(uint8_t wmoCode, float precipMm,
                                                 float windKmh, float gustKmh,
@@ -95,4 +100,6 @@ private:
     uint32_t _lastAttemptMs = 0;
 
     WeatherData _data;
+    time_t _localTime = 0; // 0 = nothing new
+    uint32_t _localTimeAtMs = 0;
 };

@@ -35,7 +35,7 @@ const STATUS = {
   flashSupported: true, flashTotal: 16 * MB, flashUsed: 6.4 * MB, bblBusy: false, bblState: 0, bblPct: 0, bblKbps: 0, bblMsg: 'Bereit',
   gpsActive: true, gpsFix: 2, gpsSats: 14, gpsMaxSat: 15, gpsAlt: 182, gpsHdop: 92, gpsPkt: 1420, gpsSec: 84,
   telem: { showFcTemp: true, showVbat: true, showCpuLoad: true, showVtxInfo: true, showTraffic: true },
-  sys: { lang: 0, idle: 30, eyeStyle: 0, eyeColor: 0, eyeSpeed: 1, emoteDur: 6, idleBat: 0, showWifi: true, weatherEyes: true, batMood: true,
+  sys: { lang: 1, idle: 30, eyeStyle: 0, eyeColor: 0, eyeSpeed: 1, emoteDur: 6, idleBat: 0, showWifi: true, weatherEyes: true, batMood: true,
     bootAnim: true, flip: false, otgAutoOff: true, pauseWifiOnBle: true, gpsTarget: 12, sleep: 3, bright: 160, sdLog: true,
     soundVol: 2, soundSig: true, soundBud: true, soundTch: true },
   emote: 0, wxValid: true, wxTemp: 18.4, wxRating: 1, wxEffect: 0,
@@ -51,7 +51,7 @@ const API = {
   '/api/gps/sats': { fc: true, valid: true, fix: 2, sats: 14, maxSat: 15, lat: 50, lon: 10, alt: 182, speed: 0.1, course: 0, hdop: 92, pkt: 1420, err: 0, to: 0, dt: 100, svValid: true,
     list: [[0, 5, 31, 46], [0, 13, 31, 44], [2, 11, 31, 43], [2, 25, 31, 41], [0, 15, 31, 39], [6, 74, 31, 38], [3, 23, 31, 36], [2, 4, 31, 34], [0, 24, 31, 33], [6, 68, 31, 30], [3, 37, 20, 24], [0, 29, 20, 19]]
       .map(([g, id, q, c]) => ({ g, id, q, c })) },
-  '/api/sd/files': { mounted: true, freeMb: 29081, totalMb: 30436, files: [['BF_0012.BBL', 6.1], ['BF_0011.BBL', 9.8], ['BF_0010.BBL', 4.7]]
+  '/api/sd/files': { mounted: true, freeMb: 29081, totalMb: 30436, files: [['BF_0012_2026-12-30_Pavo20.BBL', 6.1], ['BF_0011_2026-12-30_Pavo20.BBL', 9.8], ['BF_0010_2026-12-28_Meteor75.BBL', 4.7]]
     .map(([name, mb]) => ({ name, path: '/blackbox/' + name, size: Math.round(mb * MB) })) },
   '/api/diag': { fc: true, bleBusy: false, bblBusy: false, fcTarget: 'BETAFPVG473', fcVer: 'BF 4.5.1', fcMcu: 'STM32G474', statusValid: true, armFlags: 0,
     sensors: 32 | 1 | 2 | 8, cycleUs: 250, i2cErr: 0, cpu: 14, tempValid: true, tempC: 41, pidProf: 0, rateProf: 0, vbatValid: true, vbat: 15.84, cells: 4,
@@ -62,9 +62,7 @@ const API = {
 };
 
 /* ---------------- tiny page server ---------------- */
-// Labels the tour does not translate yet
 const tour = readFileSync(join(ROOT, 'docs/index.html'), 'utf8')
-  .replaceAll('WLAN: Werkstatt-WLAN', 'Network: Workshop').replaceAll('>NETZ<', '>NETWORK<')
   .replace(/<script type="module"[^>]*><\/script>/, '');
 const webui = readFileSync(join(ROOT, 'src/web_ui_html.h'), 'utf8').match(/R"rawliteral\(([\s\S]*)\)rawliteral"/)[1];
 const server = createServer((req, res) => {

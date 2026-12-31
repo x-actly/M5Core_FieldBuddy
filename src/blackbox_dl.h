@@ -21,7 +21,8 @@ class BlackboxDownloader {
 public:
     BlackboxDownloader() = default;
 
-    bool startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, bool eraseAfter = false);
+    bool startDownload(UsbCdcHost& usb, SdManager& sd, uint32_t totalBytes, const char* quadName,
+                       bool eraseAfter = false);
     bool startErase(UsbCdcHost& usb, SdManager& sd);
     void cancel(SdManager* sd = nullptr);
     void clearResult();
@@ -80,7 +81,7 @@ private:
     BlackboxState _state = BlackboxState::IDLE;
     File _file;
     bool _fileCreatedByUs = false;
-    char _filePath[40] = "";
+    char _filePath[64] = "";
     char _statusMsg[64] = "Bereit";
 
     uint32_t _backedUpBytes = 0;

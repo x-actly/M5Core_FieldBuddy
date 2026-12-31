@@ -10,6 +10,7 @@ namespace {
 constexpr uint16_t MSP_FC_VARIANT           = 2;
 constexpr uint16_t MSP_FC_VERSION           = 3;
 constexpr uint16_t MSP_BOARD_INFO           = 4;
+constexpr uint16_t MSP_NAME                 = 10;
 constexpr uint16_t MSP_RX_CONFIG            = 44;
 constexpr uint16_t MSP_CF_SERIAL_CONFIG     = 54;
 constexpr uint16_t MSP_DATAFLASH_SUMMARY    = 70;
@@ -84,6 +85,8 @@ void MspTelemetry::reset() {
     _hasFcTarget = false;
     _fcMcu[0] = '\0';
     _hasFcMcu = false;
+    _craftName[0] = '\0';
+    _hasCraftName = false;
     _infoRetries = 0;
 
     _tempC = 0;
@@ -179,6 +182,7 @@ bool MspTelemetry::isTrackedCmd(uint16_t cmd) {
     return cmd == MSP_FC_VARIANT ||
            cmd == MSP_FC_VERSION ||
            cmd == MSP_BOARD_INFO ||
+           cmd == MSP_NAME ||
            cmd == MSP_RX_CONFIG ||
            cmd == MSP_CF_SERIAL_CONFIG ||
            cmd == MSP2_COMMON_SERIAL_CONFIG ||
@@ -409,7 +413,7 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
     }
 
     // Fast initial identity discovery right after FC plug-in (~150 ms per query)
-    if ((!_hasFcVersion || !_hasFcTarget || !_hasFcMcu) && _infoRetries < 12) {
+    if ((!_hasFcVersion || !_hasFcTarget || !_hasCraftName || !_hasFcMcu) && _infoRetries < 16) {
         if (nowMs - _lastPollMs < 160) {
             return;
         }
@@ -419,6 +423,8 @@ void MspTelemetry::pollIdle(UsbCdcHost& usb, uint32_t nowMs, bool requestFlashAl
             sendMspV1(usb, static_cast<uint8_t>(MSP_FC_VERSION));
         } else if (!_hasFcTarget) {
             sendMspV1(usb, static_cast<uint8_t>(MSP_BOARD_INFO));
+        } else if (!_hasCraftName && _infoRetries < 10) { // leave retries for the MCU query
+            sendMspV1(usb, static_cast<uint8_t>(MSP_NAME));
         } else if (!_hasFcMcu) {
             sendMspV2(usb, MSP2_MCU_INFO);
         }
@@ -700,6 +706,10 @@ void MspTelemetry::handleFrame(uint16_t cmd, const uint8_t* payload, uint16_t le
             break;
         case MSP_BOARD_INFO:
             parseBoardInfo(payload, len);
+            break;
+        case MSP_NAME: // empty reply = no craft name set in Betaflight
+            copySafeAscii(_craftName, sizeof(_craftName), payload, len);
+            _hasCraftName = true;
             break;
         case MSP_ACC_CALIBRATION:
             if (_accCalState == AccCalState::PENDING) {

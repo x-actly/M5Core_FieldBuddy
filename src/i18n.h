@@ -243,7 +243,29 @@ struct UiStrings {
     const char* eraseSaveTop;
     const char* eraseSaveMain;
     const char* diagCalFail;
+
+    // Weather: wind direction (N, NE, E ...)
+    const char* compass[8];
+
+    // Diagnose screens
+    const char* diagNoBlockers;
+    const char* diagReadStatus;
+    const char* diagReadImu;
+    const char* diagReadPorts;
+    const char* diagSensorsLbl;
+    const char* diagPowerLbl;
+    const char* diagNoLipo;
+    const char* diagUsedFmt;
+    const char* diagModesHint;
+    const char* diagPidTitle;
+    const char* diagRateTitle;
+    const char* diagProfActive;
+    const char* diagProfSelect;
 };
 
 const UiStrings& getUiStrings(AppConfig::Language lang);
 const char* getLangCode(AppConfig::Language lang);
+
+// Status and error messages are created in German (the web UI and the logs use them as they are).
+// Returns the text for the display; unknown messages are returned unchanged. buf may hold the result.
+const char* localizeMsg(AppConfig::Language lang, const char* msg, char* buf, size_t bufSize);

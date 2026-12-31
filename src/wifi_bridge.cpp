@@ -1,4 +1,5 @@
 #include "wifi_bridge.h"
+#include "device_clock.h"
 #include "robot_eyes.h"
 #include "web_ui_html.h"
 
@@ -290,6 +291,7 @@ void WifiBridge::setupWebRoutes() {
     _web.on("/api/weather/location", HTTP_POST, [this]() { handleWeatherLocation(); });
     _web.on("/api/weather/from_gps", HTTP_POST, [this]() { handleWeatherFromGps(); });
     _web.on("/api/weather/refresh", HTTP_POST, [this]() { handleWeatherRefresh(); });
+    _web.on("/api/time", HTTP_POST, [this]() { handleTimeSync(); });
     _web.on("/api/diag", HTTP_GET, [this]() { handleDiagApi(); });
     _web.on("/api/diag/cal_acc", HTTP_POST, [this]() { handleDiagCalAcc(); });
     _web.on("/api/diag/cal_acc", HTTP_GET, [this]() { handleDiagCalAccState(); });
@@ -688,6 +690,13 @@ void WifiBridge::handleBlackboxErase() {
     }
     bool ok = _cb.startBlackboxErase ? _cb.startBlackboxErase() : false;
     _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Nicht bereit");
+}
+
+void WifiBridge::handleTimeSync() {
+    // Local time of the browser in seconds, sent once per page load
+    const time_t local = static_cast<time_t>(strtoll(_web.arg("local").c_str(), nullptr, 10));
+    const bool ok = DeviceClock::setLocal(local);
+    _web.send(ok ? 200 : 400, "text/plain", ok ? "OK" : "Ungueltige Zeit");
 }
 
 void WifiBridge::handleGpsToggle() {

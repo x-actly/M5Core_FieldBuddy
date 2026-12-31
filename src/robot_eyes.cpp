@@ -1497,6 +1497,15 @@ void RobotEyes::applyMatrixPass(M5Canvas& canvas, bool roundDots) const {
     }
 }
 
+// Roboto has no Chinese glyphs: switch to efontCN as soon as the text contains a CJK character
+static const lgfx::IFont* otaFont(const char* text) {
+    for (const char* p = text; p && *p; ++p) {
+        const uint8_t c = static_cast<uint8_t>(*p);
+        if (c >= 0xE4 && c <= 0xE9) return &fonts::efontCN_16;
+    }
+    return UiFonts::label();
+}
+
 void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
                           bool done, bool error, const char* subText, uint32_t nowMs) {
     canvas.fillSprite(EYE_BG);
@@ -1514,9 +1523,9 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         applyPostStylePass(canvas, nowMs, BatteryTier::SCARED_RED);
 
         canvas.setTextDatum(middle_center);
-        canvas.setFont(UiFonts::label());
+        canvas.setFont(otaFont(subText));
         canvas.setTextColor(0xEF4444u);
-        canvas.drawString(subText && subText[0] ? subText : "OTA Fehler", 160, 212);
+        canvas.drawString(subText && subText[0] ? subText : "UPDATE ERROR", 160, 212);
         canvas.pushSprite(0, 0);
         return;
     }
@@ -1546,9 +1555,9 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         canvas.fillRoundRect(24, 192, 272, 12, 6, 0x0A331Bu);
         canvas.fillRoundRect(24, 192, 272, 12, 6, 0x22C55Eu);
         canvas.setTextDatum(middle_center);
-        canvas.setFont(UiFonts::label());
+        canvas.setFont(otaFont(subText));
         canvas.setTextColor(0x4ADE80u);
-        canvas.drawString(subText && subText[0] ? subText : "UPDATE OK! NEUSTART...", 160, 222);
+        canvas.drawString(subText && subText[0] ? subText : "UPDATE OK!", 160, 222);
         canvas.pushSprite(0, 0);
         return;
     }
@@ -1614,7 +1623,7 @@ void RobotEyes::renderOta(M5Canvas& canvas, uint32_t bytesWritten, int8_t pct,
         snprintf(lbl, sizeof(lbl), "FLASHING  %.0f KB", static_cast<float>(bytesWritten) / 1024.0f);
     }
     canvas.setTextDatum(middle_center);
-    canvas.setFont(UiFonts::label());
+    canvas.setFont(otaFont(subText));
     canvas.setTextColor(0x8CE8FFu);
     canvas.drawString(lbl, 160, 222);
 

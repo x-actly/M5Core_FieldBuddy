@@ -994,7 +994,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
             </div>
           </div>
           <div id="wxSearchStatus" style="font-size:.8rem;color:var(--mu);margin-bottom:6px"></div>
-          <div id="wxSearchResults" class="net-list" style="margin-top:0;margin-bottom:12px"></div>
+          <div id="wxSearchResults" data-raw class="net-list" style="margin-top:0;margin-bottom:12px"></div>
 
           <div class="form-grid" style="padding-top:10px;border-top:1px solid var(--bd)">
             <div class="field">
@@ -1026,7 +1026,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
         <div class="page-head">
           <div>
             <h1>Blackbox &rarr; MicroSD</h1>
-            <p>FC Dataflash direkt auf die MicroSD sichern (nummeriert als <code>BF_XXXX.BBL</code>, überschreibt nie)</p>
+            <p>FC Dataflash direkt auf die MicroSD sichern (Dateiname mit Nummer, Datum und Quad-Name, überschreibt nie)</p>
           </div>
           <span id="bblTempBadge" class="chip">FC Temp: -- &deg;C</span>
         </div>
@@ -1426,7 +1426,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:5px;color:var(--cy);bord
               <button class="btn rd" onclick="setWifiMode(0)">Wi-Fi aus</button>
             </div>
             <div id="wifiScanStatus" style="margin-top:8px;font-size:.8rem;color:var(--mu)"></div>
-            <div id="scanResults" class="net-list"></div>
+            <div id="scanResults" data-raw class="net-list"></div>
 
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)">
               <div class="card-h" style="margin-bottom:8px">Eigener Hotspot (Name &amp; Passwort)</div>
@@ -1602,6 +1602,230 @@ function setSelectSafe(id, val){
 function esc(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+
+/* ================= LANGUAGE: GERMAN SOURCE TEXTS -> ENGLISH ================= */
+// The page is written in German. If the device language is not German, every text node that
+// appears on the page (also later, and also server messages) is looked up here.
+// New German text needs an entry below; data-raw marks content that is never translated.
+const EN = {
+  // Header, navigation, footer
+  'Kein FC':'No FC', '5V OTG umschalten':'Toggle 5V OTG', '5V OTG: AN':'5V OTG: ON', '5V OTG: AUS':'5V OTG: OFF',
+  'Klicken für Vollbild-Augen':'Click for fullscreen eyes', 'Tippen für Vollbild-Augen':'Tap for fullscreen eyes',
+  'FieldBuddy bereit':'FieldBuddy ready', 'Bridge & Übersicht':'Bridge & Overview', 'Quad-Diagnose':'Quad Diagnostics',
+  'AUS':'OFF', 'AN':'ON', 'Flugwetter':'Flight Weather', 'Wetter':'Weather', 'SD-Karte & Logs':'SD Card & Logs', 'Konfiguration':'Configuration',
+  'WLAN & OTA Update':'Wi-Fi & OTA Update', 'WLAN & OTA':'Wi-Fi & OTA', 'Getrennt':'Disconnected', 'Bereit':'Ready',
+  // Bridge
+  'Live-Telemetrie, Schnellaktionen & Bluetooth-MSP-Bridge':'Live telemetry, quick actions & Bluetooth MSP bridge',
+  'BLE Bereit':'BLE ready', 'BLE Aktiv':'BLE active', 'FC Temperatur':'FC Temperature', 'Core-Sensor':'Core sensor', 'Keine Zelle':'No cell',
+  'Kein LiPo':'No LiPo', 'GPS Satelliten':'GPS Satellites', 'Warm-Up pausiert':'Warm-up paused', 'Aktiv':'Active',
+  'Schnellaktionen':'Quick Actions', 'identisch zum CoreS3-Touchscreen':'same as on the CoreS3 touchscreen',
+  'ELRS Bind starten':'Start ELRS bind', 'ELRS gebunden!':'ELRS bound!', 'Warte auf Funke...':'Waiting for radio...', 'Öffnen':'Open',
+  'AN (5V aktiv)':'ON (5V active)', 'FieldBuddy System & Funk':'FieldBuddy System & Radio', 'Wi-Fi Modus':'Wi-Fi mode', 'FieldBuddy Akku':'FieldBuddy battery',
+  '5V OTG Ausgang':'5V OTG output', 'VERBUNDEN':'CONNECTED', 'Warte auf USB-FC':'Waiting for USB FC', 'Keine SD':'No SD card',
+  'ELRS erfolgreich gebunden! Funksignal aktiv':'ELRS bound! Radio link is up', 'ELRS Bind abgelaufen – kein RX-Signal erkannt':'ELRS bind timed out – no RX signal found',
+  'Sende ELRS Bind Befehl...':'Sending ELRS bind command...', 'Bind-Befehl fehlgeschlagen':'Bind command failed', 'Nicht verfuegbar':'Not available',
+  '5V OTG ausgeschaltet':'5V OTG switched off', '5V OTG eingeschaltet':'5V OTG switched on',
+  'Externes 5V aktiv - OTG 5V bleibt sicherheitshalber AUS':'External 5V present - 5V OTG stays OFF for safety',
+  // Quad diagnostics
+  'Quad-Diagnose & Pre-Flight Check':'Quad Diagnostics & Pre-Flight Check',
+  '100 % sicher mit montierten Props – Arming-Blocker, RC-Schalter, Crash-Check, Acc-Kalibrierung, Profile & UARTs':'100% props-on safe – arming blockers, RC switches, crash check, Acc calibration, profiles & UARTs',
+  '1. Pre-Flight Ampel & Arming-Blocker':'1. Pre-Flight Status & Arming Blockers', 'Warte auf FC...':'Waiting for FC...', 'Arming-Status':'Arming status', 'Lese Status...':'Reading status...',
+  'Sensoren':'Sensors', 'Akku / Ruhestrom':'Battery / Idle Current', 'VTX Status':'VTX Status', 'Speicherbelegung':'Memory usage',
+  '2. Live Empfänger & Modi':'2. Live Receiver & Modes', 'Aktive Betaflight-Modi (Schalter testen)':'Active Betaflight modes (test your switches)', 'Keine aktiven Modi':'No active modes',
+  'Keine aktiven Modi (Schalter umlegen zum Testen)':'No active modes (flip a switch to test)', 'Warte auf RC-Kanäle (':'Waiting for RC channels (',
+  '3 & 4. Crash-Check (Lage / Gyro) & Acc-Kalibrierung':'3 & 4. Crash Check (Attitude / Gyro) & Acc Calibration', 'Yaw (Kurs)':'Yaw (heading)', 'Gyro-Ruhe (Spread)':'Gyro noise (spread)',
+  'Quad eben & still hinstellen':'Place the quad level & still', 'Acc kalibrieren':'Calibrate Acc', '5. Aktives PID- & Rate-Profil':'5. Active PID & Rate Profile',
+  '1-Tipp Wechsel (speichert ohne Reboot)':'1-tap switch (saved without reboot)', 'PID-Profil':'PID profile', 'Rate-Profil':'Rate profile',
+  '6. UART- & Setup-Übersicht':'6. UART & Setup Overview', 'Warte auf FC-Setup...':'Waiting for FC setup...', 'Belegte Funktionen':'Assigned functions', 'Warte auf UART-Konfiguration...':'Waiting for UART configuration...',
+  'Lade UART-Belegung...':'Loading UART assignment...', 'Ungenutzt':'Unused', 'Warte auf IMU...':'Waiting for IMU...', 'Kein FC verbunden':'No FC connected',
+  'Kein Flight Controller per USB-C verbunden':'No flight controller connected via USB-C', 'Kein Flight Controller per USB-C verbunden.':'No flight controller connected via USB-C.',
+  'Quad per USB-C anstecken (ohne LiPo ggf. 5V OTG einschalten)':'Plug in your quad via USB-C (without a LiPo, turn on 5V OTG if needed)',
+  'BLE aktiv':'BLE active', 'Blackbox aktiv':'Blackbox active', 'PAUSE':'PAUSED', 'FC verbunden – Diagnose pausiert':'FC connected – diagnostics paused', 'Diagnose pausiert':'Diagnostics paused', 'FC verbunden':'FC connected',
+  'Betaflight-App ist per Bluetooth verbunden. Dort trennen, dann startet die Diagnose automatisch.':'The Betaflight app is connected via Bluetooth. Disconnect there and diagnostics start automatically.',
+  'Blackbox-Vorgang läuft. Die Diagnose startet danach automatisch.':'A Blackbox task is running. Diagnostics start automatically afterwards.',
+  'Lese FC...':'Reading FC...', 'ARMING BLOCKIERT':'ARMING BLOCKED', 'ACHTUNG PRÜFEN':'PLEASE CHECK', 'HINWEISE':'NOTES', 'Lese Arming-Flags...':'Reading arming flags...',
+  '✓ Keine Arming-Blocker aktiv':'✓ No arming blockers', 'Keine':'None', 'Nur USB':'USB only', 'Kein Flugakku angesteckt':'No flight pack connected',
+  'ACHTUNG: VTX im PIT-MODE!':'WARNING: VTX in PIT MODE!', 'VTX aktiv':'VTX active', 'Kein SmartAudio/Tramp':'No SmartAudio/Tramp', 'Kein Dataflash':'No dataflash',
+  'Keine RC-Daten – Funke einschalten & Empfänger prüfen.':'No RC data – turn on your radio & check the receiver.',
+  'Gyro ruhig (OK)':'Gyro calm (OK)', 'Bewegung / leicht':'Slight movement', 'Stark bewegt / Rauschen':'Strong movement / noise',
+  'Kein Gyro erkannt':'No gyro detected', 'Failsafe aktiv':'Failsafe active', 'Kein RC-Empfang':'No RC signal', 'RX-Recovery':'RX recovery', 'Failsafe-Schalter':'Failsafe switch', 'Runaway Takeoff':'Runaway takeoff',
+  'Crash erkannt':'Crash detected', 'Gas nicht auf 0':'Throttle not at 0', 'Quad steht zu schräg':'Quad is tilted too far', 'FC bootet noch':'FC still booting', 'Pre-Arm fehlt':'Pre-arm missing',
+  'CPU-Last zu hoch':'CPU load too high', 'Kalibrierung läuft':'Calibrating', 'CLI aktiv':'CLI active', 'OSD-Menü offen':'OSD menu open', 'BST aktiv':'BST active', 'USB/MSP aktiv (normal)':'USB/MSP active (normal)',
+  'Paralyze aktiv':'Paralyze active', 'Warte auf GPS-Fix':'Waiting for GPS fix', 'GPS-Rescue aktiv':'GPS rescue active', 'RPM-Filter / DShot':'RPM filter / DShot', 'FC-Neustart nötig':'FC reboot required',
+  'DShot Bitbang':'DShot bitbang', 'Acc nicht kalibriert':'Acc not calibrated', 'Kein Motor-Protokoll':'No motor protocol', 'Arm-Schalter schon AN':'Arm switch already ON',
+  'FC hat die Kalibrierung bestätigt – Quad 2 Sek. ruhig halten!':'FC confirmed the calibration – keep the quad still for 2 s!', 'Keine Bestätigung vom FC – bitte erneut versuchen':'No confirmation from the FC – please try again',
+  'Acc-Kalibrierung gesendet – Quad ruhig halten!':'Acc calibration sent – keep the quad still!', 'Erst Betaflight-App / Blackbox trennen':'Disconnect the Betaflight app / wait for Blackbox first',
+  'Ungültiges PID-Profil':'Invalid PID profile', 'Ungültiges Rate-Profil':'Invalid rate profile', 'Parameter pid oder rate fehlt':'Parameter pid or rate is missing',
+  // GPS
+  'GPS Warm-Up & Satelliten':'GPS Warm-Up & Satellites', 'Satelliten vor dem Flug vorwärmen & Signalstärken (C/N0) wie in Betaflight prüfen':'Lock satellites before the flight & check signal strength (C/N0) like in Betaflight',
+  'Pausiert':'Paused', 'Satelliten & Empfang':'Satellites & Reception', 'MAX GESEHEN':'MAX SEEN',
+  'Warm-Up starten':'Start warm-up', 'Warm-Up beenden':'Stop warm-up', 'GPS Telemetrie & Position':'GPS Telemetry & Position', 'Fix Status':'Fix status', 'HDOP Genauigkeit':'HDOP accuracy',
+  'Höhe (ab 3D Fix)':'Altitude (from 3D fix)', 'Speed / Kurs':'Speed / course', 'Pakete / Fehler / TO':'Packets / errors / TO', 'Warm-Up Laufzeit':'Warm-up time',
+  'Satelliten-Signalstärke (GNSS / C/N0)':'Satellite Signal Strength (GNSS / C/N0)', 'Signalstärke (dBHz)':'Signal strength (dBHz)',
+  'Öffne diesen Tab bei verbundenem FC, um die Satelliten-Liste live zu laden.':'Open this tab with an FC connected to load the live satellite list.',
+  'Warte auf Einzel-Satelliten-Daten (':'Waiting for per-satellite data (', 'Tipp: Im Freien oder am Fenster testen – ohne LiPo ggf.':'Tip: test outdoors or at a window – without a LiPo, turn on', 'einschalten.':'if needed.',
+  '3D FIX BEREIT!':'3D FIX READY!', 'Sats gefunden!':'Sats found!', 'Suche Sats...':'Searching sats...', 'Im Fix':'In fix', 'Erfasst':'Acquired', 'Suche':'Searching', 'Kein Sig.':'No signal',
+  // Weather
+  'Flugwetter (Open-Meteo)':'Flight Weather (Open-Meteo)', 'Wind, Böen & Regen für deine FPV-Session – automatischer Abruf alle 20 Min. im WLAN mit Internet':'Wind, gusts & rain for your FPV session – updated every 20 min on Wi-Fi with internet',
+  'Aktuelles Flugwetter':'Current Flight Weather', 'Noch keine Daten':'No data yet', 'Kein Standort gesetzt':'No location set', 'Lege unten deinen Flugspot fest':'Set your flying spot below',
+  'Jetzt aktualisieren':'Refresh now', 'Lade Wetter...':'Loading weather...', 'Windböen':'Gusts', 'Spitzenböen':'Peak gusts', 'Regen':'Rain', 'Luftfeuchte':'Humidity', '4-Stunden Vorschau':'4-Hour Forecast', 'Warte auf Wetterdaten...':'Waiting for weather data...',
+  'Standort an FieldBuddy senden':'Send Location to FieldBuddy', 'wird dauerhaft im Gerät gespeichert':'stored permanently on the device', 'Ort oder PLZ suchen (im WLAN mit Internet)':'Search city or ZIP code (Wi-Fi with internet)',
+  'z. B. Berlin, München, 10115':'e.g. London, Denver, 80202', 'Ort suchen':'Search', 'Ortsname (Anzeige)':'Place name (display)', 'z. B. Flugwiese Nord':'e.g. North Field', 'Breitengrad (Latitude)':'Latitude', 'Längengrad (Longitude)':'Longitude',
+  'z. B. 52.5200':'e.g. 52.5200', 'z. B. 13.4050':'e.g. 13.4050', 'Standort speichern':'Save location', 'Vom Quad-GPS übernehmen':'Copy from quad GPS', 'Browser-Standort nutzen':'Use browser location',
+  'Klar':'Clear', 'Überwiegend klar':'Mostly clear', 'Teilweise bewölkt':'Partly cloudy', 'Bedeckt':'Overcast', 'Nebel':'Fog', 'Nieselregen':'Drizzle', 'Schnee':'Snow', 'Gewitter':'Thunderstorm',
+  'WLAN-Internet aktiv':'Wi-Fi internet active', 'Offline (Cache)':'Offline (cached)', 'Kein Ort':'No location', 'Suche unten deinen Ort oder übernimm das Quad-GPS':'Search your place below or copy the quad GPS', 'Lädt...':'Loading...', 'Warte...':'Waiting...',
+  'Klicke auf Aktualisieren':'Click refresh', 'WLAN-Station mit Internet nötig':'Needs Wi-Fi with internet', 'FLUG OK':'FLY OK', 'WINDIG / ACHTUNG':'WINDY / CAUTION', 'FLUGWARNUNG':'FLIGHT WARNING', 'Gerade aktualisiert':'Just updated',
+  'Bitte mindestens 2 Zeichen eingeben':'Please enter at least 2 characters', 'Suche Ort über Open-Meteo...':'Searching via Open-Meteo...', 'Kein passender Ort gefunden.':'No matching place found.', 'Suche fehlgeschlagen.':'Search failed.',
+  'Ortssuche braucht WLAN-Internet (im Hotspot-Modus bitte Koordinaten manuell eingeben oder Quad-GPS nutzen).':'Place search needs Wi-Fi internet (in hotspot mode, enter coordinates manually or use the quad GPS).',
+  'Bitte Breiten- und Längengrad angeben':'Please enter latitude and longitude', 'Browser unterstützt keine Standortabfrage':'This browser has no location support', 'Frage Browser-Standort ab...':'Asking the browser for your location...', 'Mein Standort':'My location',
+  'Browser blockiert GPS über HTTP – bitte Ort suchen, manuell eingeben oder Quad-GPS nutzen':'The browser blocks location over HTTP – search a place, enter it manually or use the quad GPS',
+  'Breitengrad und Längengrad erforderlich':'Latitude and longitude required', 'Ungültige Koordinaten':'Invalid coordinates', 'Standort gespeichert!':'Location saved!', 'WLAN mit Internet erforderlich':'Wi-Fi with internet required',
+  'Bitte zuerst einen Standort festlegen':'Please set a location first', 'Wetter wird aktualisiert...':'Updating weather...', 'Kein Quad-GPS verfügbar':'No quad GPS available', 'Kein aktiver 3D-GPS-Fix vom Quad':'No active 3D GPS fix from the quad',
+  'Parse-Fehler':'Invalid response', 'Verbindung fehlgeschlagen':'Connection failed',
+  // Blackbox and SD
+  'FC Dataflash direkt auf die MicroSD sichern (Dateiname mit Nummer, Datum und Quad-Name, überschreibt nie)':'Save the FC dataflash straight to MicroSD (file name with number, date and quad name, never overwrites)',
+  'FC Dataflash Speicher':'FC Dataflash Memory', 'Auf SD herunterladen':'Save to SD', 'Abbrechen':'Cancel', 'Sichern & leeren':'Save & erase', 'FC Dataflash leeren':'Erase FC dataflash', 'Gespeicherte Blackbox-Dateien (.BBL)':'Saved Blackbox Files (.BBL)',
+  'Aktualisieren':'Refresh', 'Lade Dateien...':'Loading files...', 'Log auf SD sichern und danach den FC-Speicher leeren? Geleert wird nur, wenn die Datei vollständig gespeichert ist.':'Save the log to SD and then erase the FC memory? It is only erased once the file is completely saved.',
+  'Sichern gestartet, danach wird geleert':'Saving, will erase afterwards', 'Blackbox Download gestartet':'Blackbox download started', 'Vorgang abgebrochen':'Canceled', 'Abgebrochen':'Canceled', 'FC Blackbox Dataflash wirklich komplett leeren?':'Really erase the entire FC Blackbox dataflash?',
+  'ACHTUNG: Dieses Log ist NICHT vollständig auf SD gesichert und geht verloren! Trotzdem leeren?':'WARNING: This log is NOT completely saved to SD and will be lost! Erase anyway?', 'FC Dataflash wird geleert...':'Erasing FC dataflash...', 'Nicht bereit':'Not ready',
+  'Blackbox-Log ist noch nicht vollständig auf SD gesichert':'The Blackbox log is not completely saved to SD yet', 'Keine SD-Karte gemountet':'No SD card mounted', 'FC Flash ist leer (0 B)':'FC flash is empty (0 B)', 'Zu wenig Platz auf SD':'Not enough space on SD', 'Kein Dateiname frei':'No free file name',
+  'Datei existiert bereits!':'File already exists!', 'SD-Datei oeffnen fehlgeschl.':'Could not open SD file', 'Loesche FC Dataflash...':'Erasing FC dataflash...', 'FC Dataflash geleert!':'FC dataflash erased!', 'SD-Schreibfehler!':'SD write error!', 'FC Verbindung getrennt!':'FC disconnected!',
+  'MSP Timeout beim Lesen':'MSP read timeout', 'Erase Timeout (>45s)':'Erase timeout (>45 s)', 'Fehler':'Error',
+  'MicroSD-Karte & Debug-Logs':'MicroSD Card & Debug Logs', 'Speicherverwaltung, FAT32-Formatierung und Datei-Download':'Storage, FAT32 formatting and file download', 'SD-Status & Aktionen':'SD Status & Actions', 'Lade SD-Status...':'Loading SD status...', 'SD neu erkennen':'Detect SD again',
+  'Liste aktualisieren':'Refresh list', 'Debug-Log leeren':'Clear debug log', 'Als FAT32 formatieren':'Format as FAT32', 'Live Debug-Log (RAM & Diagnose)':'Live Debug Log (RAM & Diagnostics)', 'Kopieren':'Copy',
+  'Zeigt die letzten ~6 KB Diagnose-Logs direkt aus dem RAM (BLE-Trenngründe, MSP-Spur, USB-Fehler, VBUS/Heap, Loop-Stalls) – funktioniert auch ohne SD-Karte.':'Shows the last ~6 KB of diagnostic logs straight from RAM (BLE disconnect reasons, MSP trace, USB errors, VBUS/heap, loop stalls) – works without an SD card. Log entries are in German.',
+  'Alle Dateien (/blackbox & /logs)':'All Files (/blackbox & /logs)', 'Lade Dateiliste...':'Loading file list...', 'Nicht gemountet':'Not mounted', 'Keine FAT32-SD-Karte erkannt.':'No FAT32 SD card found.', 'Keine SD-Karte eingelegt.':'No SD card inserted.', 'Keine SD-Karte':'No SD card',
+  'Noch keine Blackbox-Logs (.BBL) auf der SD.':'No Blackbox logs (.BBL) on the SD card yet.', 'Noch keine Dateien vorhanden.':'No files yet.', 'Fehler beim Laden der SD-Dateiliste.':'Could not load the SD file list.',
+  'ACHTUNG: MicroSD wirklich als FAT32 formatieren? ALLE Daten werden gelöscht!':'WARNING: Really format the MicroSD as FAT32? ALL data will be erased!', 'Letzte Bestätigung: Jetzt formatieren?':'Last confirmation: format now?', 'Formatiere MicroSD als FAT32...':'Formatting MicroSD as FAT32...',
+  'Debug-Log (RAM & /logs/bridge.log) wirklich leeren?':'Really clear the debug log (RAM & /logs/bridge.log)?', 'Debug-Log geleert':'Debug log cleared', '(Noch keine Diagnose-Einträge seit Boot)':'(No diagnostic entries since boot)', 'Fehler beim Laden der RAM-Logs.':'Could not load the RAM logs.',
+  'Diagnose-Log kopiert!':'Diagnostic log copied!', 'Text markiert – jetzt kopieren':'Text selected – copy it now', 'Lade Diagnose-Log...':'Loading diagnostic log...', 'SD nicht gemountet':'SD not mounted', 'Ungueltiger Dateipfad':'Invalid file path', 'Datei nicht gefunden':'File not found',
+  'SD bereit':'SD ready', 'SD Manager fehlt':'SD manager missing', 'Blackbox Vorgang laeuft':'Blackbox task running', 'SD erfolgreich als FAT32 formatiert!':'SD formatted as FAT32!', 'Format fehlgeschlagen':'Format failed', 'Bereit (FAT32)':'Ready (FAT32)', 'SPI Treiber Fehler':'SPI driver error',
+  'Keine SD am SPI (Pin 4)':'No SD on SPI (pin 4)', 'SD Init fehlgeschlagen':'SD init failed', 'Kein RAM fuer Format':'Not enough RAM to format', 'Mount nach Format fail':'Mount after format failed', 'keine SD':'no SD card',
+  // Display & system
+  'Synchronisiert in Echtzeit mit dem FieldBuddy-Touchscreen (gespeichert im NVS)':'Synced live with the FieldBuddy touchscreen (stored in NVS)', 'Geräte-Auslastung (CoreS3 / ESP32-S3)':'Device Load (CoreS3 / ESP32-S3)', 'CPU / Loop-Last':'CPU / loop load', 'Interner RAM (Heap)':'Internal RAM (heap)', 'PSRAM (Extern)':'PSRAM (external)', 'Flash (App-Slot)':'Flash (app slot)',
+  'Takt -- MHz':'Clock -- MHz', '-- / -- KB belegt':'-- / -- KB used', 'Min frei: -- KB':'Min free: -- KB', '-- / -- MB belegt':'-- / -- MB used', 'CoreS3 Akku (VBAT)':'CoreS3 battery (VBAT)', 'WLAN-Signal':'Wi-Fi signal', 'Kein PSRAM aktiv':'No PSRAM active', '5V OTG aktiv':'5V OTG active', 'Kein USB-In':'No USB in',
+  'Telemetrie-Leiste am FieldBuddy':'Telemetry Bar on FieldBuddy', 'FC Temperatur (°C)':'FC temperature (°C)', 'Farbcodierte Core-Temperatur':'Color-coded core temperature', 'LiPo Spannung (VBAT)':'LiPo voltage (VBAT)', 'Gesamtspannung & Zellwarnung':'Total voltage & cell warning', 'FC CPU-Last (%)':'FC CPU load (%)', 'Prozessorauslastung des FC':'Processor load of the FC',
+  'SmartAudio / MSP VTX Info':'SmartAudio / MSP VTX info', 'RX / TX Traffic':'RX / TX traffic', 'Live-Datenzähler (Reset bei Trennung)':'Live data counter (resets on disconnect)', 'Geräte-Einstellungen':'Device Settings', 'Sprache / Language':'Language', 'Schlummermodus (Sparmodus)':'Snooze mode (power saving)', 'AUS / OFF':'OFF', 'AN / ON':'ON',
+  '3 Minuten':'3 minutes', '5 Minuten':'5 minutes', '10 Minuten':'10 minutes', 'Display-Helligkeit':'Display brightness', 'Niedrig':'Low', 'Mittel':'Medium', 'Hell':'Bright', 'Display-Rotation':'Display rotation', '180° (Kopfüber)':'180° (upside down)', 'GPS Ziel-Satelliten':'GPS target satellites', 'SD Debug-Logging':'SD debug logging',
+  '8 Satelliten':'8 satellites', '10 Satelliten':'10 satellites', '12 Satelliten':'12 satellites', '16 Satelliten':'16 satellites', '5V OTG Auto-Aus beim Abstecken':'5V OTG auto-off on unplug', 'Schaltet 5V OTG automatisch ab, sobald der FC getrennt wird':'Turns 5V OTG off as soon as the FC is disconnected',
+  'Wi-Fi während BLE-Session pausieren':'Pause Wi-Fi during BLE session', 'Verhindert 2,4-GHz-Funkkollisionen in Betaflight – schaltet Wi-Fi nach dem Trennen sofort wieder ein':'Avoids 2.4 GHz interference in Betaflight – Wi-Fi comes back right after disconnecting', 'Oder seitlichen Power-Knopf ~1 s halten':'Or hold the side power button for ~1 s', 'FieldBuddy ausschalten':'Power off FieldBuddy',
+  'FieldBuddy jetzt sauber ausschalten?':'Power off FieldBuddy now?', 'FieldBuddy fährt herunter...':'FieldBuddy is shutting down...', 'Ausschalten während aktivem Transfer nicht möglich':'Cannot power off during a transfer', 'Einstellungen gespeichert':'Settings saved',
+  'Augen & Verhalten':'Eyes & Behavior', 'Design, Farbe, Symbole & Animationen (klicke links auf die Augen für Emotionen)':'Design, color, icons & animations (click the eyes for emotions)', 'Augen-Design':'Eye design', 'Glatt (Klassisch)':'Smooth (classic)', 'LED-Matrix (Eckig)':'LED matrix (square)', 'Analog-FPV (CRT-Scanlines)':'Analog FPV (CRT scanlines)',
+  'Neon-Outline (Cyber-Holo)':'Neon outline (cyber holo)', 'FPV-Optik (Kamera-HUD)':'FPV optics (camera HUD)', 'Lebendige Pupillen (WALL-E)':'Expressive pupils (WALL-E)', 'Dot-Matrix (Runde Punkte)':'Dot matrix (round dots)', 'Standard-Augenfarbe':'Default eye color', 'Eisblau (Standard)':'Ice blue (default)', 'Neon-Grün':'Neon green', 'Cyber-Lila':'Cyber purple',
+  'Amber-Orange':'Amber orange', 'Hot-Pink':'Hot pink', 'Reinweiß':'Pure white', 'Augen Idle-Timer':'Eyes idle timer', '10 Sekunden':'10 seconds', '30 Sekunden':'30 seconds', '60 Sekunden':'60 seconds', '6 Sekunden':'6 seconds', '15 Sekunden':'15 seconds', 'Animations-Tempo':'Animation speed', 'Ruhig (Schreibtisch)':'Calm (desk)', 'Lebhaft':'Lively',
+  'Emotions-Dauer (Vollbild-Buttons)':'Emotion duration (fullscreen buttons)', 'Dauerhaft (bis Auto / Touch)':'Permanent (until Auto / touch)', 'Akku-% im Idle-Gesicht':'Battery % on the idle face', 'Nur bei ≤ 5 %':'Only at ≤ 5%', 'Immer anzeigen':'Always show', 'Ausblenden':'Hide', 'WLAN-Symbol im Gesicht':'Wi-Fi icon on the face',
+  'Zeigt die farbcodierten Funkwellen über den Augen bei aktivem WLAN':'Shows color-coded Wi-Fi waves above the eyes while Wi-Fi is on', 'Wetter-Effekte im Gesicht':'Weather effects on the face', 'Sonnenbrille bei Sonne, Regentropfen, Gewitter, Schnee oder Windstreifen im Idle':'Sunglasses, raindrops, thunderstorm, snow or wind streaks when idle', 'Akku- & Lade-Stimmung':'Battery & charging mood',
+  'Wechselt Farbe & Ausdruck automatisch beim Laden (Grün) und wenig Akku (Gelb/Rot)':'Changes color & expression while charging (green) and on low battery (yellow/red)', 'Boot- & Ausschalt-Animationen':'Boot & shutdown animations', 'Zwinkern beim Einschalten und müdes Einschlafen beim Ausschalten':'Winks at power-on and falls asleep at power-off',
+  // Audio
+  '1-W-Lautsprecher des CoreS3 SE (AW88298) – Feld-Signaltöne, Buddy-Stimme & Touch-Klicks':'1 W speaker of the CoreS3 SE (AW88298) – field signals, buddy voice & touch clicks', 'Lautstärke & Kategorien':'Volume & Categories', 'Master-Lautstärke':'Master volume', 'Stumm':'Mute', 'Leise':'Low', 'Laut':'Loud', 'LEISE':'LOW', 'MITTEL':'MEDIUM', 'LAUT':'LOUD', 'Stumm (AUS)':'Muted (OFF)',
+  'Feld-Signaltöne':'Field signals', 'GPS 3D-Fix & Ziel-Sats, ELRS Bind, Blackbox fertig, ACC-Kalibrierung, PID/Rate-Pips, FC/BLE, OTG-Schutz & Akku ≤ 5 %':'GPS 3D fix & target sats, ELRS bind, Blackbox done, Acc calibration, PID/rate pips, FC/BLE, OTG protection & battery ≤ 5%', 'Buddy-Stimme (WALL-E-Style)':'Buddy voice (WALL-E style)',
+  'Freundliche Roboter-Chirps bei Boot-Zwinkern, Ausschalten, Aufwachen aus Schlummermodus, Laden & allen 8 Emotionen':'Friendly robot chirps for boot wink, power-off, waking up from snooze, charging & all 8 emotions', 'Touch-Klicks am Display':'Touch clicks on the display', 'Dezenter, kurzer Klickton (10 ms) beim Antippen von Buttons am CoreS3-Touchscreen':'Short, subtle click (10 ms) when tapping buttons on the CoreS3 touchscreen',
+  'Sound-Vorschau':'Sound Preview', 'spielt direkt auf dem CoreS3':'plays on the CoreS3', 'Teste die gewählte Lautstärke und höre dir die wichtigsten Signale direkt auf dem eingebauten Lautsprecher an. Im 3-Min-Schlummermodus schaltet sich der Lautsprecher automatisch stumm.':'Try the selected volume and listen to the main signals on the built-in speaker. In 3-min snooze mode the speaker mutes itself.',
+  '🤖 Boot-Hallo':'🤖 Boot hello', '🛰 GPS Ziel-Sats':'🛰 GPS target sats', '📡 ELRS Gebunden':'📡 ELRS bound', '💾 Blackbox Fertig':'💾 Blackbox done', '😊 Fröhlich-Chirp':'😊 Happy chirp', '⚠️ Schutz-Warnung':'⚠️ Protection alert', 'Lautstärke ist auf Stumm – erst eine Lautstärke wählen':'Volume is muted – choose a volume first',
+  // Wi-Fi & OTA
+  'WLAN & Firmware-Update (OTA)':'Wi-Fi & Firmware Update (OTA)', 'FieldBuddy mit vorhandenem WLAN verbinden, Hotspot steuern & kabellos aktualisieren':'Join your Wi-Fi, control the hotspot & update wirelessly', 'Wi-Fi Netzwerk':'Wi-Fi Network', 'WLAN-Name (SSID)':'Wi-Fi name (SSID)', 'SSID eingeben oder scannen':'Enter SSID or scan', 'Passwort':'Password', 'Leer = gespeichertes PW':'Empty = saved password',
+  'WLANs scannen':'Scan Wi-Fi', 'Mit WLAN verbinden':'Join Wi-Fi', 'Hotspot Modus':'Hotspot mode', 'Wi-Fi aus':'Wi-Fi off', 'Eigener Hotspot (Name & Passwort)':'Custom Hotspot (Name & Password)', 'Hotspot-Name (SSID)':'Hotspot name (SSID)', 'Hotspot-Passwort (mind. 8 Zeichen)':'Hotspot password (min. 8 characters)', 'Leer = unverändert':'Empty = unchanged', 'Hotspot speichern':'Save hotspot',
+  'Kabelloses Update (Web-OTA)':'Wireless Update (Web OTA)', 'Wähle':'Choose', 'aus (nicht die merged.bin!).':'(not the merged.bin!).', 'OTA-Datei (.bin) auswählen':'Choose OTA file (.bin)', 'Tippen oder klicken zum Durchsuchen':'Tap or click to browse', 'Firmware jetzt flashen':'Flash firmware now',
+  'Hotspot-Passwort braucht mind. 8 Zeichen (WPA2)':'Hotspot password needs at least 8 characters (WPA2)', 'Hotspot-Daten gespeichert!':'Hotspot settings saved!', 'Ungueltiger Modus':'Invalid mode', 'Scanne WLAN-Netzwerke...':'Scanning Wi-Fi networks...', 'Keine WLANs gefunden.':'No Wi-Fi networks found.', 'WLAN-Scan fehlgeschlagen.':'Wi-Fi scan failed.',
+  'Bitte zuerst WLAN-SSID eingeben oder scannen':'Please enter or scan a Wi-Fi SSID first', 'Wi-Fi ausschalten? Die Web-Oberfläche wird dadurch getrennt.':'Turn off Wi-Fi? This disconnects the web interface.', 'Hotspot aktiv (FieldBuddy / 192.168.4.1)':'Hotspot active (192.168.4.1)', 'Wi-Fi wird ausgeschaltet...':'Turning off Wi-Fi...',
+  'Blackbox-Vorgang läuft – bitte erst abwarten':'Blackbox task running – please wait', 'Blackbox-Vorgang laeuft - bitte erst abwarten':'Blackbox task running - please wait', 'Bitte zuerst eine .bin-Datei auswählen':'Please choose a .bin file first', 'Lade Firmware hoch...':'Uploading firmware...', 'Flashe Firmware...':'Flashing firmware...',
+  'Update OK! FieldBuddy startet neu...':'Update OK! FieldBuddy is restarting...', 'Update erfolgreich! Neustart...':'Update successful! Restarting...', 'Verbindung unterbrochen.':'Connection lost.', 'Verbindung unterbrochen':'Connection lost', 'Falscher Dateityp: bitte fieldbuddy-cores3-ota.bin nutzen!':'Wrong file: please use fieldbuddy-cores3-ota.bin!',
+  'Ungueltige Datei (bitte fieldbuddy-cores3-ota.bin nutzen)':'Invalid file (please use fieldbuddy-cores3-ota.bin)', 'Upload abgebrochen':'Upload aborted', 'OTA fehlgeschlagen':'OTA failed',
+  // Eyes
+  'Lädt':'Charging', 'Fröhlich!':'Happy!', 'Akku niedrig (≤20%)':'Battery low (≤20%)', 'Akku schwach (<10%)':'Battery weak (<10%)', 'Kritisch! (≤5%)':'Critical! (≤5%)', 'Zwinkert':'Winking', 'Verliebt ♥':'In love ♥', 'Wütend!':'Angry!', 'Überrascht!':'Surprised!', 'Ängstlich!':'Scared!', 'Müde...':'Sleepy...', 'Nachdenklich...':'Thinking...', 'Nachdenklich':'Thinking', 'Nachdenklich (FC aktiv)':'Thinking (FC active)',
+  'Update OK! Neustart...':'Update OK! Restarting...', 'Update Fehler!':'Update error!', 'UPDATE FEHLER':'UPDATE ERROR', 'Dauer:':'Duration:', '∞ Dauerhaft':'∞ Permanent', '😊 Fröhlich':'😊 Happy', '😉 Zwinkern':'😉 Wink', '😍 Verliebt':'😍 In love', '😠 Wütend':'😠 Angry', '😮 Überrascht':'😮 Surprised', '😨 Ängstlich':'😨 Scared', '😴 Müde':'😴 Sleepy', '🤔 Nachdenklich':'🤔 Thinking',
+  'Dauerhaft':'Permanent', 'Hintergrund tippen zum Schließen':'tap the background to close', 'Ungültige Emotion':'Invalid emotion'
+};
+// Texts with values in them. $1 and $2 are inserted as they are, functions translate the rest again.
+const EN_RULES = [
+  [/^(\d+)S LiPo erkannt$/, '$1S LiPo detected'], [/^(.+) belegt \(OTA-Slot\)$/, '$1 used (OTA slot)'], [/^(.+) belegt$/, '$1 used'],
+  [/^(\S+) MB frei$/, '$1 MB free'], [/^(\S+) MB frei \((\d+) BBL\)$/, '$1 MB free ($2 BBL)'], [/^FAT32 bereit: (\S+) MB frei von (\S+) MB$/, 'FAT32 ready: $1 MB free of $2 MB'],
+  [/^Min frei: (.+)$/, 'Min free: $1'], [/^Verbunden \(MTU (\d+)\)$/, 'Connected (MTU $1)'], [/^Aktiv \(MTU (\d+)\)$/, 'Active (MTU $1)'], [/^WLAN: (.*)$/, 'Wi-Fi: $1'], [/^(\d+%) \(Lädt\)$/, '$1 (charging)'],
+  [/^Sats verloren \(Max (\d+)\)$/, 'Sats lost (max $1)'], [/^(\d+) sichtbar$/, '$1 visible'], [/^(\d+) im Fix$/, '$1 in fix'], [/^(\S+) V\/Z$/, '$1 V/cell'], [/^I2C-Fehler: (\d+)$/, 'I2C errors: $1'], [/^PID-Loop: (.+)$/, 'PID loop: $1'],
+  [/^Vor (\d+) Min\. aktualisiert$/, 'Updated $1 min ago'], [/^Richtung: (\S+)(.*)$/, (m, d, r) => 'Direction: ' + d.replace(/O/g, 'E') + r], [/^(\d+) Treffer \(antippen zum Übernehmen\):$/, '$1 results (tap to use):'],
+  [/^(\d+) Netzwerke gefunden \(antippen zum Übernehmen\):$/, '$1 networks found (tap to use):'], [/^SSID übernommen: (.*)$/, 'SSID selected: $1'], [/^Verbinde mit "(.*)"\.\.\. Neue IP am Display!$/, 'Joining "$1"... New IP on the display!'],
+  [/^PID-Profil (\d) aktiviert & gespeichert!$/, 'PID profile $1 activated & saved!'], [/^Rate-Profil (\d) aktiviert & gespeichert!$/, 'Rate profile $1 activated & saved!'], [/^Quad-GPS übernommen (.*)$/, 'Quad GPS copied $1'],
+  [/^Übertrage: (.*)$/, (m, a) => 'Transferring: ' + T(a)], [/^Lade (BF_\d+)\.\.\.$/, 'Saving $1...'], [/^Gespeichert: (.*)$/, 'Saved: $1'], [/^Unvollstaendig \((\d+%)\) - FC nicht loeschen!$/, 'Incomplete ($1) - do not erase the FC!'],
+  [/^Fehler: (.*)$/, (m, a) => 'Error: ' + T(a)], [/^SD nicht gemountet \((.*)\)\.$/, (m, a) => 'SD not mounted (' + T(a) + ').'], [/^(.*): kein FAT32!$/, '$1: not FAT32!'], [/^Format Fehler (.*)$/, 'Format error $1'],
+  [/^Emotions-Dauer: (.*)$/, (m, a) => 'Emotion duration: ' + T(a)], [/^Lautstärke: (.*)$/, (m, a) => 'Volume: ' + T(a)], [/^Flashe Firmware (\d+%)$/, 'Flashing firmware $1'], [/^Lock-Fortschritt \(Ziel: (\d+) Sats\)$/, 'Lock progress (target: $1 sats)'],
+  [/^Update\.(begin|end) fehlgeschlagen: (.*)$/, 'Update.$1 failed: $2'], [/^Flash-Schreibfehler: (.*)$/, 'Flash write error: $1']
+];
+
+let uiEn = false;
+
+function T(s){
+  if(!uiEn || !s) return s;
+  const core = s.replace(/\s+/g, ' ').trim();
+  if(!core) return s;
+  const one = t => {
+    if(Object.hasOwn(EN, t)) return EN[t];
+    for(const [re, to] of EN_RULES) if(re.test(t)) return t.replace(re, to);
+    return t;
+  };
+  let out = one(core);
+  if(out === core && core.includes(' · ')) out = core.split(' · ').map(one).join(' · ');
+  if(out === core) return s;
+  return s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
+}
+
+const i18nSrc = new WeakMap(); // text node -> { de, en }, to switch back without a reload
+const I18N_ATTRS = ['title', 'placeholder'];
+
+function trNode(n){
+  if(n.nodeType === 3){
+    if(n.parentElement && n.parentElement.closest('[data-raw],script,style')) return;
+    const de = n.data, en = T(de);
+    if(en !== de){ i18nSrc.set(n, { de, en }); n.data = en; }
+  }else if(n.nodeType === 1){
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), list = [];
+    while(w.nextNode()) list.push(w.currentNode);
+    list.forEach(trNode);
+    [n, ...n.querySelectorAll('[title],[placeholder]')].forEach(trAttrs);
+  }
+}
+
+function trAttrs(el){
+  I18N_ATTRS.forEach(a => {
+    const de = el.getAttribute(a), key = 'data-de-' + a;
+    if(!de || el.hasAttribute(key)) return;
+    el.setAttribute(key, de);
+    el.setAttribute(a, T(de));
+  });
+}
+
+const i18nWatch = new MutationObserver(ms => ms.forEach(m => {
+  if(m.type === 'characterData') trNode(m.target);
+  else m.addedNodes.forEach(trNode);
+}));
+
+function setUiLang(en){
+  document.documentElement.lang = en ? 'en' : 'de';
+  if(en === uiEn) return;
+  uiEn = en;
+  try{ localStorage.setItem('fbUiEn', en ? '1' : '0'); }catch(e){}
+  i18nWatch.disconnect();
+  document.querySelectorAll('[title],[placeholder]').forEach(el => I18N_ATTRS.forEach(a => {
+    const key = 'data-de-' + a;
+    if(!en && el.hasAttribute(key)){ el.setAttribute(a, el.getAttribute(key)); el.removeAttribute(key); }
+  }));
+  if(en){
+    trNode(document.body);
+    i18nWatch.observe(document.body, { childList:true, subtree:true, characterData:true });
+  }else{
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while(w.nextNode()){
+      const o = i18nSrc.get(w.currentNode);
+      if(o && w.currentNode.data === o.en) w.currentNode.data = o.de;
+    }
+  }
+}
+
+// Best guess until the first status reply brings the device language
+(() => {
+  let saved = null;
+  try{ saved = localStorage.getItem('fbUiEn'); }catch(e){}
+  setUiLang(saved !== null ? saved === '1' : !(navigator.language || 'de').toLowerCase().startsWith('de'));
+})();
 
 /* ================= LIVE FIELDBUDDY WANDERING EYES ENGINE ================= */
 const FieldBuddyEyes = (() => {
@@ -2181,7 +2405,7 @@ const FieldBuddyEyes = (() => {
       ctx.fillStyle = '#EF4444';
       ctx.font = 'bold 16px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('UPDATE FEHLER', 160, 206);
+      ctx.fillText(T('UPDATE FEHLER'), 160, 206);
       return;
     }
 
@@ -2525,11 +2749,22 @@ async function triggerEmote(id){
 }
 
 /* ================= LIVE TELEMETRY & CONTROLS ================= */
+// FieldBuddy has no time source of its own in hotspot mode: hand over the browser's local time
+let clockSynced = false;
+function syncClock(){
+  if(clockSynced) return;
+  clockSynced = true;
+  const local = Math.floor(Date.now() / 1000) - new Date().getTimezoneOffset() * 60;
+  fetch('/api/time?local=' + local, {method:'POST'}).catch(() => { clockSynced = false; });
+}
+
 async function refresh(){
   try{
     const r = await fetch('/api/status');
     const s = await r.json();
     st = s;
+    setUiLang(s.sys.lang !== 0);
+    syncClock();
 
     FieldBuddyEyes.setState(s.battery, s.charging, s.fcConnected, s.fcTarget || s.fcName, s.wifiMode, s.wifiConnected, s.sys, s.emote || 0, s.wxEffect || 0);
 
@@ -2973,7 +3208,7 @@ function useBrowserLoc(){
   }
   showToast('Frage Browser-Standort ab...');
   navigator.geolocation.getCurrentPosition(pos => {
-    $('wxName').value = $('wxName').value.trim() || 'Mein Standort';
+    $('wxName').value = $('wxName').value.trim() || T('Mein Standort');
     $('wxLat').value = pos.coords.latitude.toFixed(5);
     $('wxLon').value = pos.coords.longitude.toFixed(5);
     saveWeatherLoc();
@@ -3074,7 +3309,7 @@ function drawHorizon(rollDeg, pitchDeg, valid){
   ctx.fillRect(0, 0, w, h);
   if(!valid){
     ctx.fillStyle = '#64748B'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('Warte auf IMU...', cx, cy + 4);
+    ctx.fillText(T('Warte auf IMU...'), cx, cy + 4);
     return;
   }
   ctx.save();
@@ -3597,7 +3832,7 @@ async function saveHotspot(){
 }
 
 async function powerOffDevice(){
-  if(!confirm('FieldBuddy jetzt sauber ausschalten?')) return;
+  if(!confirm(T('FieldBuddy jetzt sauber ausschalten?'))) return;
   try{
     const r = await fetch('/api/system/poweroff', {method:'POST'});
     showToast(await r.text(), r.ok ? 'ok' : 'err');
@@ -3605,7 +3840,7 @@ async function powerOffDevice(){
 }
 
 async function bblDownload(eraseAfter){
-  if(eraseAfter && !confirm('Log auf SD sichern und danach den FC-Speicher leeren? Geleert wird nur, wenn die Datei vollständig gespeichert ist.')) return;
+  if(eraseAfter && !confirm(T('Log auf SD sichern und danach den FC-Speicher leeren? Geleert wird nur, wenn die Datei vollständig gespeichert ist.'))) return;
   const r = await fetch('/api/blackbox/download' + (eraseAfter ? '?erase=1' : ''), {method:'POST'});
   showToast(r.ok ? (eraseAfter ? 'Sichern gestartet, danach wird geleert' : 'Blackbox Download gestartet') : await r.text(), r.ok ? 'ok' : 'err');
   refresh();
@@ -3616,10 +3851,10 @@ async function bblCancel(){
   refresh();
 }
 async function bblErase(){
-  if(!confirm('FC Blackbox Dataflash wirklich komplett leeren?')) return;
+  if(!confirm(T('FC Blackbox Dataflash wirklich komplett leeren?'))) return;
   let r = await fetch('/api/blackbox/erase', {method:'POST'});
   if(r.status === 412){
-    if(!confirm('ACHTUNG: Dieses Log ist NICHT vollständig auf SD gesichert und geht verloren! Trotzdem leeren?')) return;
+    if(!confirm(T('ACHTUNG: Dieses Log ist NICHT vollständig auf SD gesichert und geht verloren! Trotzdem leeren?'))) return;
     r = await fetch('/api/blackbox/erase?force=1', {method:'POST'});
   }
   showToast(r.ok ? 'FC Dataflash wird geleert...' : await r.text(), r.ok ? 'ok' : 'err');
@@ -3664,15 +3899,15 @@ async function sdRemount(){
   refresh(); loadSdFiles();
 }
 async function sdFormat(){
-  if(!confirm('ACHTUNG: MicroSD wirklich als FAT32 formatieren? ALLE Daten werden gelöscht!')) return;
-  if(!confirm('Letzte Bestätigung: Jetzt formatieren?')) return;
+  if(!confirm(T('ACHTUNG: MicroSD wirklich als FAT32 formatieren? ALLE Daten werden gelöscht!'))) return;
+  if(!confirm(T('Letzte Bestätigung: Jetzt formatieren?'))) return;
   showToast('Formatiere MicroSD als FAT32...');
   const r = await fetch('/api/sd/format', {method:'POST'});
   showToast(await r.text(), r.ok ? 'ok' : 'err');
   refresh(); loadSdFiles();
 }
 async function clearDebugLog(){
-  if(!confirm('Debug-Log (RAM & /logs/bridge.log) wirklich leeren?')) return;
+  if(!confirm(T('Debug-Log (RAM & /logs/bridge.log) wirklich leeren?'))) return;
   await fetch('/api/sd/clearlog', {method:'POST'});
   showToast('Debug-Log geleert', 'ok');
   loadSdFiles();
@@ -3732,7 +3967,7 @@ async function setWifiMode(mode){
   const ssid = $('staSsid').value.trim();
   const pass = $('staPass').value;
   if(mode === 2 && !ssid){ showToast('Bitte zuerst WLAN-SSID eingeben oder scannen', 'err'); return; }
-  if(mode === 0 && !confirm('Wi-Fi ausschalten? Die Web-Oberfläche wird dadurch getrennt.')) return;
+  if(mode === 0 && !confirm(T('Wi-Fi ausschalten? Die Web-Oberfläche wird dadurch getrennt.'))) return;
   const p = new URLSearchParams({mode: String(mode), ssid, pass});
   await fetch('/api/wifi/config', {method:'POST', body:p});
   if(mode === 2) showToast('Verbinde mit "' + ssid + '"... Neue IP am Display!', 'ok');

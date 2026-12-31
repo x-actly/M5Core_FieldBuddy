@@ -1,5 +1,8 @@
 #include "i18n.h"
 
+#include <stdio.h>
+#include <string.h>
+
 namespace {
 
 const UiStrings STR_DE = {
@@ -36,7 +39,7 @@ const UiStrings STR_DE = {
     "FC: Kein Dataflash",
     "MicroSD: Keine SD-Karte",
     "Erst FPV App trennen!",
-    "Speichert unter /blackbox/BF_XXXX.BBL",
+    "Speichert auf SD unter /blackbox",
     "Web-Download: http://192.168.4.1",
     "VORGANG LÄUFT", "ABBRECHEN",
     "BLACKBOX LOG", "AUF SD LADEN",
@@ -115,7 +118,13 @@ const UiStrings STR_DE = {
 
     "Log ist NICHT auf SD gesichert!",
     "EMPFOHLEN", "SICHERN & LEEREN",
-    "Keine Bestätigung vom FC"
+    "Keine Bestätigung vom FC",
+
+    {"N", "NO", "O", "SO", "S", "SW", "W", "NW"},
+
+    "OK - Keine Blocker", "Lese FC-Status...", "Lese IMU...", "Lese UART-Ports...",
+    "SENSOREN", "LIPO / STROM", "USB (kein LiPo)", "%u%% belegt",
+    "Modi: Schalter an der Funke testen", "PID-PROFIL", "RATE-PROFIL", "AKTIV", "WAHL"
 };
 
 const UiStrings STR_EN = {
@@ -152,7 +161,7 @@ const UiStrings STR_EN = {
     "FC: No Dataflash",
     "MicroSD: No SD card",
     "Disconnect FC App first!",
-    "Saves to /blackbox/BF_XXXX.BBL",
+    "Saves to /blackbox on the SD card",
     "Web download: http://192.168.4.1",
     "IN PROGRESS", "CANCEL",
     "BLACKBOX LOG", "SAVE TO SD",
@@ -231,7 +240,13 @@ const UiStrings STR_EN = {
 
     "Log is NOT saved to SD!",
     "RECOMMENDED", "SAVE & ERASE",
-    "No confirmation from FC"
+    "No confirmation from FC",
+
+    {"N", "NE", "E", "SE", "S", "SW", "W", "NW"},
+
+    "OK - No blockers", "Reading FC status...", "Reading IMU...", "Reading UART ports...",
+    "SENSORS", "LIPO / CURRENT", "USB (no LiPo)", "%u%% used",
+    "Modes: flip switches on your radio", "PID PROFILE", "RATE PROFILE", "ACTIVE", "SELECT"
 };
 
 const UiStrings STR_ES = {
@@ -268,7 +283,7 @@ const UiStrings STR_ES = {
     "FC: Sin Dataflash",
     "MicroSD: Sin tarjeta",
     "¡Desconecta la App FC primero!",
-    "Guarda en /blackbox/BF_XXXX.BBL",
+    "Guarda en /blackbox de la SD",
     "Descarga web: http://192.168.4.1",
     "EN PROGRESO", "CANCELAR",
     "LOG BLACKBOX", "GUARDAR SD",
@@ -347,7 +362,13 @@ const UiStrings STR_ES = {
 
     "¡Log NO guardado en la SD!",
     "RECOMENDADO", "GUARDAR Y BORRAR",
-    "Sin confirmación del FC"
+    "Sin confirmación del FC",
+
+    {"N", "NE", "E", "SE", "S", "SO", "O", "NO"},
+
+    "OK - Sin bloqueos", "Leyendo estado FC...", "Leyendo IMU...", "Leyendo UART...",
+    "SENSORES", "LIPO / CORRIENTE", "USB (sin LiPo)", "%u%% usado",
+    "Modos: prueba los interruptores", "PERFIL PID", "PERFIL RATE", "ACTIVO", "ELEGIR"
 };
 
 const UiStrings STR_ZH = {
@@ -384,7 +405,7 @@ const UiStrings STR_ZH = {
     "飞控: 无内置闪存",
     "MicroSD: 未检测到SD卡",
     "请先断开调参 App 连接!",
-    "保存路径: /blackbox/BF_XXXX.BBL",
+    "保存到SD卡 /blackbox 目录",
     "Wi-Fi下载: http://192.168.4.1",
     "正在执行", "取消",
     "黑匣子日志", "保存到SD卡",
@@ -463,10 +484,88 @@ const UiStrings STR_ZH = {
 
     "日志尚未保存到SD卡!",
     "推荐", "保存并清空",
-    "飞控未确认"
+    "飞控未确认",
+
+    {"北", "东北", "东", "东南", "南", "西南", "西", "西北"},
+
+    "正常 - 无解锁限制", "正在读取飞控状态...", "正在读取 IMU...", "正在读取串口...",
+    "传感器", "电池 / 电流", "USB (无电池)", "已用 %u%%",
+    "模式: 请拨动遥控器开关测试", "PID 参数组", "RATE 参数组", "使用中", "选择"
+};
+
+// '*' stands for a variable part (file name, percentage, card type) that is copied as it is
+struct MsgEntry {
+    const char* key;
+    const char* text[4]; // DE, EN, ES, ZH
+};
+
+constexpr MsgEntry MESSAGES[] = {
+    // Blackbox
+    {"Bereit", {"Bereit", "Ready", "Listo", "就绪"}},
+    {"Kein FC verbunden", {"Kein FC verbunden", "No FC connected", "FC no conectado", "飞控未连接"}},
+    {"Keine SD-Karte gemountet", {"Keine SD-Karte erkannt", "No SD card detected", "Tarjeta SD no detectada", "未检测到SD卡"}},
+    {"FC Flash ist leer (0 B)", {"FC-Flash ist leer (0 B)", "FC flash is empty (0 B)", "Flash del FC vacía (0 B)", "飞控闪存为空 (0 B)"}},
+    {"Zu wenig Platz auf SD", {"Zu wenig Platz auf der SD", "Not enough space on SD", "Espacio insuficiente en la SD", "SD卡空间不足"}},
+    {"Kein Dateiname frei", {"Kein Dateiname frei", "No free file name", "Sin nombre de archivo libre", "没有可用的文件名"}},
+    {"Datei existiert bereits!", {"Datei existiert bereits!", "File already exists!", "¡El archivo ya existe!", "文件已存在!"}},
+    {"SD-Datei oeffnen fehlgeschl.", {"SD-Datei lässt sich nicht öffnen", "Cannot open file on SD", "No se puede abrir el archivo", "无法打开SD卡文件"}},
+    {"SD-Schreibfehler!", {"SD-Schreibfehler!", "SD write error!", "¡Error al escribir en la SD!", "SD卡写入错误!"}},
+    {"Lade *...", {"Sichere *...", "Saving *...", "Guardando *...", "正在保存 *..."}},
+    {"Gespeichert: *", {"Gespeichert: *", "Saved: *", "Guardado: *", "已保存: *"}},
+    {"Loesche FC Dataflash...", {"Lösche FC-Dataflash...", "Erasing FC dataflash...", "Borrando flash del FC...", "正在清空飞控闪存..."}},
+    {"FC Dataflash geleert!", {"FC-Dataflash geleert!", "FC dataflash erased!", "¡Flash del FC borrada!", "飞控闪存已清空!"}},
+    {"Abgebrochen", {"Abgebrochen", "Canceled", "Cancelado", "已取消"}},
+    {"Fehler", {"Fehler", "Error", "Error", "错误"}},
+    {"FC Verbindung getrennt!", {"Verbindung zum FC getrennt!", "FC disconnected!", "¡FC desconectado!", "飞控连接已断开!"}},
+    {"MSP Timeout beim Lesen", {"FC antwortet nicht (Lesen)", "FC not responding (read)", "El FC no responde (lectura)", "读取超时: 飞控无响应"}},
+    {"Erase Timeout (>45s)", {"Löschen dauert zu lange (>45 s)", "Erase timed out (>45 s)", "Tiempo de borrado agotado (>45 s)", "清空超时 (>45秒)"}},
+    {"Unvollstaendig (*) - FC nicht loeschen!", {"Unvollständig (*) - FC nicht löschen!", "Incomplete (*) - do not erase the FC!", "Incompleto (*) - ¡no borres el FC!", "未完成 (*) - 请勿清空飞控!"}},
+    // SD card
+    {"Bereit (FAT32)", {"Bereit (FAT32)", "Ready (FAT32)", "Lista (FAT32)", "就绪 (FAT32)"}},
+    {"SPI Treiber Fehler", {"SPI-Treiberfehler", "SPI driver error", "Error del driver SPI", "SPI 驱动错误"}},
+    {"Keine SD am SPI (Pin 4)", {"Keine SD-Karte gefunden", "No SD card found", "No se encontró ninguna SD", "未找到SD卡"}},
+    {"*: kein FAT32!", {"*: kein FAT32!", "*: not FAT32!", "*: ¡no es FAT32!", "*: 不是 FAT32!"}},
+    {"SD Init fehlgeschlagen", {"SD-Start fehlgeschlagen", "SD init failed", "Error al iniciar la SD", "SD卡初始化失败"}},
+    {"Kein RAM fuer Format", {"Zu wenig RAM zum Formatieren", "Not enough RAM to format", "RAM insuficiente para formatear", "内存不足，无法格式化"}},
+    {"Format Fehler (*)", {"Formatierfehler (*)", "Format error (*)", "Error de formato (*)", "格式化错误 (*)"}},
+    {"Mount nach Format fail", {"Formatiert, aber nicht lesbar", "Formatted, but not readable", "Formateada, pero no legible", "已格式化，但无法读取"}},
+    // Weather (narrow card)
+    {"Verbindung fehlgeschlagen", {"Keine Verbindung", "No connection", "Sin conexión", "连接失败"}},
+    {"Parse-Fehler", {"Ungültige Daten", "Invalid data", "Datos no válidos", "数据无效"}},
+    // Firmware update
+    {"STARTE UPDATE...", {"STARTE UPDATE...", "STARTING UPDATE...", "INICIANDO...", "开始更新..."}},
+    {"UPDATE OK! NEUSTART...", {"UPDATE OK! NEUSTART...", "UPDATE OK! RESTARTING...", "¡LISTO! REINICIANDO...", "更新成功! 正在重启..."}},
+    {"OTA FEHLER!", {"UPDATE-FEHLER!", "UPDATE FAILED!", "¡ERROR AL ACTUALIZAR!", "更新失败!"}},
 };
 
 } // namespace
+
+const char* localizeMsg(AppConfig::Language lang, const char* msg, char* buf, size_t bufSize) {
+    if (!msg || !buf || bufSize == 0) {
+        return msg ? msg : "";
+    }
+    const uint8_t li = static_cast<uint8_t>(lang);
+    const size_t msgLen = strlen(msg);
+    for (const auto& e : MESSAGES) {
+        const char* text = e.text[li < 4 ? li : 0];
+        const char* star = strchr(e.key, '*');
+        if (!star) {
+            if (strcmp(e.key, msg) == 0) return text;
+            continue;
+        }
+        const size_t pre = static_cast<size_t>(star - e.key);
+        const size_t suf = strlen(star + 1);
+        if (msgLen <= pre + suf || strncmp(msg, e.key, pre) != 0 ||
+            strcmp(msg + msgLen - suf, star + 1) != 0) {
+            continue;
+        }
+        const char* slot = strchr(text, '*');
+        snprintf(buf, bufSize, "%.*s%.*s%s", static_cast<int>(slot - text), text,
+                 static_cast<int>(msgLen - pre - suf), msg + pre, slot + 1);
+        return buf;
+    }
+    return msg;
+}
 
 const UiStrings& getUiStrings(AppConfig::Language lang) {
     switch (lang) {
