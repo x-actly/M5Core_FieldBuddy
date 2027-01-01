@@ -122,6 +122,7 @@ async function openPage(path, { width, height, scale = 2, mobile = false, clock 
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
+  if (path === '/tour') await js('pickLook({ style: 0, color: 0 })'); // stop the page's automatic eye design change
   return {
     js,
     async shot(selector) {
@@ -209,7 +210,7 @@ async function hero() {
 async function screens() {
   const p = await openPage('/tour', { width: 1100, height: 900 });
   await p.js(`document.head.insertAdjacentHTML('beforeend', \`<style>
-    body, html, .section { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
+    body, html, .section, .tour { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
     .tut-device { width:372px !important; } .tut-device .device-frame { box-shadow:none; } .mood-hint { display:none; } .topbar { display:none; }
     .sim-root button { transition:none !important; }
   </style>\`)`);

@@ -1,14 +1,25 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#070B12" />
-  <title>FieldBuddy – Dein kleiner Helfer für FPV-Sessions</title>
+  <meta name="theme-color" content="#0B0F14" />
+  <title>FieldBuddy: Betaflight over Bluetooth for your FPV quad</title>
+  <meta name="description" content="Free firmware that turns an M5Stack CoreS3 into a Bluetooth bridge for Betaflight. ELRS bind, GPS warm-up, quad diagnostics and Blackbox backup on a touchscreen. Install it in your browser." />
+  <link rel="canonical" href="https://x-actly.github.io/M5Core_FieldBuddy/" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2338BDF8'/%3E%3Crect x='5' y='7' width='26' height='22' rx='5' fill='%230B0F14'/%3E%3Crect x='10' y='12' width='6' height='12' rx='3' fill='%238CE8FF'/%3E%3Crect x='20' y='12' width='6' height='12' rx='3' fill='%238CE8FF'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://x-actly.github.io/M5Core_FieldBuddy/" />
+  <meta property="og:title" content="FieldBuddy: Betaflight on your phone. The laptop stays home." />
+  <meta property="og:description" content="Free, open-source firmware for the M5Stack CoreS3. Plug in your quad and open Betaflight over Bluetooth." />
+  <meta property="og:image" content="https://x-actly.github.io/M5Core_FieldBuddy/img/video-thumb.jpg" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="720" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
   <style>
     :root {
-      --bg: #070B12;
+      --bg: #0B0F14;
       --header: #121820;
       --card: #121820;
       --card2: #1E293B;
@@ -27,216 +38,147 @@
       --am-dk: #3D2605;
       --rd: #EF4444;
       --rd-dk: #3F1215;
-      --radius: 14px;
+      --mat: #0B6485; /* workbench mat blue */
+      --gut: max(clamp(18px, 5vw, 72px), env(safe-area-inset-left, 0px));
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 
     body {
       margin: 0;
-      min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at 80% 5%, rgba(56, 189, 248, 0.11) 0%, var(--bg) 42%);
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--tx);
-      font-size: 14.5px;
+      color-scheme: dark;
+      font-size: 16px;
       line-height: 1.6;
+      overflow-x: clip;
     }
+
+    /* ================= TYPE ================= */
+    /* Self-hosted, so visitors' browsers never contact a font server (SIL OFL, licenses/Saira-OFL.txt) */
+    @font-face { font-family: Saira; src: url(./fonts/saira-latin.woff2) format("woff2"); font-weight: 500 800; font-display: swap; }
+    h1, h2, .how h3, .prob h3, .brand-title, .btn-primary, .btn-ghost, .btn-flash, .osd { font-family: Saira, system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    h1, h2 { text-wrap: balance; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: clamp(1.75rem, 3.4vw, 2.6rem); font-weight: 700; line-height: 1.1; }
+    a { color: var(--cy); }
+    :focus-visible { outline: 3px solid var(--cy); outline-offset: 3px; }
 
     /* ================= HEADER ================= */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(18, 24, 32, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--bd);
-    }
-
-    .topbar-inner {
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 10px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
-
-    .brand-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      flex-shrink: 0;
-      background: linear-gradient(135deg, var(--cy), #0284C7);
-      color: #070B12;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
-    }
-
-    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.04em; line-height: 1.15; }
-    .brand-title span { color: var(--cy); }
-
-    .brand-sub {
-      font-size: 0.74rem;
-      color: var(--mu);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .ver-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-size: 0.71rem;
-      font-weight: 700;
-      background: var(--cy-dk);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: var(--ice);
-    }
-
-    .lang-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    .lang-btn {
-      appearance: none;
-      background: var(--card2);
-      border: 1px solid var(--bd);
-      color: var(--mu);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-    .lang-btn:hover { border-color: var(--cy); color: var(--tx); }
-    .lang-btn.active { background: var(--cy-dk); border-color: var(--cy); color: var(--cy); }
+    .topbar { position: sticky; top: 0; z-index: 40; background: #0B0F14; border-bottom: 1px solid #232C36; }
+    .topbar-inner { max-width: 1500px; margin: 0 auto; padding: 0 var(--gut); min-height: 64px; display: flex; align-items: center; gap: 12px 26px; }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; margin-right: auto; }
+    .brand-logo { width: 36px; height: 36px; flex: none; }
+    .brand > span { line-height: 1.15; }
+    .brand-title { font-weight: 700; font-size: 1.2rem; }
+    .ver-chip { font-size: 0.8rem; color: var(--mu); }
+    .nav { display: flex; gap: 24px; }
+    .nav a { color: #D3DCE6; text-decoration: none; font-weight: 600; font-size: 0.95rem; padding: 10px 0; }
+    .nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+    .lang-pills { display: flex; }
+    .lang-btn { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--mu); min-width: 38px; height: 44px; padding: 0 7px; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+    .lang-btn:hover { color: var(--tx); }
+    .lang-btn.active { color: var(--tx); border-color: var(--cy); }
 
     /* ================= LAYOUT ================= */
-    .container {
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 24px 16px 56px;
-    }
-
-    .alert {
-      display: none;
-      margin-bottom: 18px;
-      padding: 13px 16px;
-      border-radius: var(--radius);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      background: var(--rd-dk);
-      color: #FEE2E2;
-      font-size: 0.9rem;
-    }
+    .section { padding: clamp(52px, 6vw, 88px) var(--gut); }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    .lead { margin: 14px 0 0; max-width: 62ch; color: #C2CDD9; font-size: 1.06rem; }
+    .alert { display: none; margin-top: 22px; padding: 16px 18px; border-radius: 10px; background: #0B0F14; color: var(--tx); }
     .alert.show { display: block; }
+    .alert button { margin-top: 12px; }
 
-    .section {
-      background: var(--card);
-      border: 1px solid var(--bd);
-      border-radius: 18px;
-      padding: 24px;
-      margin-bottom: 20px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    .btn-primary, .btn-ghost, .btn-flash {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 24px; border-radius: 8px;
+      font-size: 1.08rem; font-weight: 700; line-height: 1.2; text-decoration: none; text-align: center; cursor: pointer; transition: background 0.14s ease;
     }
+    .btn-primary, .btn-flash { border: 0; background: var(--cy); color: #04101C; }
+    .btn-primary:hover, .btn-flash:hover { background: #7DD3FC; }
+    .btn-ghost { border: 2px solid #5B6876; background: none; color: var(--tx); }
+    .btn-ghost:hover { border-color: #fff; }
+    .btn-flash { width: 100%; }
 
-    /* ================= HERO STORY ================= */
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.38fr) minmax(250px, 0.82fr);
-      gap: 26px;
-      align-items: center;
-    }
+    /* ================= HERO ================= */
+    .hero { --ph: min(50vw, 680px, calc((100svh - 65px) * 0.8)); display: grid; grid-template-columns: minmax(0, 1fr) var(--ph); max-width: 1500px; margin: 0 auto; align-items: center; }
+    .hero-copy { padding: 36px clamp(28px, 4vw, 72px) 36px var(--gut); }
+    .hero h1 { margin: 0; font-size: clamp(2.35rem, 4.9vw, 4.5rem); font-weight: 700; line-height: 1.02; }
+    .hero .lead { font-size: clamp(1.06rem, 1.35vw, 1.24rem); margin-top: 22px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-note { margin: 22px 0 0; color: var(--mu); font-size: 0.95rem; }
+    .hero-photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
+    .hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    /* Target frames and labels like in a goggle OSD */
+    .osd { position: absolute; --l: 3px; --c: 22px; color: #fff; font-weight: 700; font-size: clamp(0.84rem, 1.25vw, 1.06rem); line-height: 1;
+      background:
+        linear-gradient(#fff 0 0) 0 0 / var(--c) var(--l), linear-gradient(#fff 0 0) 0 0 / var(--l) var(--c),
+        linear-gradient(#fff 0 0) 100% 0 / var(--c) var(--l), linear-gradient(#fff 0 0) 100% 0 / var(--l) var(--c),
+        linear-gradient(#fff 0 0) 0 100% / var(--c) var(--l), linear-gradient(#fff 0 0) 0 100% / var(--l) var(--c),
+        linear-gradient(#fff 0 0) 100% 100% / var(--c) var(--l), linear-gradient(#fff 0 0) 100% 100% / var(--l) var(--c);
+      background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000); }
+    .osd b { position: absolute; left: 0; white-space: nowrap; background: #0B0F14; padding: 6px 9px; font-weight: 700; }
 
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--cy-dk);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: var(--cy);
-      margin-bottom: 11px;
-    }
+    /* ================= HOW IT WORKS ================= */
+    .how { background: #141A21; }
+    .how ol { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.6vw, 36px); }
+    .how img, .how video { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #000; }
+    .how h3 { margin: 18px 0 6px; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+    .how p { margin: 0; color: #C2CDD9; }
+    .how .safety { margin: 34px 0 0; padding-left: 16px; border-left: 4px solid var(--cy); color: var(--tx); font-weight: 600; }
 
-    .hero-left h1 {
-      margin: 0 0 12px;
-      font-size: 1.72rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.22;
-    }
+    /* ================= FIELD PROBLEMS ================= */
+    .prob { list-style: none; margin: 38px 0 56px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 2.6vw, 36px); }
+    .prob li { border-top: 1px solid #3A4653; padding: 20px 0 26px; display: flex; flex-direction: column; align-items: flex-start; }
+    .prob h3 { margin: 0 0 6px; font-size: 1.28rem; font-weight: 700; line-height: 1.22; }
+    .prob p { margin: 0 0 8px; color: #C2CDD9; }
+    .prob button { appearance: none; margin-top: auto; border: 0; background: none; padding: 10px 0; min-height: 44px; color: var(--cy); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+    .prob button:hover { color: #fff; }
+    .tour { background: #141A21; border-radius: 14px; padding: clamp(18px, 2.6vw, 34px); scroll-margin-top: 84px; }
 
-    .story-p {
-      margin: 0 0 11px;
-      color: #CBD5E1;
-      font-size: 0.95rem;
-    }
-    .story-p strong { color: var(--tx); }
-
-    .video-box {
-      position: relative; display: block; width: 100%; max-width: 860px; margin: 0 auto; padding: 0; aspect-ratio: 16 / 9;
-      border: 1px solid #334155; border-radius: 14px; overflow: hidden; background: #000; cursor: pointer;
-    }
+    /* ================= VIDEO ================= */
+    .video { background: #141A21; }
+    .video .wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: clamp(24px, 4vw, 60px); align-items: center; }
+    .video-box { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; overflow: hidden; background: #000; cursor: pointer; }
     .video-box img, .video-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-    .video-play {
-      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84px; height: 58px; border-radius: 15px;
-      background: #E11D2A; display: grid; place-items: center;
-    }
+    .video-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 84px; height: 58px; border-radius: 15px; background: #E11D2A; display: grid; place-items: center; }
     .video-play::after { content: ""; border-left: 23px solid #fff; border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 5px; }
-    @media (max-width: 640px) { .video-play { transform: translate(-50%, -50%) scale(.55); } }
     .video-box:hover .video-play { background: #F43F4B; }
-    .support-cta { display: flex; flex-wrap: wrap; gap: 10px; }
-    .video-note { text-align: center; color: #94A3B8; font-size: .85rem; margin: 10px 0 0; }
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 18px;
-    }
+    .video-note { color: var(--mu); font-size: 0.9rem; margin: 14px 0 0; }
 
-    .btn-primary, .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform 0.12s ease, filter 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-    }
+    /* ================= BUDDY ================= */
+    .buddy { background: #000; }
+    .buddy .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
 
-    .btn-primary {
-      border: 1px solid var(--cy);
-      background: linear-gradient(135deg, #0EA5E9, #0284C7);
-      color: #04101C;
-      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
-    }
-    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .looks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .looks button { appearance: none; min-height: 44px; padding: 0 16px; border: 2px solid #3A4653; border-radius: 8px; background: none; color: var(--tx); font: inherit; font-weight: 600; cursor: pointer; }
+    .looks button:hover { border-color: #fff; }
+    .looks button[aria-pressed="true"] { border-color: var(--cy); background: var(--cy-dk); }
+    .colors { gap: 12px; margin-top: 18px; }
+    .colors button { width: 44px; padding: 0; border-radius: 50%; border: 4px solid #000; background: var(--c); }
+    .colors button[aria-pressed="true"] { background: var(--c); border-color: #000; box-shadow: 0 0 0 3px #fff; }
 
-    .btn-ghost {
-      border: 1px solid var(--bd2);
-      background: var(--card2);
-      color: var(--tx);
-    }
-    .btn-ghost:hover { border-color: var(--cy); color: var(--cy); background: #162234; }
+    /* ================= SETUP CHECK + FAQ ================= */
+    .check { margin: 34px 0 0; border-top: 1px solid #3A4653; }
+    .check div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 6px 30px; padding: 17px 0; border-bottom: 1px solid #3A4653; }
+    .check dt { font-weight: 700; }
+    .check dd { margin: 0; color: #C2CDD9; }
+    .faq-h { margin-top: clamp(48px, 6vw, 84px); }
+    .faq { margin-top: 26px; border-top: 1px solid #3A4653; }
+    .faq details { border-bottom: 1px solid #3A4653; }
+    .faq summary { cursor: pointer; padding: 17px 36px 17px 0; font-weight: 700; font-size: 1.06rem; list-style: none; position: relative; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; position: absolute; right: 6px; top: 10px; font-size: 1.6rem; line-height: 1.5; color: var(--cy); }
+    .faq details[open] summary::after { content: "\2212"; }
+    .faq p { margin: 0 0 20px; max-width: 70ch; color: #C2CDD9; }
+
+    .support { background: #141A21; }
+    .support-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    footer { padding: 34px var(--gut) 44px; color: var(--mu); font-size: 0.92rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+    footer p { margin: 0; flex: 1 1 100%; }
+    footer a { color: #D3DCE6; padding: 6px 0; }
+
+    .story-p { margin: 0 0 11px; color: #D3DCE6; }
 
     /* ================= M5STACK CORES3 DEVICE FRAME ================= */
     .device-frame {
@@ -278,16 +220,9 @@
     .mood-hint { color: var(--mu); font-size: 0.71rem; font-weight: 600; }
 
     /* ================= INTERACTIVE TUTORIAL ================= */
-    .sec-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .sec-head h2 { margin: 0; font-size: 1.32rem; font-weight: 800; }
-    .sec-head p { margin: 4px 0 0; color: var(--mu); font-size: 0.9rem; }
+    .sec-head { margin-bottom: 18px; }
+    .sec-head p { margin: 6px 0 0; color: #C2CDD9; }
+    .tour h2 { font-size: clamp(1.4rem, 2.2vw, 1.8rem); }
 
     .step-tabs {
       display: flex;
@@ -301,9 +236,10 @@
       background: var(--bg);
       border: 1px solid var(--bd);
       color: var(--mu);
-      padding: 7px 12px;
+      padding: 0 15px;
+      min-height: 44px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -539,11 +475,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.76rem;
-      font-weight: 800;
-      color: var(--cy);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--mu);
     }
     .tut-info h3 {
       margin: 0;
@@ -554,19 +488,16 @@
     .tut-info p {
       margin: 0;
       color: #CBD5E1;
-      font-size: 0.94rem;
     }
 
     .field-tip {
       background: var(--bg);
-      border: 1px solid var(--bd);
-      border-left: 3px solid var(--cy);
       border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 0.87rem;
+      padding: 14px 16px;
+      font-size: 0.95rem;
       color: #CBD5E1;
     }
-    .field-tip strong { color: var(--ice); display: block; margin-bottom: 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field-tip strong { color: var(--ice); display: block; margin-bottom: 2px; }
 
     .mood-bar {
       display: none;
@@ -579,9 +510,10 @@
       background: var(--card2);
       border: 1px solid var(--bd);
       color: var(--mu);
-      padding: 5px 10px;
+      padding: 0 14px;
+      min-height: 40px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -602,9 +534,10 @@
       background: var(--card2);
       border: 1px solid var(--bd2);
       color: var(--tx);
-      padding: 9px 15px;
-      border-radius: 9px;
-      font-size: 0.85rem;
+      padding: 0 18px;
+      min-height: 44px;
+      border-radius: 8px;
+      font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -614,19 +547,23 @@
     .btn-step.next:hover { background: #123E63; }
 
     /* ================= FLASH SECTION ================= */
+    .flash { background: var(--mat); }
+    .flash .lead { color: #E3F1F7; }
+    .hw-note { margin: 10px 0 0; max-width: 70ch; color: #E3F1F7; }
+    .hw-note a { color: #fff; font-weight: 700; }
+    .ota-hint { margin: 0; font-size: 0.92rem; color: #C2CDD9; }
     .flash-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.9fr);
-      gap: 20px;
-      align-items: center;
+      gap: clamp(20px, 4vw, 56px);
+      align-items: start;
     }
 
     .flash-step {
       margin-top: 16px;
-      padding: 16px;
-      border: 1px solid var(--bd);
-      border-radius: 13px;
-      background: rgba(30, 41, 59, 0.25);
+      padding: clamp(18px, 2.4vw, 28px);
+      border-radius: 12px;
+      background: var(--bg);
     }
     .flash-step-h {
       display: flex;
@@ -636,20 +573,19 @@
       font-size: 1rem;
       font-weight: 800;
     }
-    summary .flash-step-h { margin: 0; font-size: 0.95rem; }
+    summary .flash-step-h { margin: 0; }
     .flash-step-no {
-      flex: 0 0 26px;
-      height: 26px;
+      flex: 0 0 30px;
+      height: 30px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--cy-dk);
-      border: 1px solid var(--cy);
-      color: var(--ice);
-      font-size: 0.84rem;
+      background: var(--cy);
+      color: #04101C;
+      font-size: 0.95rem;
     }
-    .erase-list { margin: 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.6; }
+    .erase-list { margin: 0; padding-left: 18px; }
     .erase-list li + li { margin-top: 6px; }
     .btn-flash:disabled { filter: grayscale(1) brightness(0.6); cursor: not-allowed; transform: none; box-shadow: none; }
 
@@ -660,38 +596,23 @@
       font-weight: 700;
     }
 
-    .hw-note {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: var(--mu);
-    }
-    .hw-note a {
-      color: var(--cy);
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .hw-note a:hover { text-decoration: underline; }
-
     /* Optional Pre-Flash Wi-Fi & Hotspot Configurator */
     .precfg {
-      margin-top: 18px;
+      margin-top: 16px;
       background: var(--bg);
-      border: 1px solid var(--bd);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
     }
     .precfg summary {
       list-style: none;
       cursor: pointer;
-      padding: 13px 16px;
+      padding: 16px clamp(18px, 2.4vw, 28px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       font-weight: 800;
-      font-size: 0.9rem;
       color: var(--tx);
-      background: rgba(30, 41, 59, 0.45);
       user-select: none;
     }
     .precfg summary::-webkit-details-marker { display: none; }
@@ -729,20 +650,18 @@
     .precfg-card.ap h4 { color: var(--pu); }
     .precfg-card p {
       margin: 0 0 11px;
-      font-size: 0.78rem;
-      color: var(--mu);
-      line-height: 1.45;
+      font-size: 0.9rem;
+      color: #C2CDD9;
+      line-height: 1.5;
     }
     .precfg-field { margin-bottom: 9px; }
     .precfg-field:last-child { margin-bottom: 0; }
     .precfg-field label {
       display: block;
-      font-size: 0.73rem;
+      font-size: 0.88rem;
       font-weight: 700;
-      color: var(--mu);
+      color: #C2CDD9;
       margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .precfg-input-wrap {
       position: relative;
@@ -757,7 +676,7 @@
       background: var(--bg);
       color: var(--tx);
       font-family: inherit;
-      font-size: 0.86rem;
+      font-size: 1rem;
     }
     .precfg-field input:focus { outline: none; border-color: var(--cy); }
     .pw-eye {
@@ -775,7 +694,7 @@
     .precfg-warn {
       display: none;
       margin-top: 6px;
-      font-size: 0.76rem;
+      font-size: 0.9rem;
       color: var(--am);
       font-weight: 700;
     }
@@ -787,8 +706,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 0.77rem;
-      color: var(--mu);
+      font-size: 0.88rem;
+      color: #C2CDD9;
     }
     .precfg-status { color: var(--gn); font-weight: 700; }
     @media (max-width: 720px) {
@@ -796,10 +715,6 @@
     }
 
     .flash-box {
-      background: var(--bg);
-      border: 1px solid var(--bd);
-      border-radius: 14px;
-      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -847,22 +762,6 @@
       --esp-tools-button-border-radius: 10px;
     }
 
-    .btn-flash {
-      width: 100%;
-      appearance: none;
-      border: 1px solid var(--cy);
-      border-radius: 10px;
-      background: linear-gradient(135deg, #0EA5E9, #0284C7);
-      color: #04101C;
-      font-size: 0.96rem;
-      font-weight: 800;
-      padding: 13px 18px;
-      cursor: pointer;
-      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.28);
-      transition: transform 0.12s ease, filter 0.12s ease;
-    }
-    .btn-flash:hover { filter: brightness(1.08); transform: translateY(-1px); }
-
     .btn-ota {
       display: inline-flex;
       align-items: center;
@@ -870,15 +769,15 @@
       gap: 6px;
       padding: 10px 14px;
       border-radius: 10px;
-      background: var(--pu-dk);
-      border: 1px solid rgba(167, 139, 250, 0.6);
-      color: var(--pu);
-      font-size: 0.84rem;
+      border: 2px solid #5B6876;
+      color: var(--tx);
+      font-size: 0.92rem;
       font-weight: 700;
       text-decoration: none;
+      text-align: center;
       transition: background 0.14s ease, border-color 0.14s ease;
     }
-    .btn-ota:hover { background: #312466; border-color: var(--pu); }
+    .btn-ota:hover { border-color: #fff; }
 
     .tip-box {
       margin-top: 16px;
@@ -886,7 +785,7 @@
       border-radius: 11px;
       background: var(--am-dk);
       border: 1px solid rgba(245, 158, 11, 0.48);
-      font-size: 0.86rem;
+      font-size: 0.95rem;
       color: #FDE68A;
     }
 
@@ -899,21 +798,38 @@
       color: var(--cy);
     }
 
-    footer {
-      margin-top: 26px;
-      text-align: center;
-      color: var(--mu);
-      font-size: 0.8rem;
+    /* ================= RESPONSIVE ================= */
+    @media (min-width: 1180px) { .tut-device .device-frame { zoom: 1.22; } .tut-grid { grid-template-columns: 482px minmax(0, 1fr); gap: 44px; } }
+    @media (max-width: 1060px) { .nav a:not(.keep) { display: none; } }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: minmax(0, 1fr); }
+      .hero-copy { padding: 34px var(--gut) 30px; }
+      .hero-photo { width: 100%; max-height: 760px; }
+      .osd { font-size: 0.95rem; }
+      .how ol { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+      .how img, .how video { aspect-ratio: 4 / 3; }
+      .prob { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .video .wrap, .buddy .wrap { grid-template-columns: minmax(0, 1fr); }
+      .tut-grid, .flash-grid { grid-template-columns: minmax(0, 1fr); }
+      .tut-device { max-width: 395px; margin: 0 auto; width: 100%; }
+      .step-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * clamp(18px, 2.6vw, 34px)); padding-inline: clamp(18px, 2.6vw, 34px); scrollbar-width: none; }
+      .step-tab { flex: none; }
     }
-
-    @media (max-width: 820px) {
-      .hero-grid, .tut-grid, .flash-grid { grid-template-columns: 1fr; }
-      .hero-device { order: -1; max-width: 300px; margin: 0 auto; width: 100%; }
-      .tut-device { max-width: 380px; margin: 0 auto; width: 100%; }
-      .section { padding: 17px; }
-      .hero-left h1 { font-size: 1.42rem; }
-      .hero-cta a { flex: 1 1 auto; }
+    @media (max-width: 560px) {
+      .topbar-inner { gap: 8px; }
+      .nav { display: none; }
+      .lang-btn { min-width: 30px; padding: 0 4px; white-space: nowrap; }
+      .hero-cta > * { flex: 1 1 100%; }
+      .prob { grid-template-columns: minmax(0, 1fr); }
+      .check div { grid-template-columns: minmax(0, 1fr); }
+      .video-play { transform: translate(-50%, -50%) scale(0.7); }
+      .flash-step { padding: 18px 16px; }
+      .support-cta > * { flex: 1 1 100%; }
     }
+    /* Phones and tablets cannot flash over USB, but they can download the wireless update */
+    .is-phone .flash-step:not(.flash-go), .is-phone .precfg, .is-phone .flash-go .flash-grid > div:first-child, .is-phone .flash-buddy-frame, .is-phone esp-web-install-button { display: none; }
+    .is-phone .flash-grid { grid-template-columns: minmax(0, 1fr); }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
   </style>
 </head>
 <body>
@@ -921,116 +837,127 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="6" width="16" height="12" rx="4"/>
-            <rect x="7.5" y="9.5" width="3" height="5" rx="1.4" fill="currentColor" stroke="none"/>
-            <rect x="13.5" y="9.5" width="3" height="5" rx="1.4" fill="currentColor" stroke="none"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">FIELD<span>BUDDY</span></div>
-          <div class="brand-sub">
-            <span id="tBrandSub">Für M5Stack CoreS3</span>
-            <span class="ver-chip" id="fwVersion">v2.26.0</span>
-          </div>
-        </div>
+        <svg class="brand-logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#38BDF8"/><rect x="5" y="7" width="26" height="22" rx="5" fill="#0B0F14"/><rect x="10" y="12" width="6" height="12" rx="3" fill="#8CE8FF"/><rect x="20" y="12" width="6" height="12" rx="3" fill="#8CE8FF"/></svg>
+        <span>
+          <span class="brand-title">FieldBuddy</span><br>
+          <span class="ver-chip" id="fwVersion">v2.26.0</span>
+        </span>
       </a>
-
-      <div class="lang-pills" id="langPills" aria-label="Language">
-        <button class="lang-btn" data-lang="de">Deutsch</button>
-        <button class="lang-btn" data-lang="en">English</button>
-        <button class="lang-btn" data-lang="es">Español</button>
-        <button class="lang-btn" data-lang="zh">中文</button>
+      <nav class="nav">
+        <a href="#tutorial" data-t="navTour">Features</a>
+        <a href="#video" data-t="navVideo">Video</a>
+        <a href="#faq" data-t="navFaq">FAQ</a>
+        <a class="keep" href="#flash" data-t="navFlash">Install</a>
+      </nav>
+      <div class="lang-pills" id="langPills" role="group" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="de" title="Deutsch" aria-label="Deutsch">DE</button>
+        <button class="lang-btn" type="button" data-lang="en" title="English" aria-label="English">EN</button>
+        <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">ES</button>
+        <button class="lang-btn" type="button" data-lang="zh" title="中文" aria-label="中文">中文</button>
       </div>
     </div>
   </header>
 
-  <div class="container">
-    <div id="envAlert" class="alert"></div>
-
-    <!-- ================= 1. HERO: WOFÜR IST FIELDBUDDY? ================= -->
-    <section class="section">
-      <div class="hero-grid">
-        <div class="hero-left">
-          <span class="eyebrow" id="tEyebrow">FPV Begleiter für unterwegs</span>
-          <h1 id="tHeroTitle">Lass den Laptop zu Hause – dein CoreS3 macht den Rest am Flugfeld.</h1>
-          <p class="story-p" id="tHeroP1"></p>
-          <p class="story-p" id="tHeroP2"></p>
-          <div class="hero-cta">
-            <a class="btn-primary" href="#flash" id="tCtaFlash">Firmware auf CoreS3 flashen</a>
-            <a class="btn-ghost" href="#tutorial" id="tCtaTour">Menüs interaktiv ausprobieren</a>
-          </div>
+  <main>
+    <!-- ================= 1. HERO ================= -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 data-t="h1">Betaflight on your phone. The laptop stays home.</h1>
+        <p class="lead" data-t="lead">Plug your quad into FieldBuddy and open Betaflight over Bluetooth. Bind ELRS, warm up the GPS and save Blackbox logs right on its own touchscreen.</p>
+        <div class="hero-cta">
+          <a class="btn-primary" href="#flash" data-t="ctaFlash">Install for free</a>
+          <a class="btn-ghost" href="#video" data-t="ctaVideo">Watch the video</a>
         </div>
-
-        <div class="hero-device">
-          <div class="device-frame" id="heroFaceBox">
-            <div class="device-screen">
-              <canvas id="heroEyes" width="320" height="240"></canvas>
-            </div>
-          </div>
-        </div>
+        <p class="hero-note"><span data-t="heroNote">Free, open-source firmware for the M5Stack CoreS3 and CoreS3 SE.</span></p>
+      </div>
+      <div class="hero-photo">
+        <img src="./img/field-hero.webp" srcset="./img/field-hero-640.webp 640w, ./img/field-hero.webp 1080w" sizes="(max-width: 860px) 100vw, 680px" width="1080" height="1350" fetchpriority="high" alt="FPV quad connected to FieldBuddy by USB, with Betaflight open on a tablet next to it" data-alt="heroAlt">
+        <div class="osd" style="left:56%;top:3%;width:42%;height:53%"><b style="bottom:10px;left:10px" data-t="osdApp">Betaflight, wireless</b></div>
+        <div class="osd" style="left:12.5%;top:43%;width:22.5%;height:16.5%"><b style="bottom:calc(100% + 7px)">FieldBuddy</b></div>
+        <div class="osd" style="left:4%;top:62%;width:45.5%;height:29.5%"><b style="top:calc(100% + 7px)" data-t="osdQuad">Your quad, by USB-C</b></div>
       </div>
     </section>
 
-    <!-- ================= VIDEO (YouTube is only contacted after a click) ================= -->
-    <section class="section" id="video">
-      <div class="sec-head">
-        <div>
-          <h2 id="tVideoTitle">FieldBuddy im Video</h2>
-          <p id="tVideoSub"></p>
-        </div>
+    <!-- ================= 2. HOW IT WORKS ================= -->
+    <section class="section how">
+      <div class="wrap">
+        <h2 data-t="howTitle">Three steps to Betaflight</h2>
+        <ol>
+          <li><img src="./img/step-plug.webp" width="800" height="800" loading="lazy" alt=""><h3 data-t="how1h"></h3><p data-t="how1p"></p></li>
+          <li><img src="./img/step-app.webp" width="800" height="800" loading="lazy" alt=""><h3 data-t="how2h"></h3><p data-t="how2p"></p></li>
+          <li><video id="liveClip" src="./img/step-live.mp4" poster="./img/step-live.webp" width="720" height="720" muted loop playsinline preload="none"></video><h3 data-t="how3h"></h3><p data-t="how3p"></p></li>
+        </ol>
+        <p class="safety" data-t="safety"></p>
       </div>
-      <button class="video-box" id="videoBox" type="button" onclick="playVideo()">
-        <img src="./img/video-thumb.jpg" alt="" width="1280" height="720" loading="lazy">
-        <span class="video-play"></span>
-      </button>
-      <p class="video-note" id="tVideoNote"></p>
     </section>
 
-    <!-- ================= 2. INTERAKTIVES CORES3-TUTORIAL ================= -->
+    <!-- ================= 3. FIELD PROBLEMS + INTERACTIVE TOUR ================= -->
     <section class="section" id="tutorial">
-      <div class="sec-head">
-        <div>
-          <h2 id="tTutTitle">So funktioniert FieldBuddy in der Praxis</h2>
-          <p id="tTutSub">Klick dich Schritt für Schritt durch oder tipp direkt auf die Buttons auf dem CoreS3-Bildschirm.</p>
-        </div>
-      </div>
+      <div class="wrap">
+        <h2 data-t="probTitle">Sound familiar?</h2>
+        <p class="lead" data-t="probSub"></p>
+        <ul class="prob" id="probList"></ul>
 
-      <div class="step-tabs" id="stepTabs"></div>
-
-      <div class="tut-grid">
-        <!-- CoreS3 Interactive Display Frame (exact same bezel look!) -->
-        <div class="tut-device">
-          <div class="device-frame">
-            <div class="device-screen" id="simScreen"></div>
-            <div class="device-chin">
-              <span class="mood-pill" id="simScreenLabel"><span class="mood-dot"></span><span id="simScreenName">Hauptmenü</span></span>
-              <span class="mood-hint" id="tSimInteract">Interaktives Display</span>
+        <div class="tour" id="tour">
+          <div class="sec-head">
+            <div>
+              <h2 id="tTutTitle">So funktioniert FieldBuddy in der Praxis</h2>
+              <p id="tTutSub">Klick dich Schritt für Schritt durch oder tipp direkt auf die Buttons auf dem CoreS3-Bildschirm.</p>
             </div>
           </div>
-        </div>
 
-        <!-- Human Explanation Panel -->
-        <div class="tut-info">
-          <div class="step-badge" id="tutStepNum">Schritt 1 von 8</div>
-          <h3 id="tutStepTitle"></h3>
-          <p id="tutStepBody"></p>
-          <div class="field-tip" id="tutStepTip"></div>
-          <div class="mood-bar" id="tutMoodBar"></div>
-          <div class="tut-nav">
-            <button class="btn-step" id="btnPrev" type="button"></button>
-            <button class="btn-step next" id="btnNext" type="button"></button>
+          <div class="step-tabs" id="stepTabs"></div>
+
+          <div class="tut-grid">
+            <!-- CoreS3 Interactive Display Frame (exact same bezel look!) -->
+            <div class="tut-device">
+              <div class="device-frame">
+                <div class="device-screen" id="simScreen"></div>
+                <div class="device-chin">
+                  <span class="mood-pill" id="simScreenLabel"><span class="mood-dot"></span><span id="simScreenName">Hauptmenü</span></span>
+                  <span class="mood-hint" id="tSimInteract">Interaktives Display</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Human Explanation Panel -->
+            <div class="tut-info">
+              <div class="step-badge" id="tutStepNum">Schritt 1 von 8</div>
+              <h3 id="tutStepTitle"></h3>
+              <p id="tutStepBody"></p>
+              <div class="field-tip" id="tutStepTip"></div>
+              <div class="mood-bar" id="tutMoodBar"></div>
+              <div class="tut-nav">
+                <button class="btn-step" id="btnPrev" type="button"></button>
+                <button class="btn-step next" id="btnNext" type="button"></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= 3. FIRMWARE FLASHEN ================= -->
-    <section class="section" id="flash">
-      <span class="eyebrow" id="tFlashTag">In 1 Minute startklar</span>
-      <h2 id="tFlashTitle" style="margin:0 0 8px;font-size:1.35rem;font-weight:800;">FieldBuddy direkt im Browser installieren</h2>
-      <div class="hw-note" id="tHwNote" style="margin-top:0"></div>
+    <!-- ================= 4. VIDEO (YouTube is only contacted after a click) ================= -->
+    <section class="section video" id="video">
+      <div class="wrap">
+        <div>
+          <h2 id="tVideoTitle"></h2>
+          <p class="lead" id="tVideoSub"></p>
+          <p class="video-note" id="tVideoNote"></p>
+        </div>
+        <button class="video-box" id="videoBox" type="button" onclick="playVideo()">
+          <img src="./img/video-thumb.jpg" alt="" width="1280" height="720" loading="lazy">
+          <span class="video-play"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 5. INSTALL ================= -->
+    <section class="section flash" id="flash">
+      <div class="wrap">
+      <h2 id="tFlashTitle"></h2>
+      <div class="hw-note" id="tHwNote"></div>
+      <div id="envAlert" class="alert" role="status"></div>
 
       <!-- Step 1: prepare -->
       <div class="flash-step">
@@ -1090,7 +1017,7 @@
       </details>
 
       <!-- Step 3: flash -->
-      <div class="flash-step">
+      <div class="flash-step flash-go">
         <div class="flash-grid">
           <div>
             <h3 class="flash-step-h"><span class="flash-step-no">3</span><span id="tStep3Title"></span></h3>
@@ -1120,42 +1047,66 @@
           <a class="btn-ota" id="tOtaLink" href="./firmware/fieldbuddy-cores3-ota-v2.26.0.bin" download="fieldbuddy-cores3-ota-v2.26.0.bin">
             &darr; Datei für kabelloses Update (Web-OTA)
           </a>
+          <p class="ota-hint" data-t="otaHint"></p>
         </div>
         </div>
       </div>
+      </div>
     </section>
 
-    <!-- ================= HELP & SUPPORT ================= -->
-    <section class="section" id="support">
-      <div class="sec-head">
+    <!-- ================= 6. BUDDY ================= -->
+    <section class="section buddy">
+      <div class="wrap">
         <div>
-          <h2 id="tSupTitle">Hilfe &amp; Support</h2>
-          <p id="tSupSub"></p>
+          <h2 data-t="budTitle"></h2>
+          <p class="lead" data-t="budText"></p>
+          <div class="looks" id="lookStyles"></div>
+          <div class="looks colors" id="lookColors"></div>
         </div>
-      </div>
-      <div class="support-cta">
-        <a class="btn-primary" id="tSupAsk" href="https://github.com/x-actly/M5Core_FieldBuddy/discussions/categories/q-a" target="_blank" rel="noopener"></a>
-        <a class="btn-ghost" id="tSupBug" href="https://github.com/x-actly/M5Core_FieldBuddy/issues/new?template=bug_report.yml" target="_blank" rel="noopener"></a>
+        <div class="device-frame" id="heroFaceBox">
+          <div class="device-screen">
+            <canvas id="heroEyes" width="320" height="240"></canvas>
+          </div>
+        </div>
       </div>
     </section>
 
-    <footer id="tFooter">
-      FieldBuddy für M5Stack CoreS3 &middot; Kompatibel mit Betaflight / MSP &middot; Powered by ESP Web Tools
-    </footer>
-  </div>
+    <!-- ================= 7. SETUP CHECK + FAQ ================= -->
+    <section class="section" id="faq">
+      <div class="wrap">
+        <h2 data-t="chkTitle"></h2>
+        <dl class="check" id="checkList"></dl>
+        <h2 class="faq-h" data-t="faqTitle"></h2>
+        <div class="faq" id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- ================= 8. HELP & SUPPORT ================= -->
+    <section class="section support" id="support">
+      <div class="wrap">
+        <h2 id="tSupTitle"></h2>
+        <p class="lead" id="tSupSub"></p>
+        <div class="support-cta">
+          <a class="btn-primary" id="tSupAsk" href="https://github.com/x-actly/M5Core_FieldBuddy/discussions/categories/q-a" target="_blank" rel="noopener"></a>
+          <a class="btn-ghost" id="tSupBug" href="https://github.com/x-actly/M5Core_FieldBuddy/issues/new?template=bug_report.yml" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a href="https://github.com/x-actly/M5Core_FieldBuddy" target="_blank" rel="noopener" data-t="ftSource">Source code on GitHub</a>
+      <a href="https://github.com/x-actly/M5Core_FieldBuddy/blob/main/LICENSE" target="_blank" rel="noopener" data-t="ftLicense">License: GPL-3.0</a>
+      <a href="https://www.youtube.com/watch?v=sbPad-Xm6a0" target="_blank" rel="noopener">YouTube</a>
+      <p id="tFooter"></p>
+    </div>
+  </footer>
 
   <script>
     const I18N = {
       de: {
-        brandSub: "Für M5Stack CoreS3",
-        eyebrow: "FPV-Begleiter für unterwegs",
-        heroTitle: "Lass den Laptop zu Hause – dein CoreS3 übernimmt am Flugfeld.",
-        heroP1: "FieldBuddy ist ein kleiner, handlicher Helfer für deine FPV-Sessions. Viele Drohnen haben kein eigenes Bluetooth – statt unterwegs jedes Mal einen Laptop mitzunehmen oder umständlich mit Adaptern zu hantieren, steckst du deinen Quad einfach per USB-C an den M5Stack CoreS3 und nutzt ihn als Bluetooth-Brücke: So öffnest du Betaflight kabellos auf Smartphone, Tablet oder Laptop.",
         videoTitle: "FieldBuddy im Video", videoSub: "In gut 90 Sekunden: Quad anstecken, per Bluetooth verbinden, Betaflight kabellos nutzen. Auf Englisch.", videoNote: "Beim Abspielen wird das Video von YouTube geladen.", videoPlay: "Video abspielen",
-        heroP2: "Die typischen Handgriffe auf dem Feld erledigst du sogar direkt am Touchscreen: Empfänger schnell in den ELRS-Bind-Modus setzen, das GPS schon vor dem ersten Akku warm laufen lassen oder deine Blackbox-Daten nach dem Flug auf eine MicroSD ziehen. Über das integrierte Webinterface (als eigener WLAN-Hotspot oder im Heim-WLAN) holst du die Logs kabellos auf dein Handy oder deinen PC – perfekt für ein Betaflight Autotune oder eigenes Rate- und PID-Tuning. Und bevor du losfährst, verrät dir FieldBuddy noch, ob Wind und Regen am Spot mitspielen.",
-        ctaFlash: "Jetzt auf CoreS3 flashen",
-        ctaTour: "Menüs ausprobieren",
-        heroHint: "Klicken = Ausdruck",
         tutTitle: "Schau dir FieldBuddy live an",
         tutSub: "Blättere durch die Schritte oder klicke direkt auf die Buttons im simulierten CoreS3-Bildschirm.",
         simInteract: "Buttons direkt klickbar",
@@ -1163,7 +1114,6 @@
         next: "Weiter →",
         stepOf: (i, n) => `Schritt ${i} von ${n}`,
         moods: ["Bereit", "Nachdenklich (FC)", "Lädt · Fröhlich!", "Schlummermodus", "Akku ≤ 5%", "Sonnig 😎"],
-        flashTag: "In 1 Minute startklar",
         flashTitle: "FieldBuddy direkt im Browser installieren",
         flashDesc: "Schließe deinen M5Stack CoreS3 einfach per USB-C-Datenkabel an deinen PC an. Wähle oben deine gewünschte Sprache – sie wird beim Flashen direkt als Startsprache auf dem Gerät gespeichert.",
         langNote: "✓ Startsprache auf deinem CoreS3: Deutsch (jederzeit im Menü änderbar)",
@@ -1200,7 +1150,7 @@
         notAllowed: "Web Serial funktioniert nur über HTTPS oder http://localhost.",
         tipBox: "<strong>Kurzer Hinweis beim erneuten Flashen per USB:</strong> Weil der USB-C-Anschluss im normalen Betrieb auf deine Drohne wartet, halte vor dem erneuten Flashen einfach den <strong>seitlichen Reset-Knopf ca. 2–3 Sekunden gedrückt</strong>, bis die <strong>grüne LED</strong> leuchtet. Noch bequemer geht es später kabellos im Webinterface über <code>http://fieldbuddy.local</code>.",
         supTitle: "Hilfe & Support", supSub: "Fragen, Probleme oder Ideen? Melde dich auf GitHub, gern auf Deutsch oder Englisch. Du brauchst dafür ein kostenloses GitHub-Konto, und die Beiträge sind öffentlich.", supAsk: "Frage stellen", supBug: "Fehler melden",
-        footer: "FieldBuddy für M5Stack CoreS3 · Kompatibel mit Betaflight / MSP · Powered by ESP Web Tools",
+        footer: "FieldBuddy für M5Stack CoreS3. Unabhängiges Projekt, nicht mit Betaflight oder M5Stack verbunden. Installation mit ESP Web Tools.",
         fileAlert: "<strong>Hinweis:</strong> Du hast die Datei direkt per <code>file://</code> geöffnet. Für das Flashen im Browser starte einfach <code>start_webflasher.ps1</code> im Projektordner.",
         noSerial: "<strong>Browser nicht unterstützt:</strong> Bitte öffne diese Seite in <strong>Google Chrome</strong> oder <strong>Microsoft Edge</strong>.",
         sim: {
@@ -1288,15 +1238,7 @@
         ]
       },
       en: {
-        brandSub: "For M5Stack CoreS3",
-        eyebrow: "Pocket companion for FPV sessions",
-        heroTitle: "Leave the laptop at home – your CoreS3 handles the field work.",
-        heroP1: "FieldBuddy is a handy little helper for FPV sessions on the go. Many quads don't have built-in Bluetooth – instead of hauling a laptop or wrestling with phone adapters just to tweak a setting in Betaflight, plug your quad into the M5Stack CoreS3 via USB-C and use it as a Bluetooth bridge: Betaflight opens wirelessly on your phone, tablet or laptop.",
         videoTitle: "Watch FieldBuddy in action", videoSub: "In about 90 seconds: plug in your quad, connect by Bluetooth and use Betaflight wirelessly.", videoNote: "The video loads from YouTube when you press play.", videoPlay: "Play video",
-        heroP2: "Everyday field tasks work straight from the touchscreen: put your receiver into ELRS bind mode, warm up your GPS before plugging in a LiPo, or pull Blackbox logs onto a MicroSD card after a flight. Using its built-in web interface (as its own hotspot in the field or joined to your home Wi-Fi), you can grab those logs wirelessly on your phone or PC for Betaflight Autotune or your own PID & rate tuning. And before you head out, FieldBuddy tells you whether wind and rain at your spot will play along.",
-        ctaFlash: "Flash to CoreS3 now",
-        ctaTour: "Try the menus interactively",
-        heroHint: "Click = expression",
         tutTitle: "Take FieldBuddy for a spin",
         tutSub: "Step through the tour or click directly on the buttons inside the simulated CoreS3 screen.",
         simInteract: "Buttons are clickable",
@@ -1304,7 +1246,6 @@
         next: "Next →",
         stepOf: (i, n) => `Step ${i} of ${n}`,
         moods: ["Ready", "Thinking (FC)", "Charging · Happy!", "Snooze Mode", "Battery ≤ 5%", "Sunny 😎"],
-        flashTag: "Ready in 1 minute",
         flashTitle: "Install FieldBuddy straight from your browser",
         flashDesc: "Connect your M5Stack CoreS3 to your PC with a USB-C data cable. Pick your preferred language in the top bar – it will be pre-configured on the device as soon as flashing finishes.",
         langNote: "✓ Initial CoreS3 language: English (changeable anytime in settings)",
@@ -1341,7 +1282,7 @@
         notAllowed: "Web Serial requires HTTPS or http://localhost.",
         tipBox: "<strong>Quick tip when re-flashing via USB:</strong> Because the USB-C port listens for your flight controller during normal use, hold the <strong>side Reset button for ~2–3 seconds</strong> until the <strong>green LED</strong> turns on before flashing again. Even easier: update wirelessly later via <code>http://fieldbuddy.local</code>.",
         supTitle: "Help & Support", supSub: "Questions, problems or ideas? Get in touch on GitHub, in English or German. You need a free GitHub account, and posts are public.", supAsk: "Ask a question", supBug: "Report a bug",
-        footer: "FieldBuddy for M5Stack CoreS3 · Compatible with Betaflight / MSP · Powered by ESP Web Tools",
+        footer: "FieldBuddy for M5Stack CoreS3. An independent project, not affiliated with Betaflight or M5Stack. Installer powered by ESP Web Tools.",
         fileAlert: "<strong>Note:</strong> Opened via <code>file://</code>. Run <code>start_webflasher.ps1</code> in the project folder to start the local server.",
         noSerial: "<strong>Browser not supported:</strong> Please open this page in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.",
         sim: {
@@ -1429,15 +1370,7 @@
         ]
       },
       es: {
-        brandSub: "Para M5Stack CoreS3",
-        eyebrow: "Compañero de bolsillo para sesiones FPV",
-        heroTitle: "Deja el portátil en casa: tu CoreS3 se encarga en el campo.",
-        heroP1: "FieldBuddy es un pequeño ayudante pensado para volar fuera de casa. Muchos drones no tienen Bluetooth integrado: en lugar de cargar con un portátil o pelear con cables en el móvil solo para abrir Betaflight, conecta tu dron por USB-C al M5Stack CoreS3 y úsalo como puente Bluetooth: Betaflight se abre sin cables en el móvil, la tableta o el portátil.",
         videoTitle: "FieldBuddy en vídeo", videoSub: "En unos 90 segundos: conecta el dron, enlaza por Bluetooth y usa Betaflight sin cables. En inglés.", videoNote: "El vídeo se carga desde YouTube al reproducirlo.", videoPlay: "Reproducir vídeo",
-        heroP2: "Lo más habitual en el campo se hace directamente en la pantalla táctil: poner el receptor en modo Bind ELRS, calentar el GPS antes del primer vuelo o pasar los logs de Blackbox a la tarjeta MicroSD. Desde su interfaz web (creando su propio punto Wi-Fi o unido al Wi-Fi de casa) descargas los logs sin cables para Betaflight Autotune o ajustar tus PID y rates. Y antes de salir, FieldBuddy te dice si el viento y la lluvia acompañan en tu spot.",
-        ctaFlash: "Instalar en el CoreS3",
-        ctaTour: "Probar los menús",
-        heroHint: "Tocar = expresión",
         tutTitle: "Prueba FieldBuddy aquí mismo",
         tutSub: "Avanza paso a paso o toca directamente los botones de la pantalla simulada del CoreS3.",
         simInteract: "Pantalla interactiva",
@@ -1445,7 +1378,6 @@
         next: "Siguiente →",
         stepOf: (i, n) => `Paso ${i} de ${n}`,
         moods: ["Listo", "Pensando (FC)", "Cargando · ¡Feliz!", "Modo Reposo", "Batería ≤ 5%", "Soleado 😎"],
-        flashTag: "Listo en 1 minuto",
         flashTitle: "Instala FieldBuddy desde el navegador",
         flashDesc: "Conecta tu M5Stack CoreS3 al PC con un cable de datos USB-C. El idioma elegido arriba se guardará automáticamente como idioma inicial en el dispositivo.",
         langNote: "✓ Idioma inicial en tu CoreS3: Español (editable en cualquier momento)",
@@ -1482,7 +1414,7 @@
         notAllowed: "Web Serial necesita HTTPS o http://localhost.",
         tipBox: "<strong>Consejo al volver a flashear por USB:</strong> Como el puerto USB-C espera a tu dron en uso normal, mantén pulsado el <strong>botón lateral Reset 2–3 segundos</strong> hasta ver el <strong>LED verde</strong>. Después podrás actualizar sin cables desde <code>http://fieldbuddy.local</code>.",
         supTitle: "Ayuda y soporte", supSub: "¿Preguntas, problemas o ideas? Escribe en GitHub, en inglés o alemán. Necesitas una cuenta gratuita de GitHub y los mensajes son públicos.", supAsk: "Hacer una pregunta", supBug: "Informar de un error",
-        footer: "FieldBuddy para M5Stack CoreS3 · Compatible con Betaflight / MSP · Powered by ESP Web Tools",
+        footer: "FieldBuddy para M5Stack CoreS3. Proyecto independiente, sin relación con Betaflight ni M5Stack. Instalador basado en ESP Web Tools.",
         fileAlert: "<strong>Aviso:</strong> Abierto con <code>file://</code>. Ejecuta <code>start_webflasher.ps1</code> en la carpeta del proyecto.",
         noSerial: "<strong>Navegador no compatible:</strong> Abre esta página en <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.",
         sim: {
@@ -1570,15 +1502,7 @@
         ]
       },
       zh: {
-        brandSub: "适用于 M5Stack CoreS3",
-        eyebrow: "户外 FPV 飞行随身助手",
-        heroTitle: "不用再背笔记本电脑出门——外场调参交给 CoreS3。",
-        heroP1: "FieldBuddy 是专为 FPV 外场飞行打造的小巧助手。很多穿越机本身不带蓝牙，以前想进 Betaflight 改个参数还得带电脑或折腾手机转接线；现在只要用 USB-C 把飞机插到 M5Stack CoreS3 上，它就是一座蓝牙桥：手机、平板或笔记本都能无线打开 Betaflight 调参。",
         videoTitle: "FieldBuddy 演示视频", videoSub: "约 90 秒：插上飞机，蓝牙连接，无线使用 Betaflight。英文解说。", videoNote: "点击播放后，视频将从 YouTube 加载。", videoPlay: "播放视频",
-        heroP2: "外场最常用的操作直接在触控屏上就能一键搞定：让接收机快速进入 ELRS 对频、起飞前先给 GPS 搜星预热、或者飞完直接把黑匣子日志导到 MicroSD 卡里。通过自带网页端（户外自建热点，在家连入 Wi-Fi），你可以无线把日志传到手机或电脑上，方便做 Betaflight Autotune 或自己精调 Rate 与 PID。出发前，FieldBuddy 还能告诉你飞场的风和雨是否适合飞行。",
-        ctaFlash: "立即刷入 CoreS3",
-        ctaTour: "交互体验各个界面",
-        heroHint: "点击切换表情",
         tutTitle: "直接体验 FieldBuddy 界面",
         tutSub: "按步骤浏览，或直接点击模拟 CoreS3 屏幕上的按钮。",
         simInteract: "屏幕按钮可直接点击",
@@ -1586,7 +1510,6 @@
         next: "下一步 →",
         stepOf: (i, n) => `第 ${i} / ${n} 步`,
         moods: ["就绪", "思考中 (已连飞控)", "充电中 · 开心!", "休眠省电模式", "电量 ≤ 5%", "晴天 😎"],
-        flashTag: "1 分钟完成安装",
         flashTitle: "直接在浏览器中刷写 FieldBuddy",
         flashDesc: "用 USB-C 数据线将 M5Stack CoreS3 连接到电脑。上方选择的语言会在刷机时自动写入为设备默认语言。",
         langNote: "✓ 刷机后 CoreS3 默认语言：中文（随时可在系统设置中修改）",
@@ -1623,7 +1546,7 @@
         notAllowed: "Web Serial 需要 HTTPS 或 http://localhost 环境。",
         tipBox: "<strong>通过 USB 重新刷机小贴士：</strong> 正常运行时 USB-C 处于连接飞控的 Host 模式。再次用 USB 刷机前，按住<strong>侧面 Reset 按钮约 2–3 秒</strong>直到<strong>绿色 LED 亮起</strong>即可；之后也可以直接在网页端 <code>http://fieldbuddy.local</code> 无线更新。",
         supTitle: "帮助与支持", supSub: "有疑问、问题或建议？欢迎在 GitHub 上用英语或德语联系。需要免费的 GitHub 账号，发布的内容是公开的。", supAsk: "提问", supBug: "报告问题",
-        footer: "FieldBuddy for M5Stack CoreS3 · 兼容 Betaflight / MSP · Powered by ESP Web Tools",
+        footer: "适用于 M5Stack CoreS3 的 FieldBuddy。独立项目，与 Betaflight 和 M5Stack 无关联。安装工具基于 ESP Web Tools。",
         fileAlert: "<strong>提示：</strong> 当前为 <code>file://</code> 打开方式，请运行项目目录中的 <code>start_webflasher.ps1</code>。",
         noSerial: "<strong>浏览器不支持：</strong> 请使用 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong> 打开本页。",
         sim: {
@@ -1712,7 +1635,256 @@
       }
     };
 
-    let currentLang = "de";
+    /* Landing page texts. prob: [question, answer, tour step, optional demo view]; faq and check: [title, text] */
+    const PAGE = {
+      de: {
+        title: "FieldBuddy: Betaflight per Bluetooth für deinen FPV-Quad",
+        navTour: "Funktionen", navVideo: "Video", navFaq: "Fragen", navFlash: "Installieren",
+        h1: "Drohne anstecken. Am Smartphone einstellen.",
+        lead: "Steck deine Drohne an FieldBuddy und öffne Betaflight per Bluetooth. ELRS binden, GPS vorwärmen und Blackbox-Logs sichern geht direkt auf dem Touchscreen.",
+        ctaFlash: "Kostenlos installieren", ctaVideo: "Video ansehen",
+        heroNote: "Kostenlose Open-Source-Firmware für den M5Stack CoreS3 und CoreS3 SE.",
+        heroAlt: "FPV-Drohne per USB an FieldBuddy, daneben Betaflight auf einem Tablet",
+        osdApp: "Betaflight, kabellos", osdQuad: "Deine Drohne, per USB-C",
+        howTitle: "In drei Schritten in Betaflight",
+        how1h: "Quad anstecken", how1p: "Mit einem USB-C-Datenkabel. Kein Akku dran? FieldBuddy kann den Flight Controller selbst mit Strom versorgen.",
+        how2h: "„FieldBuddy“ auswählen", how2p: "Öffne Betaflight auf Smartphone, Tablet oder Laptop und verbinde dich per Bluetooth.",
+        how3h: "Einstellen und weiterfliegen", how3p: "Ändere deine Einstellungen wie am PC. Die Live-Daten kommen direkt vom Quad.",
+        safety: "Nimm immer die Propeller ab, bevor du am Quad arbeitest.",
+        probTitle: "Kommt dir das bekannt vor?", probSub: "Dafür brauchst du nicht einmal dein Smartphone. Tippe auf einen Punkt und probiere ihn unten am Bildschirm aus.",
+        try: "Ausprobieren",
+        prob: [
+          ["Der Quad armt nicht", "Die Diagnose zeigt dir den Grund im Klartext, zum Beispiel ein fehlendes Empfängersignal.", 2, "preflight"],
+          ["Dreimal Akku gesteckt, bindet trotzdem nicht", "Ein Tipp schickt deinen ELRS-Empfänger in den Bind-Modus. Ohne ständiges Ein- und Ausstecken, ohne CLI.", 1],
+          ["Der Akku ist dran, das GPS sucht noch", "Wärme das GPS vor, bevor du den Flugakku ansteckst.", 3],
+          ["Der Blackbox-Speicher ist voll", "Sichere die Logs auf MicroSD und mach Platz für den nächsten Flug.", 5],
+          ["War der Crash schlimm?", "Prüfe Lage und Gyro-Rauschen, ohne einen Motor zu drehen.", 2, "imu"],
+          ["Lohnt sich die Fahrt zum Spot?", "Wind, Böen und Regen mit klarem Urteil: FLUG OK, WINDIG oder WARNUNG.", 4]
+        ],
+        otaHint: "Schon installiert? Lade diese Datei im Webinterface unter „WLAN & OTA“ hoch, ganz ohne Kabel.",
+        phone: "<strong>Zum Installieren brauchst du einen Computer</strong> mit Chrome oder Edge. Schick dir den Link zu dieser Seite einfach selbst.", share: "Link teilen", copied: "Link kopiert",
+        budTitle: "Such dir ein Gesicht aus", budText: "Wenn nichts zu tun ist, schaut FieldBuddy sich um. An den Augen siehst du, ob er lädt, ob der Akku leer wird und wie das Wetter ist. Hier kannst du alle sieben Designs und sechs Farben ausprobieren.",
+        looks: ["Glatt", "LED-Matrix", "Analog-FPV", "Neon", "Kamera-HUD", "Pupillen", "Dot-Matrix"], colors: ["Eisblau", "Grün", "Lila", "Orange", "Pink", "Weiß"],
+        chkTitle: "Passt das zu deinem Setup?",
+        check: [
+          ["Quad", "Flight Controller mit Betaflight und USB-Anschluss. Eigenes Bluetooth braucht er nicht."],
+          ["Gerät", "M5Stack CoreS3 oder CoreS3 SE, dazu ein USB-C-Datenkabel. Reine Ladekabel funktionieren nicht."],
+          ["Android", "Betaflight-App, oder app.betaflight.com in Chrome."],
+          ["Laptop", "app.betaflight.com in Chrome oder Edge, mit eingeschaltetem Bluetooth."],
+          ["iPhone und iPad", "Safari unterstützt kein Web Bluetooth. Touchscreen und Webinterface von FieldBuddy kannst du trotzdem nutzen."],
+          ["Blackbox", "Für Flight Controller mit eingebautem Flash-Speicher. Dazu eine MicroSD-Karte im CoreS3."]
+        ],
+        faqTitle: "Häufige Fragen",
+        faq: [
+          ["Brauche ich am Flugfeld Internet?", "Nein. Bridge, ELRS-Bind, Diagnose, GPS und Blackbox laufen ohne Internet. Nur das Flugwetter braucht eine Verbindung. Nutzt du Betaflight im Browser, muss die Seite app.betaflight.com einmal laden können."],
+          ["Muss ein LiPo am Quad stecken?", "Nicht unbedingt. Mit „5V OTG OUT“ versorgt der Akku des CoreS3 den Flight Controller über USB. Manche Empfänger, GPS-Module oder VTX laufen je nach Quad nur am Flugakku."],
+          ["Mein Quad wird nicht erkannt. Was nun?", "Probiere zuerst ein anderes USB-C-Kabel, denn viele Kabel können nur laden. Schalte dann „5V OTG OUT“ ein oder stecke einen Akku an."],
+          ["Drehen sich bei der Diagnose die Motoren?", "Nein, FieldBuddy steuert dabei keinen Motor an. Sobald du Betaflight verbindest, gilt wie am PC: Propeller ab."],
+          ["Was kostet FieldBuddy?", "Die Firmware ist kostenlos und quelloffen (GPL-3.0). Du bezahlst nur den CoreS3."]
+        ],
+        ftSource: "Quellcode auf GitHub", ftLicense: "Lizenz: GPL-3.0"
+      },
+      en: {
+        title: "FieldBuddy: Betaflight over Bluetooth for your FPV quad",
+        navTour: "Features", navVideo: "Video", navFaq: "FAQ", navFlash: "Install",
+        h1: "Betaflight on your phone. The laptop stays home.",
+        lead: "Plug your quad into FieldBuddy and open Betaflight over Bluetooth. Bind ELRS, warm up the GPS and save Blackbox logs right on its own touchscreen.",
+        ctaFlash: "Install for free", ctaVideo: "Watch the video",
+        heroNote: "Free, open-source firmware for the M5Stack CoreS3 and CoreS3 SE.",
+        heroAlt: "FPV quad connected to FieldBuddy by USB, with Betaflight open on a tablet next to it",
+        osdApp: "Betaflight, wireless", osdQuad: "Your quad, by USB-C",
+        howTitle: "Three steps to Betaflight",
+        how1h: "Plug in your quad", how1p: "Use a USB-C data cable. No pack connected? FieldBuddy can power the flight controller itself.",
+        how2h: "Pick “FieldBuddy”", how2p: "Open Betaflight on your phone, tablet or laptop and connect by Bluetooth.",
+        how3h: "Tune it and fly again", how3p: "Change your settings just like on a PC. Live data comes straight from the quad.",
+        safety: "Always take the props off before working on your quad.",
+        probTitle: "Sound familiar?", probSub: "You don't even need your phone for these. Tap one and try it on the screen below.",
+        try: "Try it",
+        prob: [
+          ["The quad won't arm", "Diagnostics tells you why in plain text, such as a missing receiver signal.", 2, "preflight"],
+          ["Plugged in three times, still won't bind", "One tap puts your ELRS receiver into bind mode. No more plugging and unplugging, no CLI.", 1],
+          ["Pack is in, GPS is still searching", "Warm up the GPS before you plug in a flight pack.", 3],
+          ["Blackbox memory is full", "Save the logs to MicroSD and make room for the next flight.", 5],
+          ["How bad was that crash?", "Check level and gyro noise without spinning a motor.", 2, "imu"],
+          ["Is the drive to the spot worth it?", "Wind, gusts and rain with a clear verdict: FLY OK, WINDY or WARNING.", 4]
+        ],
+        otaHint: "Already installed? Upload this file in the web interface under “Wi-Fi & OTA”, no cable needed.",
+        phone: "<strong>You need a computer to install FieldBuddy</strong>, with Chrome or Edge. Send yourself the link to this page.", share: "Share link", copied: "Link copied",
+        budTitle: "Pick a face", budText: "When there is nothing to do, FieldBuddy looks around. Its eyes show whether it is charging, running low or what the weather is like. Try all seven designs and six colors right here.",
+        looks: ["Smooth", "LED matrix", "Analog FPV", "Neon", "Camera HUD", "Pupils", "Dot matrix"], colors: ["Ice blue", "Green", "Purple", "Orange", "Pink", "White"],
+        chkTitle: "Will it work with your setup?",
+        check: [
+          ["Quad", "A flight controller with Betaflight and a USB port. It doesn't need Bluetooth of its own."],
+          ["Device", "M5Stack CoreS3 or CoreS3 SE, plus a USB-C data cable. Charge-only cables won't work."],
+          ["Android", "The Betaflight App, or app.betaflight.com in Chrome."],
+          ["Laptop", "app.betaflight.com in Chrome or Edge, with Bluetooth turned on."],
+          ["iPhone and iPad", "Safari doesn't support Web Bluetooth. You can still use FieldBuddy's touchscreen and web interface."],
+          ["Blackbox", "For flight controllers with built-in flash memory. You also need a MicroSD card in the CoreS3."]
+        ],
+        faqTitle: "Common questions",
+        faq: [
+          ["Do I need internet at the field?", "No. Bridge, ELRS bind, diagnostics, GPS and Blackbox all work offline. Only flight weather needs a connection. If you use Betaflight in the browser, app.betaflight.com has to load once."],
+          ["Does the quad need a LiPo connected?", "Not necessarily. With “5V OTG OUT”, the CoreS3 battery powers the flight controller over USB. Depending on the quad, some receivers, GPS modules or VTXs only run on the flight pack."],
+          ["My quad isn't detected. What now?", "Try another USB-C cable first, because many cables can only charge. Then turn on “5V OTG OUT” or plug in a pack."],
+          ["Do the diagnostics spin the motors?", "No, FieldBuddy never drives a motor there. Once you connect Betaflight, the same rule applies as on a PC: props off."],
+          ["What does FieldBuddy cost?", "The firmware is free and open source (GPL-3.0). You only pay for the CoreS3."]
+        ],
+        ftSource: "Source code on GitHub", ftLicense: "License: GPL-3.0"
+      },
+      es: {
+        title: "FieldBuddy: Betaflight por Bluetooth para tu dron FPV",
+        navTour: "Funciones", navVideo: "Vídeo", navFaq: "Preguntas", navFlash: "Instalar",
+        h1: "Betaflight en el móvil. El portátil se queda en casa.",
+        lead: "Conecta tu dron a FieldBuddy y abre Betaflight por Bluetooth. Haz el bind de ELRS, calienta el GPS y guarda los logs de Blackbox en su propia pantalla táctil.",
+        ctaFlash: "Instalar gratis", ctaVideo: "Ver el vídeo",
+        heroNote: "Firmware gratuito y de código abierto para M5Stack CoreS3 y CoreS3 SE.",
+        heroAlt: "Dron FPV conectado por USB a FieldBuddy, con Betaflight abierto en una tableta",
+        osdApp: "Betaflight, sin cables", osdQuad: "Tu dron, por USB-C",
+        howTitle: "Betaflight en tres pasos",
+        how1h: "Conecta el dron", how1p: "Con un cable de datos USB-C. ¿Sin batería? FieldBuddy puede alimentar la controladora.",
+        how2h: "Elige «FieldBuddy»", how2p: "Abre Betaflight en el móvil, la tableta o el portátil y conéctate por Bluetooth.",
+        how3h: "Ajusta y vuelve a volar", how3p: "Cambia los ajustes igual que en el PC. Los datos llegan en directo desde el dron.",
+        safety: "Quita siempre las hélices antes de trabajar en el dron.",
+        probTitle: "¿Te suena?", probSub: "Para esto ni siquiera necesitas el móvil. Toca un punto y pruébalo en la pantalla de abajo.",
+        try: "Probar",
+        prob: [
+          ["El dron no arma", "El diagnóstico te dice el motivo con texto claro, por ejemplo, que falta la señal del receptor.", 2, "preflight"],
+          ["Tres veces la batería y sigue sin hacer bind", "Un toque pone tu receptor ELRS en modo bind. Sin enchufar y desenchufar, sin CLI.", 1],
+          ["Batería puesta y el GPS sigue buscando", "Calienta el GPS antes de conectar la batería de vuelo.", 3],
+          ["La memoria de Blackbox está llena", "Guarda los logs en la MicroSD y deja sitio para el próximo vuelo.", 5],
+          ["¿Ha sido grave el golpe?", "Comprueba la nivelación y el ruido del giroscopio sin mover un motor.", 2, "imu"],
+          ["¿Merece la pena ir al campo?", "Viento, rachas y lluvia con un veredicto claro: APTO, VIENTO o AVISO.", 4]
+        ],
+        otaHint: "¿Ya lo tienes instalado? Sube este archivo en la interfaz web, en «Wi-Fi & OTA», sin cables.",
+        phone: "<strong>Para instalar FieldBuddy necesitas un ordenador</strong> con Chrome o Edge. Envíate el enlace a esta página.", share: "Compartir enlace", copied: "Enlace copiado",
+        budTitle: "Elige una cara", budText: "Cuando no hay nada que hacer, FieldBuddy mira a su alrededor. Sus ojos muestran si está cargando, si le queda poca batería y qué tiempo hace. Prueba aquí los siete diseños y los seis colores.",
+        looks: ["Liso", "Matriz LED", "FPV analógico", "Neón", "HUD de cámara", "Pupilas", "Matriz de puntos"], colors: ["Azul hielo", "Verde", "Morado", "Naranja", "Rosa", "Blanco"],
+        chkTitle: "¿Funciona con tu equipo?",
+        check: [
+          ["Dron", "Controladora con Betaflight y puerto USB. No necesita Bluetooth propio."],
+          ["Dispositivo", "M5Stack CoreS3 o CoreS3 SE y un cable de datos USB-C. Los cables solo de carga no sirven."],
+          ["Android", "La app de Betaflight, o app.betaflight.com en Chrome."],
+          ["Portátil", "app.betaflight.com en Chrome o Edge, con el Bluetooth activado."],
+          ["iPhone y iPad", "Safari no es compatible con Web Bluetooth. Aun así puedes usar la pantalla táctil y la interfaz web de FieldBuddy."],
+          ["Blackbox", "Para controladoras con memoria flash integrada. También necesitas una tarjeta MicroSD en el CoreS3."]
+        ],
+        faqTitle: "Preguntas frecuentes",
+        faq: [
+          ["¿Necesito internet en el campo?", "No. Bridge, bind ELRS, diagnóstico, GPS y Blackbox funcionan sin internet. Solo el tiempo de vuelo necesita conexión. Si usas Betaflight en el navegador, app.betaflight.com tiene que cargarse una vez."],
+          ["¿Hace falta una LiPo en el dron?", "No siempre. Con «5V OTG OUT», la batería del CoreS3 alimenta la controladora por USB. Según el dron, algunos receptores, GPS o VTX solo funcionan con la batería de vuelo."],
+          ["No detecta mi dron. ¿Qué hago?", "Prueba primero con otro cable USB-C, porque muchos solo sirven para cargar. Después activa «5V OTG OUT» o conecta una batería."],
+          ["¿El diagnóstico mueve los motores?", "No, FieldBuddy no acciona ningún motor. Cuando conectes Betaflight, vale la misma regla que en el PC: sin hélices."],
+          ["¿Cuánto cuesta FieldBuddy?", "El firmware es gratuito y de código abierto (GPL-3.0). Solo pagas el CoreS3."]
+        ],
+        ftSource: "Código fuente en GitHub", ftLicense: "Licencia: GPL-3.0"
+      },
+      zh: {
+        title: "FieldBuddy：用蓝牙为你的穿越机打开 Betaflight",
+        navTour: "功能", navVideo: "视频", navFaq: "常见问题", navFlash: "安装",
+        h1: "手机就能调 Betaflight，电脑留在家里。",
+        lead: "把穿越机插到 FieldBuddy 上，通过蓝牙打开 Betaflight。ELRS 对频、GPS 预热和保存黑匣子日志，都能直接在它的触摸屏上完成。",
+        ctaFlash: "免费安装", ctaVideo: "观看视频",
+        heroNote: "适用于 M5Stack CoreS3 和 CoreS3 SE 的免费开源固件。",
+        heroAlt: "穿越机通过 USB 连接 FieldBuddy，旁边的平板上打开了 Betaflight",
+        osdApp: "无线 Betaflight", osdQuad: "你的穿越机，USB-C 连接",
+        howTitle: "三步打开 Betaflight",
+        how1h: "插上穿越机", how1p: "使用 USB-C 数据线。没接电池？FieldBuddy 可以直接给飞控供电。",
+        how2h: "选择“FieldBuddy”", how2p: "在手机、平板或笔记本上打开 Betaflight，通过蓝牙连接。",
+        how3h: "调好参数，继续飞", how3p: "像在电脑上一样修改设置，实时数据直接来自飞机。",
+        safety: "操作飞机前，请务必先拆下桨叶。",
+        probTitle: "这些情况你遇到过吗？", probSub: "解决它们甚至不需要手机。点一下，就能在下方屏幕上体验。",
+        try: "体验一下",
+        prob: [
+          ["飞机无法解锁", "诊断功能会用文字告诉你原因，例如没有接收机信号。", 2, "preflight"],
+          ["插拔三次电池，还是对不上频", "点一下即可让 ELRS 接收机进入对频模式，不用反复插拔电池，也无需 CLI。", 1],
+          ["电池插上了，GPS 还在搜星", "在插飞行电池之前先预热 GPS。", 3],
+          ["黑匣子存储满了", "把日志保存到 MicroSD，为下一次飞行腾出空间。", 5],
+          ["炸机严重吗？", "检查水平姿态和陀螺仪噪声，电机不会转动。", 2, "imu"],
+          ["值得跑一趟飞场吗？", "显示风速、阵风和降雨，并给出明确的飞行建议。", 4]
+        ],
+        otaHint: "已经安装过？在网页端的 Wi-Fi 与 OTA 页面上传此文件即可，无需连接数据线。",
+        phone: "<strong>安装 FieldBuddy 需要电脑</strong>，并使用 Chrome 或 Edge。可以把本页链接发给自己。", share: "分享链接", copied: "链接已复制",
+        budTitle: "选一张脸", budText: "没事做的时候，FieldBuddy 会四处张望。看它的眼睛就知道是否在充电、电量是否不足、天气如何。七种样式和六种颜色都可以在这里体验。",
+        looks: ["平滑", "LED 点阵", "模拟图传", "霓虹轮廓", "相机 HUD", "灵动瞳孔", "圆点点阵"], colors: ["冰蓝", "绿色", "紫色", "橙色", "粉色", "白色"],
+        chkTitle: "适合你的设备吗？",
+        check: [
+          ["穿越机", "飞控运行 Betaflight 并带有 USB 接口，无需自带蓝牙。"],
+          ["设备", "M5Stack CoreS3 或 CoreS3 SE，以及一根 USB-C 数据线。只能充电的线无法使用。"],
+          ["安卓", "Betaflight App，或在 Chrome 中打开 app.betaflight.com。"],
+          ["笔记本电脑", "在 Chrome 或 Edge 中打开 app.betaflight.com，并开启蓝牙。"],
+          ["iPhone 和 iPad", "Safari 不支持 Web Bluetooth，但仍可使用 FieldBuddy 的触摸屏和网页端。"],
+          ["黑匣子", "适用于带板载闪存的飞控，CoreS3 中还需插入 MicroSD 卡。"]
+        ],
+        faqTitle: "常见问题",
+        faq: [
+          ["在飞场需要联网吗？", "不需要。Bridge、ELRS 对频、诊断、GPS 和黑匣子都可以离线使用，只有飞行天气需要联网。如果在浏览器中使用 Betaflight，需要先加载一次 app.betaflight.com。"],
+          ["飞机必须接 LiPo 电池吗？", "不一定。开启“5V OTG OUT”后，CoreS3 的电池会通过 USB 给飞控供电。有些飞机的接收机、GPS 或图传只能由飞行电池供电。"],
+          ["识别不到我的飞机怎么办？", "先换一根 USB-C 线，因为很多线只能充电。然后开启“5V OTG OUT”，或接上电池。"],
+          ["诊断时电机会转吗？", "不会，FieldBuddy 在诊断时不会驱动电机。连接 Betaflight 后，规则与电脑上相同：先拆桨。"],
+          ["FieldBuddy 要多少钱？", "固件免费且开源（GPL-3.0），你只需购买 CoreS3。"]
+        ],
+        ftSource: "GitHub 源代码", ftLicense: "许可证：GPL-3.0"
+      }
+    };
+
+    const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    document.documentElement.classList.toggle("is-phone", IS_PHONE);
+
+    // Jumps from a field problem straight to the matching screen of the tour
+    function tryProblem(i) {
+      const [, , step, view] = PAGE[currentLang].prob[i];
+      simState.diagView = view || "menu";
+      if (view === "preflight") simState.diagWarn = true;
+      setStep(step);
+      document.getElementById("tour").scrollIntoView({ block: "start" });
+    }
+
+    async function shareLink(btn) {
+      const url = location.origin + location.pathname;
+      try {
+        if (navigator.share) await navigator.share({ title: "FieldBuddy", url });
+        else { await navigator.clipboard.writeText(url); btn.textContent = PAGE[currentLang].copied; }
+      } catch (_) {} // share sheet closed
+    }
+
+    function applyPageTexts() {
+      const p = PAGE[currentLang];
+      document.title = p.title;
+      document.querySelectorAll("[data-t]").forEach(el => { el.textContent = p[el.dataset.t]; });
+      document.querySelectorAll("[data-alt]").forEach(el => { el.alt = p[el.dataset.alt]; });
+      document.getElementById("probList").innerHTML = p.prob.map(([q, a], i) =>
+        `<li><h3>${q}</h3><p>${a}</p><button type="button" onclick="tryProblem(${i})" aria-label="${p.try}: ${q}">${p.try}</button></li>`).join("");
+      renderLooks();
+      document.getElementById("checkList").innerHTML = p.check.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+      document.getElementById("faqList").innerHTML = p.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+    }
+
+    // Eye picker: shows one design after another until the visitor picks something
+    let look = { style: 0, color: 0 }, lookTimer = null;
+    function renderLooks() {
+      const p = PAGE[currentLang];
+      document.getElementById("lookStyles").innerHTML = p.looks.map((n, i) => `<button type="button" aria-pressed="${i === look.style}" onclick="pickLook({ style: ${i} })">${n}</button>`).join("");
+      document.getElementById("lookColors").innerHTML = ["#9AEFFF", "#4ADE80", "#C084FC", "#FBBF24", "#FF4D8D", "#F8FAFC"].map((c, i) =>
+        `<button type="button" style="--c:${c}" title="${p.colors[i]}" aria-label="${p.colors[i]}" aria-pressed="${i === look.color}" onclick="pickLook({ color: ${i} })"></button>`).join("");
+    }
+    function showLook(change) {
+      Object.assign(look, change);
+      heroEyes.setLook(look.style, look.color);
+      for (const [id, n] of [["lookStyles", look.style], ["lookColors", look.color]])
+        [...document.getElementById(id).children].forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+    }
+    function pickLook(change) { clearInterval(lookTimer); showLook(change); }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      lookTimer = setInterval(() => showLook({ style: (look.style + 1) % 7, color: (look.color + 1) % 6 }), 3500);
+
+    // The clip only loads and plays while it is visible, and never for people who prefer less motion
+    (() => {
+      const clip = document.getElementById("liveClip");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { clip.controls = true; return; }
+      new IntersectionObserver(([e]) => { e.isIntersecting ? clip.play().catch(() => {}) : clip.pause(); }, { threshold: 0.3 }).observe(clip);
+    })();
+
+    let currentLang = "en";
     let currentStep = 0;
     function playVideo() {
       const box = document.createElement("div");
@@ -1924,6 +2096,15 @@
         { key: "sunny",    out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF", color: "#FACC15" }
       ];
 
+      // Eye designs and colors of the firmware (same order and drawing as src/web_ui_html.h)
+      const EYE_COLORS = [
+        { out: "#0B2E3A", mid: "#266E85", core: "#9AEFFF" }, { out: "#072E16", mid: "#16803C", core: "#4ADE80" },
+        { out: "#26104A", mid: "#7E22CE", core: "#C084FC" }, { out: "#381A04", mid: "#B45309", core: "#FBBF24" },
+        { out: "#450B23", mid: "#B81D5A", core: "#FF4D8D" }, { out: "#1E2530", mid: "#78889C", core: "#F8FAFC" }
+      ];
+      let style = 0, eyeColor = 0; // style: 0 smooth, 1 LED, 2 analog, 3 neon, 4 camera HUD, 5 pupils, 6 dots
+      function setLook(newStyle, newColor) { style = newStyle; eyeColor = newColor; }
+
       let modeIdx = 0;
       let gx = 0, gy = 0, tx = 0, ty = 0;
       let open = 1, blinking = false, dblBlink = false, blinkStart = 0;
@@ -2022,12 +2203,42 @@
         w = Math.max(8, w); h = Math.max(6, h);
         const r = Math.min(40, Math.min(w, h) / 2);
         const x = cx - w / 2, y = cy - h / 2;
+        const st = flashState ? 0 : style; // the flash animation always uses the smooth eyes
+        const disc = (dx, dy, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(dx, dy, rad, 0, Math.PI * 2); ctx.fill(); };
 
-        if (h > 14) {
+        if (st === 3 && h > 18) {
           ctx.fillStyle = pal.out; rrPath(ctx, x - 3, y - 3, w + 6, h + 6, r + 3); ctx.fill();
-          ctx.fillStyle = pal.mid; rrPath(ctx, x - 1, y - 1, w + 2, h + 2, r + 1); ctx.fill();
+          ctx.fillStyle = pal.core; rrPath(ctx, x, y, w, h, r); ctx.fill();
+          ctx.fillStyle = "#000"; rrPath(ctx, x + 5, y + 5, w - 10, h - 10, Math.max(2, r - 5)); ctx.fill();
+          if (h > 28) { ctx.strokeStyle = pal.mid; ctx.lineWidth = 1.6; rrPath(ctx, x + 10, y + 10, w - 20, h - 20, Math.max(2, r - 10)); ctx.stroke(); }
+          if (h > 50) { ctx.fillStyle = pal.mid; rrPath(ctx, cx - 10, cy - 2, 20, 4, 2); ctx.fill(); }
+        } else if (st === 4 && h > 30) {
+          const rad = Math.min(46, Math.min(w, h) / 2);
+          disc(cx, cy, rad + 3, pal.out); disc(cx, cy, rad, pal.core); disc(cx, cy, rad - 4, "#000");
+          const innerR = rad * 0.64;
+          if (innerR > 8) {
+            ctx.strokeStyle = pal.mid; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = pal.core;
+            ctx.fillRect(cx - 1, cy - rad + 2, 2, 7); ctx.fillRect(cx - 1, cy + rad - 9, 2, 7);
+            ctx.fillRect(cx - rad + 2, cy - 1, 7, 2); ctx.fillRect(cx + rad - 9, cy - 1, 7, 2);
+          }
+          const ox = cx + Math.max(-8, Math.min(8, gx * 0.16)), oy = cy + Math.max(-6, Math.min(6, gy * 0.16));
+          disc(ox, oy, 14, pal.out); disc(ox, oy, 11, pal.core); disc(ox, oy, 5.5, "#000"); disc(ox - 5, oy - 5, 2.2, "#FFF");
+        } else {
+          if (h > 14) {
+            ctx.fillStyle = pal.out; rrPath(ctx, x - 3, y - 3, w + 6, h + 6, r + 3); ctx.fill();
+            ctx.fillStyle = pal.mid; rrPath(ctx, x - 1, y - 1, w + 2, h + 2, r + 1); ctx.fill();
+          }
+          ctx.fillStyle = pal.core; rrPath(ctx, x, y, w, h, r); ctx.fill();
+          const pr = Math.min(18, h / 2 - 6);
+          if (st === 5 && h > 36 && pr >= 8) {
+            const maxX = Math.max(0, w / 2 - 22), maxY = Math.max(0, h / 2 - 24);
+            const px = cx + Math.max(-maxX, Math.min(maxX, gx * 0.24)), py = cy + Math.max(-maxY, Math.min(maxY, gy * 0.20));
+            disc(px, py, pr + 2, pal.mid); disc(px, py, pr, "#000"); disc(px + 2, py + pr / 3, pr / 3, pal.out);
+            disc(px - pr / 3, py - pr / 3, pr >= 16 ? 6 : 4, "#FFF"); disc(px + pr / 3, py + pr / 3, 2.2, "#FFF");
+          }
         }
-        ctx.fillStyle = pal.core; rrPath(ctx, x, y, w, h, r); ctx.fill();
         if (h <= 32) return;
 
         ctx.fillStyle = "#000";
@@ -2254,11 +2465,46 @@
         ctx.fillText(hasPct ? ("FLASHING · " + Math.round(flashPct) + "%") : "FLASHING...", 160, 214);
       }
 
+      // LED and dot matrix, analog scanlines and OSD corners are drawn over the finished eyes
+      function drawLookEffect(ctx, now, pal) {
+        if (style === 1 || style === 6) {
+          const round = style === 6, img = ctx.getImageData(0, 0, 320, 240).data;
+          const sdx = [5, 2, 7, 2, 7], sdy = [5, 2, 2, 7, 7];
+          const dot = (cx, cy, size, col) => {
+            ctx.fillStyle = col;
+            if (round) { ctx.beginPath(); ctx.arc(cx, cy, size, 0, Math.PI * 2); ctx.fill(); }
+            else { rrPath(ctx, cx - size, cy - size, size * 2, size * 2, size / 2); ctx.fill(); }
+          };
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 320, 240);
+          for (let y = 0; y < 240; y += 10) for (let x = 0; x < 320; x += 10) {
+            let lit = 0, best = 0, c = null;
+            for (let i = 0; i < 5; i++) {
+              const o = ((y + sdy[i]) * 320 + x + sdx[i]) * 4, lum = img[o] + img[o + 1] + img[o + 2];
+              if (lum > 48) { lit++; if (lum > best) { best = lum; c = [img[o], img[o + 1], img[o + 2]]; } }
+            }
+            if (!lit) { dot(x + 5, y + 5, round ? 3 : 4, "#090C11"); continue; }
+            const k = lit === 1 ? 0.45 : (lit === 2 ? 0.74 : 1);
+            dot(x + 5, y + 5, 4, `rgb(${c.map(v => Math.round(v * k))})`);
+            if (lit >= 3) dot(x + 5, y + 5, 2, `rgb(${c.map(v => Math.round(v + (255 - v) * 0.36))})`);
+          }
+        } else if (style === 2) {
+          ctx.fillStyle = "rgba(0,0,0,0.72)";
+          for (let y = 0; y < 240; y += 3) ctx.fillRect(0, y, 320, 1);
+          ctx.fillStyle = "rgba(56,189,248,0.14)"; ctx.fillRect(0, Math.floor((now / 18) % 240), 320, 2);
+          ctx.strokeStyle = "#0C151D"; ctx.lineWidth = 3; rrPath(ctx, 1, 1, 318, 238, 16); ctx.stroke();
+        } else if (style === 4) {
+          ctx.strokeStyle = pal.mid; ctx.lineWidth = 2; ctx.beginPath();
+          for (const [x, y, dx, dy] of [[8, 8, 18, 18], [312, 8, -18, 18], [8, 232, 18, -18], [312, 232, -18, -18]]) { ctx.moveTo(x, y + dy); ctx.lineTo(x, y); ctx.lineTo(x + dx, y); }
+          ctx.stroke();
+          ctx.fillStyle = pal.out; ctx.fillRect(8, 119, 8, 2); ctx.fillRect(304, 119, 8, 2);
+        }
+      }
+
       function tick(now) {
         const canvas = document.getElementById(canvasId);
         if (canvas && canvas.offsetParent !== null) {
-          const ctx = canvas.getContext("2d");
-          const pal = MODES[modeIdx];
+          const ctx = canvas.getContext("2d", { willReadFrequently: !!opts.looks });
+          const pal = eyeColor ? { ...MODES[modeIdx], ...EYE_COLORS[eyeColor] } : MODES[modeIdx];
           const key = pal.key;
           let dt = (now - lastT) / 1000;
           if (dt < 0.001) dt = 0.001; if (dt > 0.1) dt = 0.1;
@@ -2342,16 +2588,17 @@
               ctx.textBaseline = "top";
               ctx.fillText("4%", 310, 8);
             }
+            drawLookEffect(ctx, now, pal);
           }
         }
         requestAnimationFrame(tick);
       }
 
       requestAnimationFrame(tick);
-      return { setMode, setFlashState, cycle, getIndex: () => modeIdx, getMode: () => MODES[modeIdx] };
+      return { setMode, setLook, setFlashState, cycle, getIndex: () => modeIdx, getMode: () => MODES[modeIdx] };
     }
 
-    const heroEyes = createEyesController("heroEyes", { followMouse: true });
+    const heroEyes = createEyesController("heroEyes", { followMouse: true, looks: true });
     const flashEyes = createEyesController("flashEyes", { followMouse: true });
 
     let currentFlashVisual = "";
@@ -2941,32 +3188,25 @@
     function detectInitialLang() {
       const saved = localStorage.getItem("m5bf_lang");
       if (saved && I18N[saved]) return saved;
-      const nav = (navigator.language || "de").slice(0, 2).toLowerCase();
-      return I18N[nav] ? nav : "de";
+      const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
+      return I18N[nav] ? nav : "en"; // pilots worldwide: English unless we speak their language
     }
 
     function applyLang(code) {
-      currentLang = I18N[code] ? code : "de";
+      currentLang = I18N[code] ? code : "en";
       const t = I18N[currentLang];
       localStorage.setItem("m5bf_lang", currentLang);
       document.documentElement.lang = currentLang;
 
-      document.getElementById("tBrandSub").textContent = t.brandSub;
-      document.getElementById("tEyebrow").textContent = t.eyebrow;
-      document.getElementById("tHeroTitle").textContent = t.heroTitle;
-      document.getElementById("tHeroP1").textContent = t.heroP1;
-      document.getElementById("tHeroP2").textContent = t.heroP2;
+      applyPageTexts();
       document.getElementById("tVideoTitle").textContent = t.videoTitle;
       document.getElementById("tVideoSub").textContent = t.videoSub;
       document.getElementById("tVideoNote").textContent = t.videoNote;
       document.getElementById("videoBox")?.setAttribute("aria-label", t.videoPlay);
-      document.getElementById("tCtaFlash").textContent = t.ctaFlash;
-      document.getElementById("tCtaTour").textContent = t.ctaTour;
       document.getElementById("tTutTitle").textContent = t.tutTitle;
       document.getElementById("tTutSub").textContent = t.tutSub;
       document.getElementById("tSimInteract").textContent = t.simInteract;
 
-      document.getElementById("tFlashTag").textContent = t.flashTag;
       document.getElementById("tFlashTitle").textContent = t.flashTitle;
       document.getElementById("tFlashDesc").textContent = t.flashDesc;
       document.getElementById("tLangNote").textContent = t.langNote;
@@ -3007,6 +3247,9 @@
       const alertBox = document.getElementById("envAlert");
       if (window.location.protocol === "file:") {
         alertBox.innerHTML = t.fileAlert;
+        alertBox.classList.add("show");
+      } else if (IS_PHONE) {
+        alertBox.innerHTML = `${PAGE[currentLang].phone}<br><button class="btn-primary" type="button" onclick="shareLink(this)">${PAGE[currentLang].share}</button>`;
         alertBox.classList.add("show");
       } else if (!("serial" in navigator)) {
         alertBox.innerHTML = t.noSerial;

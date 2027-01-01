@@ -15,4 +15,6 @@ FieldBuddy itself is licensed under the [GNU GPL v3.0](../LICENSE). The firmware
 | efont (Chinese display font) | BSD 3-Clause | [efont-BSD-3-Clause.txt](efont-BSD-3-Clause.txt) |
 | Built-in M5GFX fonts (fallback) | BSD | [GFXFF-fonts-BSD.txt](GFXFF-fonts-BSD.txt) |
 
+The web page also uses the font [Saira](https://github.com/Omnibus-Type/Saira) (SIL OFL 1.1, [Saira-OFL.txt](Saira-OFL.txt)).
+
 Espressif supplies the low-level Wi-Fi and Bluetooth drivers of the ESP32-S3 as precompiled libraries.
